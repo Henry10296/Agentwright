@@ -1,0 +1,19 @@
+{
+  "name": "agentwright",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Playwright-style testing runtime for instrumented AgentRuns.",
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "tsc -b",
+    "test": "tsc -b && node --test packages/*/test/*.test.mjs",
+    "check": "node scripts/check-workspace.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

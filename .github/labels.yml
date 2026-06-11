@@ -1,0 +1,70 @@
+- name: area:core
+  color: "1f77b4"
+  description: Core runtime, AgentEvent, AgentRun, AgentContext, EventStore
+- name: area:locator
+  color: "17becf"
+  description: BehaviorLocator and AgentDOM querying
+- name: area:expect
+  color: "2ca02c"
+  description: Auto-retrying behavior expectations
+- name: area:actions
+  color: "ff7f0e"
+  description: send, approve, block, commit, command queue, actability
+- name: area:adapter
+  color: "9467bd"
+  description: Instrumented agent adapters
+- name: area:trace
+  color: "8c564b"
+  description: Trace JSON, trace integrity, reports, replay foundation
+- name: area:test
+  color: "bcbd22"
+  description: Test API, fixtures, demos, regression tests
+- name: area:docs
+  color: "7f7f7f"
+  description: Documentation and protocol notes
+- name: area:ci
+  color: "aec7e8"
+  description: CI, packaging, repository setup
+- name: type:feature
+  color: "0e8a16"
+  description: New behavior or capability
+- name: type:bug
+  color: "d73a4a"
+  description: Broken or incorrect behavior
+- name: type:test
+  color: "5319e7"
+  description: Test coverage
+- name: type:docs
+  color: "0075ca"
+  description: Documentation-only change
+- name: type:chore
+  color: "cfd3d7"
+  description: Maintenance or setup
+- name: priority:p0
+  color: "b60205"
+  description: Blocks v0.0.1
+- name: priority:p1
+  color: "d93f0b"
+  description: Important but not blocking core proof
+- name: priority:p2
+  color: "fbca04"
+  description: Nice to have
+- name: release:v0.0.1
+  color: "0052cc"
+  description: Required for v0.0.1 core
+- name: release:v0.0.2
+  color: "5319e7"
+  description: Deferred v0.0.2 work
+- name: deferred
+  color: "eeeeee"
+  description: Explicitly deferred from v0.0.1
+- name: risk:protocol
+  color: "b60205"
+  description: Changes protocol compatibility or semantics
+- name: risk:async
+  color: "d93f0b"
+  description: Async, timeout, race, or wait behavior risk
+- name: risk:trace-integrity
+  color: "fbca04"
+  description: Can affect trace truthfulness
+

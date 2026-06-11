@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.agentwright/traces/
+.pnpm-store/
+*.tsbuildinfo
+outputs/
+work/
