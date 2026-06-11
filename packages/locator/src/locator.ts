@@ -14,11 +14,16 @@ export class BehaviorLocator {
   constructor(
     private readonly snapshotProvider: AgentDOMSnapshotProvider,
     private readonly query: LocatorQuery,
-    private readonly selection?: { kind: "first" } | { kind: "nth"; index: number }
+    private readonly selection?: { kind: "first" } | { kind: "nth"; index: number },
+    readonly run?: unknown
   ) {}
 
+  snapshot(): AgentDOM {
+    return this.snapshotProvider();
+  }
+
   resolve(): BehaviorNode[] {
-    const nodes = queryAgentDOM(this.snapshotProvider(), this.query);
+    const nodes = queryAgentDOM(this.snapshot(), this.query);
 
     if (!this.selection) return nodes;
     if (this.selection.kind === "first") return nodes.slice(0, 1);
@@ -42,7 +47,7 @@ export class BehaviorLocator {
   }
 
   first(): BehaviorLocator {
-    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "first" });
+    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "first" }, this.run);
   }
 
   nth(index: number): BehaviorLocator {
@@ -50,27 +55,26 @@ export class BehaviorLocator {
       throw new Error("Locator nth(index) requires a non-negative integer");
     }
 
-    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "nth", index });
+    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "nth", index }, this.run);
   }
 }
 
 export function getByRole(
   snapshotProvider: AgentDOMSnapshotProvider,
   role: AgentRole,
-  options: { name?: string | RegExp } = {}
+  options: { name?: string | RegExp; run?: unknown } = {}
 ): BehaviorLocator {
-  return new BehaviorLocator(snapshotProvider, { role, name: options.name });
+  return new BehaviorLocator(snapshotProvider, { role, name: options.name }, undefined, options.run);
 }
 
-export function getByClaim(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp): BehaviorLocator {
-  return getByRole(snapshotProvider, "claim", { name: text });
+export function getByClaim(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "claim", { name: text, run });
 }
 
-export function getByToolCall(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp): BehaviorLocator {
-  return getByRole(snapshotProvider, "tool_call", { name });
+export function getByToolCall(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "tool_call", { name, run });
 }
 
-export function getByDecision(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp): BehaviorLocator {
-  return getByRole(snapshotProvider, "decision", { name });
+export function getByDecision(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "decision", { name, run });
 }
-

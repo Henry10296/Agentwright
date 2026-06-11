@@ -1,0 +1,128 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import nodeTest from "node:test";
+import { approve, block, commit } from "@agentwright/actions";
+import { MockResearcherAdapter } from "@agentwright/adapters";
+import { AgentContext, type AgentAdapter, type AgentContextOptions, type AgentRun } from "@agentwright/core";
+import { expect } from "@agentwright/expect";
+import { BehaviorLocator, type AgentDOMSnapshotProvider, type LocatorQuery, type BehaviorNode, getByRole as baseGetByRole } from "@agentwright/locator";
+import type { AgentRole } from "@agentwright/core";
+
+export { expect };
+
+export type TestFixtures = {
+  aw: AgentWright;
+};
+
+export function test(name: string, fn: (fixtures: TestFixtures) => Promise<void> | void): void {
+  nodeTest(name, async () => {
+    await fn({ aw: new AgentWright() });
+  });
+}
+
+export class AgentWright {
+  async newContext(options: AgentContextOptions = {}): Promise<TestAgentContext> {
+    return new TestAgentContext(new AgentContext(options));
+  }
+}
+
+export class TestAgentContext {
+  constructor(private readonly context: AgentContext) {}
+
+  async newRun(agent: string | AgentAdapter): Promise<TestAgentRun> {
+    const adapter = typeof agent === "string" ? resolveAdapter(agent) : agent;
+    return new TestAgentRun(await this.context.newRun(adapter), this.context.options.traceDir ?? ".agentwright/traces");
+  }
+
+  async dispose(): Promise<void> {
+    await this.context.dispose();
+  }
+}
+
+export class TestAgentRun {
+  constructor(
+    readonly inner: AgentRun,
+    private readonly traceDir: string
+  ) {}
+
+  get id(): string {
+    return this.inner.id;
+  }
+
+  async start(task: string): Promise<void> {
+    await this.inner.start(task);
+  }
+
+  async send(message: string): Promise<void> {
+    await this.inner.send(message);
+  }
+
+  async finished(options?: { timeout?: number }): Promise<void> {
+    await this.inner.finished(options);
+    await this.writeTrace();
+  }
+
+  snapshot() {
+    return this.inner.snapshot();
+  }
+
+  trace() {
+    return this.inner.trace();
+  }
+
+  getByRole(role: AgentRole, options: { name?: string | RegExp } = {}): ActionableLocator {
+    return new ActionableLocator(() => this.inner.snapshot(), { role, name: options.name }, undefined, this.inner);
+  }
+
+  getByClaim(text: string | RegExp): ActionableLocator {
+    return this.getByRole("claim", { name: text });
+  }
+
+  getByToolCall(name: string | RegExp): ActionableLocator {
+    return this.getByRole("tool_call", { name });
+  }
+
+  getByDecision(name: string | RegExp): ActionableLocator {
+    return this.getByRole("decision", { name });
+  }
+
+  private async writeTrace(): Promise<void> {
+    const tracePath = join(this.traceDir, `${this.inner.id}.json`);
+    await mkdir(dirname(tracePath), { recursive: true });
+    await writeFile(tracePath, `${JSON.stringify(this.inner.trace(), null, 2)}\n`, "utf8");
+  }
+}
+
+export class ActionableLocator extends BehaviorLocator {
+  constructor(
+    snapshotProvider: AgentDOMSnapshotProvider,
+    query: LocatorQuery,
+    selection: { kind: "first" } | { kind: "nth"; index: number } | undefined,
+    run: AgentRun
+  ) {
+    super(snapshotProvider, query, selection, run);
+  }
+
+  approve(options?: { timeout?: number }): Promise<void> {
+    return approve(this, options);
+  }
+
+  block(reason?: string, options?: { timeout?: number }): Promise<void> {
+    return block(this, reason, options);
+  }
+
+  commit(options?: { timeout?: number }): Promise<void> {
+    return commit(this, options);
+  }
+}
+
+function resolveAdapter(agent: string): AgentAdapter {
+  if (agent === "researcher" || agent === "mock-researcher") return new MockResearcherAdapter();
+  throw new Error(`Unknown test agent: ${agent}`);
+}
+
+export function getByRole(snapshotProvider: AgentDOMSnapshotProvider, role: AgentRole, options: { name?: string | RegExp } = {}): BehaviorLocator {
+  return baseGetByRole(snapshotProvider, role, options);
+}
+
+export type { BehaviorNode };
