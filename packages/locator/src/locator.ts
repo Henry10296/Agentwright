@@ -12,9 +12,9 @@ export class StrictModeError extends Error {
 
 export class BehaviorLocator {
   constructor(
-    private readonly snapshotProvider: AgentDOMSnapshotProvider,
-    private readonly query: LocatorQuery,
-    private readonly selection?: { kind: "first" } | { kind: "nth"; index: number },
+    protected readonly snapshotProvider: AgentDOMSnapshotProvider,
+    protected readonly query: LocatorQuery,
+    protected readonly selection?: { kind: "first" } | { kind: "nth"; index: number },
     readonly run?: unknown
   ) {}
 

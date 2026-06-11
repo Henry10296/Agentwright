@@ -18,7 +18,6 @@ export type AgentAdapter = {
 
 let nextRunId = 0;
 let nextEventId = 0;
-let nextMessageId = 0;
 
 export class AgentRun {
   readonly id: string;
@@ -81,6 +80,7 @@ export class AgentRun {
             timestamp: Date.now()
           });
         }
+        throw error;
       });
   }
 
@@ -92,15 +92,6 @@ export class AgentRun {
       message
     });
 
-    this.appendEvent({
-      type: "message.sent",
-      id: createEventId(),
-      runId: this.id,
-      messageId: createMessageId(),
-      role: "user",
-      content: message,
-      timestamp: Date.now()
-    });
   }
 
   async finished(options: { timeout?: number } = {}): Promise<void> {
@@ -108,13 +99,19 @@ export class AgentRun {
     const startedAt = Date.now();
 
     while (Date.now() - startedAt < timeout) {
-      if (this.hasFinishedEvent()) {
-        await this.execution?.catch(() => undefined);
+      const finished = this.finishedEvent();
+      if (finished) {
+        const remaining = timeout - (Date.now() - startedAt);
+        await waitForExecution(this.execution, Math.max(1, remaining), this.id);
+        if (finished.status === "failed") {
+          throw new Error(finished.error ?? `AgentRun ${this.id} failed`);
+        }
         return;
       }
 
       const cursor = this.events.version();
-      await this.events.waitForEventAfter(cursor, Math.min(100, timeout));
+      const remaining = timeout - (Date.now() - startedAt);
+      await this.events.waitForEventAfter(cursor, Math.max(1, Math.min(100, remaining)));
     }
 
     throw new Error(`AgentRun ${this.id} did not finish within ${timeout}ms`);
@@ -141,7 +138,13 @@ export class AgentRun {
   }
 
   private hasFinishedEvent(): boolean {
-    return this.events.all().some((event) => event.type === "run.finished" && event.runId === this.id);
+    return this.finishedEvent() !== undefined;
+  }
+
+  private finishedEvent(): Extract<AgentEvent, { type: "run.finished" }> | undefined {
+    return this.events
+      .all()
+      .find((event): event is Extract<AgentEvent, { type: "run.finished" }> => event.type === "run.finished" && event.runId === this.id);
   }
 }
 
@@ -155,9 +158,20 @@ function createRunId(): string {
   return `run_${nextRunId}`;
 }
 
-function createMessageId(): string {
-  nextMessageId += 1;
-  return `message_${nextMessageId}`;
+async function waitForExecution(execution: Promise<void> | undefined, timeout: number, runId: string): Promise<void> {
+  if (!execution) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      execution,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`AgentRun ${runId} did not finish within ${timeout}ms`)), timeout);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function createNamedAdapter(name: string): AgentAdapter {

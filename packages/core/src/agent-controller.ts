@@ -28,7 +28,7 @@ export class AgentController {
     options: { timeout?: number } = {}
   ): Promise<AgentCommandOf<T>> {
     const timeout = options.timeout ?? 5_000;
-    const existing = this.commands.find((command): command is AgentCommandOf<T> => {
+    const existing = this.takeCommand((command): command is AgentCommandOf<T> => {
       return command.type === type && predicate(command as AgentCommandOf<T>);
     });
 
@@ -47,10 +47,14 @@ export class AgentController {
 
         const typed = command as AgentCommandOf<T>;
         if (!predicate(typed)) return;
+        const consumed = this.takeCommand((candidate): candidate is AgentCommandOf<T> => {
+          return candidate.commandId === typed.commandId;
+        });
+        if (!consumed) return;
 
         clearTimeout(timer);
         unsubscribe?.();
-        resolve(structuredClone(typed));
+        resolve(structuredClone(consumed));
       };
 
       unsubscribe = this.subscribe(listener);
@@ -85,7 +89,7 @@ export class AgentController {
       );
     };
 
-    const existing = this.commands.find(isMatch);
+    const existing = this.takeCommand(isMatch);
     if (existing) return Promise.resolve(structuredClone(existing));
 
     return new Promise((resolve, reject) => {
@@ -97,12 +101,24 @@ export class AgentController {
 
       unsubscribe = this.subscribe((command) => {
         if (!isMatch(command)) return;
+        const consumed = this.takeCommand((candidate): candidate is AgentCommandOf<"tool_call.approve"> | AgentCommandOf<"tool_call.block"> => {
+          return candidate.commandId === command.commandId;
+        });
+        if (!consumed) return;
 
         clearTimeout(timer);
         unsubscribe?.();
-        resolve(structuredClone(command));
+        resolve(structuredClone(consumed));
       });
     });
+  }
+
+  private takeCommand<TCommand extends AgentCommand>(predicate: (command: AgentCommand) => command is TCommand): TCommand | undefined {
+    const index = this.commands.findIndex(predicate);
+    if (index === -1) return undefined;
+
+    const [command] = this.commands.splice(index, 1);
+    return command as TCommand;
   }
 
   private subscribe(listener: (command: AgentCommand) => void): () => void {

@@ -51,7 +51,7 @@ export async function commit(locator: BehaviorLocator, options: { timeout?: numb
   const node = waitForSingleNode(locator);
   if (node.role !== "decision") throw new ActabilityError("commit requires a decision node");
 
-  await expect(locator).toBeCommitable();
+  await expect(locator).toBeCommitable(options);
 
   run.recordAction({ action: "commit", status: "requested", targetId: node.id, timestamp: Date.now() });
   run.controller.enqueueCommand({ type: "decision.commit", commandId: createEventId(), runId: run.id, decisionId: node.id });

@@ -1,5 +1,5 @@
 import type { AgentDOM, AgentRun } from "@agentwright/core";
-import type { BehaviorLocator, BehaviorNode } from "@agentwright/locator";
+import { StrictModeError, type BehaviorLocator, type BehaviorNode } from "@agentwright/locator";
 
 export type MatcherResult = {
   pass: boolean;
@@ -124,7 +124,10 @@ export async function retryExpect(
 }
 
 function singleNode(nodes: BehaviorNode[]): BehaviorNode | undefined {
-  if (nodes.length !== 1) return undefined;
+  if (nodes.length > 1) {
+    throw new StrictModeError(`Locator resolved to ${nodes.length} nodes`);
+  }
+  if (nodes.length === 0) return undefined;
   return nodes[0];
 }
 

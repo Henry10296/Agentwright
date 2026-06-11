@@ -16,7 +16,8 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 
   const search = run.getByRole("tool_call", { name: "web_search" });
   await expect(search).toBeRequested();
-  await search.approve();
+  assert.equal(typeof search.first().approve, "function");
+  await search.first().approve();
 
   const claim = run.getByRole("claim", { name: /React/ });
   await expect(claim).toAppear();
@@ -24,7 +25,7 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 
   const final = run.getByRole("decision", { name: "final_answer" });
   await expect(final).toBeCommitable();
-  await final.commit();
+  await final.first().commit();
 
   await run.finished();
 
@@ -33,4 +34,20 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
   assert.equal(trace.events.some((event) => event.type === "decision.committed"), true);
   assert.equal(trace.actions.some((action) => action.action === "approve" && action.status === "confirmed"), true);
   assert.equal(trace.actions.some((action) => action.action === "commit" && action.status === "confirmed"), true);
+});
+
+test("failed runs still write trace files", async ({ aw }) => {
+  const context = await aw.newContext({ traceDir: ".agentwright/traces" });
+  const run = await context.newRun({
+    name: "failing-adapter",
+    async start() {
+      throw new Error("adapter exploded");
+    }
+  });
+
+  await run.start("fail");
+  await assert.rejects(() => run.finished({ timeout: 100 }), /adapter exploded/);
+
+  const trace = JSON.parse(await readFile(`.agentwright/traces/${run.id}.json`, "utf8"));
+  assert.equal(trace.result.status, "failed");
 });

@@ -16,13 +16,26 @@ export type TestFixtures = {
 
 export function test(name: string, fn: (fixtures: TestFixtures) => Promise<void> | void): void {
   nodeTest(name, async () => {
-    await fn({ aw: new AgentWright() });
+    const aw = new AgentWright();
+    try {
+      await fn({ aw });
+    } finally {
+      await aw.dispose();
+    }
   });
 }
 
 export class AgentWright {
+  private readonly contexts: TestAgentContext[] = [];
+
   async newContext(options: AgentContextOptions = {}): Promise<TestAgentContext> {
-    return new TestAgentContext(new AgentContext(options));
+    const context = new TestAgentContext(new AgentContext(options));
+    this.contexts.push(context);
+    return context;
+  }
+
+  async dispose(): Promise<void> {
+    await Promise.all(this.contexts.map((context) => context.dispose()));
   }
 }
 
@@ -58,8 +71,11 @@ export class TestAgentRun {
   }
 
   async finished(options?: { timeout?: number }): Promise<void> {
-    await this.inner.finished(options);
-    await this.writeTrace();
+    try {
+      await this.inner.finished(options);
+    } finally {
+      await this.writeTrace();
+    }
   }
 
   snapshot() {
@@ -113,6 +129,22 @@ export class ActionableLocator extends BehaviorLocator {
 
   commit(options?: { timeout?: number }): Promise<void> {
     return commit(this, options);
+  }
+
+  first(): ActionableLocator {
+    return new ActionableLocator(this.snapshotProvider, this.query, { kind: "first" }, this.innerRun());
+  }
+
+  nth(index: number): ActionableLocator {
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error("Locator nth(index) requires a non-negative integer");
+    }
+
+    return new ActionableLocator(this.snapshotProvider, this.query, { kind: "nth", index }, this.innerRun());
+  }
+
+  private innerRun(): AgentRun {
+    return this.run as AgentRun;
   }
 }
 
