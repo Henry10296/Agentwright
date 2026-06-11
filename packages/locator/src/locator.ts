@@ -1,0 +1,76 @@
+import type { AgentDOM, AgentRole } from "@agentwright/core";
+import { queryAgentDOM, type BehaviorNode, type LocatorQuery } from "./query-agent-dom.js";
+
+export type AgentDOMSnapshotProvider = () => AgentDOM;
+
+export class StrictModeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StrictModeError";
+  }
+}
+
+export class BehaviorLocator {
+  constructor(
+    private readonly snapshotProvider: AgentDOMSnapshotProvider,
+    private readonly query: LocatorQuery,
+    private readonly selection?: { kind: "first" } | { kind: "nth"; index: number }
+  ) {}
+
+  resolve(): BehaviorNode[] {
+    const nodes = queryAgentDOM(this.snapshotProvider(), this.query);
+
+    if (!this.selection) return nodes;
+    if (this.selection.kind === "first") return nodes.slice(0, 1);
+
+    const node = nodes[this.selection.index];
+    return node ? [node] : [];
+  }
+
+  resolveStrict(): BehaviorNode {
+    const nodes = this.resolve();
+
+    if (nodes.length === 0) {
+      throw new StrictModeError("Locator resolved to no nodes");
+    }
+
+    if (nodes.length > 1) {
+      throw new StrictModeError(`Locator resolved to ${nodes.length} nodes`);
+    }
+
+    return nodes[0]!;
+  }
+
+  first(): BehaviorLocator {
+    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "first" });
+  }
+
+  nth(index: number): BehaviorLocator {
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error("Locator nth(index) requires a non-negative integer");
+    }
+
+    return new BehaviorLocator(this.snapshotProvider, this.query, { kind: "nth", index });
+  }
+}
+
+export function getByRole(
+  snapshotProvider: AgentDOMSnapshotProvider,
+  role: AgentRole,
+  options: { name?: string | RegExp } = {}
+): BehaviorLocator {
+  return new BehaviorLocator(snapshotProvider, { role, name: options.name });
+}
+
+export function getByClaim(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp): BehaviorLocator {
+  return getByRole(snapshotProvider, "claim", { name: text });
+}
+
+export function getByToolCall(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp): BehaviorLocator {
+  return getByRole(snapshotProvider, "tool_call", { name });
+}
+
+export function getByDecision(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp): BehaviorLocator {
+  return getByRole(snapshotProvider, "decision", { name });
+}
+

@@ -14,6 +14,12 @@ importers:
 
   packages/core: {}
 
+  packages/locator:
+    dependencies:
+      '@agentwright/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   typescript@5.9.3:
