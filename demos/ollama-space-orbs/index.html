@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ollama Space Orbs</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #05070c;
+      color: #eef6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(36, 204, 255, 0.16), transparent 28%),
+        radial-gradient(circle at 84% 76%, rgba(255, 196, 87, 0.13), transparent 26%),
+        #05070c;
+    }
+
+    main {
+      width: min(100vw, 980px);
+      height: min(100vh, 760px);
+      padding: 16px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 34px;
+      color: #c8d7e8;
+      font-size: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #f7fbff;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stats strong {
+      color: #77e7ff;
+      font-weight: 800;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      min-height: 420px;
+      display: block;
+      border: 1px solid rgba(170, 207, 255, 0.24);
+      background: #070b13;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(119, 231, 255, 0.45);
+      background: rgba(9, 20, 32, 0.88);
+      color: #eef9ff;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: #77e7ff;
+      background: rgba(17, 38, 55, 0.96);
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 10px;
+      }
+
+      header,
+      footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      canvas {
+        min-height: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ollama Space Orbs</h1>
+      <div class="stats" aria-live="polite">
+        <span>Score <strong id="score">0</strong></span>
+        <span>Lives <strong id="lives">3</strong></span>
+        <span>Best <strong id="best">0</strong></span>
+      </div>
+    </header>
+
+    <canvas id="game" width="960" height="600" aria-label="Canvas arcade game"></canvas>
+
+    <footer>
+      <span>Move with WASD or arrow keys. Collect cyan orbs, avoid red asteroids.</span>
+      <button id="restart" type="button">Restart</button>
+    </footer>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.querySelector("#score");
+    const livesEl = document.querySelector("#lives");
+    const bestEl = document.querySelector("#best");
+    const restartButton = document.querySelector("#restart");
+
+    const keys = new Set();
+    const state = {
+      score: 0,
+      lives: 3,
+      best: Number(localStorage.getItem("ollama-space-best") || 0),
+      running: true,
+      shake: 0,
+      last: performance.now(),
+      orbTimer: 0,
+      asteroidTimer: 0,
+      stars: [],
+      orbs: [],
+      asteroids: [],
+      particles: [],
+      ship: { x: 480, y: 300, vx: 0, vy: 0, angle: -Math.PI / 2, radius: 17, invulnerable: 0 }
+    };
+
+    bestEl.textContent = state.best;
+
+    function reset() {
+      state.score = 0;
+      state.lives = 3;
+      state.running = true;
+      state.shake = 0;
+      state.orbTimer = 0;
+      state.asteroidTimer = 0;
+      state.orbs = [];
+      state.asteroids = [];
+      state.particles = [];
+      state.ship = { x: 480, y: 300, vx: 0, vy: 0, angle: -Math.PI / 2, radius: 17, invulnerable: 0 };
+      spawnOrb();
+      for (let i = 0; i < 4; i += 1) spawnAsteroid();
+      updateHud();
+    }
+
+    function initStars() {
+      state.stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 0.6 + Math.random() * 1.7,
+        speed: 8 + Math.random() * 24,
+        alpha: 0.2 + Math.random() * 0.75
+      }));
+    }
+
+    function updateHud() {
+      scoreEl.textContent = state.score;
+      livesEl.textContent = state.lives;
+      bestEl.textContent = state.best;
+    }
+
+    function spawnOrb() {
+      state.orbs.push({
+        x: 34 + Math.random() * (canvas.width - 68),
+        y: 34 + Math.random() * (canvas.height - 68),
+        radius: 10,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnAsteroid() {
+      const edge = Math.floor(Math.random() * 4);
+      const radius = 18 + Math.random() * 20;
+      const pos = [
+        { x: -radius, y: Math.random() * canvas.height },
+        { x: canvas.width + radius, y: Math.random() * canvas.height },
+        { x: Math.random() * canvas.width, y: -radius },
+        { x: Math.random() * canvas.width, y: canvas.height + radius }
+      ][edge];
+      const targetX = canvas.width * 0.5 + (Math.random() - 0.5) * 300;
+      const targetY = canvas.height * 0.5 + (Math.random() - 0.5) * 220;
+      const angle = Math.atan2(targetY - pos.y, targetX - pos.x);
+      const speed = 58 + Math.random() * 58 + Math.min(state.score, 280) * 0.08;
+      state.asteroids.push({
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius,
+        spin: (Math.random() - 0.5) * 2.5,
+        angle: Math.random() * Math.PI * 2
+      });
+    }
+
+    function burst(x, y, color, count) {
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 80 + Math.random() * 180;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.35 + Math.random() * 0.45,
+          age: 0,
+          color
+        });
+      }
+    }
+
+    function update(dt) {
+      if (!state.running) return;
+
+      const ship = state.ship;
+      const ax = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0);
+      const ay = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0);
+      const len = Math.hypot(ax, ay) || 1;
+      ship.vx += (ax / len) * 720 * dt;
+      ship.vy += (ay / len) * 720 * dt;
+      ship.vx *= Math.pow(0.015, dt);
+      ship.vy *= Math.pow(0.015, dt);
+      ship.x = clamp(ship.x + ship.vx * dt, ship.radius, canvas.width - ship.radius);
+      ship.y = clamp(ship.y + ship.vy * dt, ship.radius, canvas.height - ship.radius);
+      if (Math.hypot(ship.vx, ship.vy) > 12) ship.angle = Math.atan2(ship.vy, ship.vx);
+      ship.invulnerable = Math.max(0, ship.invulnerable - dt);
+
+      state.orbTimer += dt;
+      state.asteroidTimer += dt;
+      if (state.orbTimer > 1.2 && state.orbs.length < 5) {
+        state.orbTimer = 0;
+        spawnOrb();
+      }
+      if (state.asteroidTimer > Math.max(0.48, 1.4 - state.score * 0.006)) {
+        state.asteroidTimer = 0;
+        spawnAsteroid();
+      }
+
+      for (const star of state.stars) {
+        star.y += star.speed * dt;
+        if (star.y > canvas.height) {
+          star.y = 0;
+          star.x = Math.random() * canvas.width;
+        }
+      }
+
+      for (let i = state.orbs.length - 1; i >= 0; i -= 1) {
+        const orb = state.orbs[i];
+        orb.pulse += dt * 5;
+        if (distance(ship, orb) < ship.radius + orb.radius + 3) {
+          state.orbs.splice(i, 1);
+          state.score += 10;
+          burst(orb.x, orb.y, "#77e7ff", 18);
+          if (state.score > state.best) {
+            state.best = state.score;
+            localStorage.setItem("ollama-space-best", String(state.best));
+          }
+          updateHud();
+        }
+      }
+
+      for (let i = state.asteroids.length - 1; i >= 0; i -= 1) {
+        const rock = state.asteroids[i];
+        rock.x += rock.vx * dt;
+        rock.y += rock.vy * dt;
+        rock.angle += rock.spin * dt;
+        if (rock.x < -90 || rock.x > canvas.width + 90 || rock.y < -90 || rock.y > canvas.height + 90) {
+          state.asteroids.splice(i, 1);
+          continue;
+        }
+        if (ship.invulnerable <= 0 && distance(ship, rock) < ship.radius + rock.radius * 0.72) {
+          state.asteroids.splice(i, 1);
+          state.lives -= 1;
+          ship.invulnerable = 1.3;
+          state.shake = 0.22;
+          burst(ship.x, ship.y, "#ff5f66", 28);
+          updateHud();
+          if (state.lives <= 0) {
+            state.running = false;
+            burst(ship.x, ship.y, "#ffc857", 46);
+          }
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+        const p = state.particles[i];
+        p.age += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.pow(0.05, dt);
+        p.vy *= Math.pow(0.05, dt);
+        if (p.age >= p.life) state.particles.splice(i, 1);
+      }
+
+      state.shake = Math.max(0, state.shake - dt);
+    }
+
+    function draw() {
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake * 28, (Math.random() - 0.5) * state.shake * 28);
+      }
+
+      drawBackground();
+      for (const orb of state.orbs) drawOrb(orb);
+      for (const rock of state.asteroids) drawAsteroid(rock);
+      for (const p of state.particles) drawParticle(p);
+      drawShip(state.ship);
+
+      if (!state.running) drawGameOver();
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      gradient.addColorStop(0, "#080d18");
+      gradient.addColorStop(1, "#03050a");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (const star of state.stars) {
+        ctx.globalAlpha = star.alpha;
+        ctx.fillStyle = "#dcecff";
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawShip(ship) {
+      ctx.save();
+      ctx.translate(ship.x, ship.y);
+      ctx.rotate(ship.angle);
+      const blink = ship.invulnerable > 0 && Math.floor(performance.now() / 90) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.38 : 1;
+      ctx.shadowBlur = 22;
+      ctx.shadowColor = "#77e7ff";
+      ctx.fillStyle = "#e9fbff";
+      ctx.strokeStyle = "#77e7ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(-15, -13);
+      ctx.lineTo(-8, 0);
+      ctx.lineTo(-15, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowColor = "#ffc857";
+      ctx.fillStyle = "#ffc857";
+      ctx.beginPath();
+      ctx.moveTo(-17, -6);
+      ctx.lineTo(-29 - Math.random() * 7, 0);
+      ctx.lineTo(-17, 6);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawOrb(orb) {
+      const radius = orb.radius + Math.sin(orb.pulse) * 2;
+      ctx.save();
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = "#3fe8ff";
+      ctx.strokeStyle = "#d8fbff";
+      ctx.fillStyle = "#3fe8ff";
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAsteroid(rock) {
+      ctx.save();
+      ctx.translate(rock.x, rock.y);
+      ctx.rotate(rock.angle);
+      ctx.fillStyle = "#8f2530";
+      ctx.strokeStyle = "#ff6b72";
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = "#ff3f4f";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i += 1) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = rock.radius * (0.72 + ((i * 37) % 19) / 70);
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawParticle(p) {
+      const t = 1 - p.age / p.life;
+      ctx.globalAlpha = t;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2 + t * 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "rgba(3, 6, 12, 0.72)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f7fbff";
+      ctx.font = "700 44px Inter, system-ui, sans-serif";
+      ctx.fillText("Game Over", canvas.width / 2, canvas.height / 2 - 22);
+      ctx.fillStyle = "#bcd2e9";
+      ctx.font = "20px Inter, system-ui, sans-serif";
+      ctx.fillText("Press R or Restart", canvas.width / 2, canvas.height / 2 + 22);
+    }
+
+    function distance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.033, (now - state.last) / 1000);
+      state.last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "r"].includes(key)) {
+        event.preventDefault();
+      }
+      if (key === "r") reset();
+      keys.add(key);
+    });
+
+    window.addEventListener("keyup", (event) => {
+      keys.delete(event.key.toLowerCase());
+    });
+
+    restartButton.addEventListener("click", reset);
+    initStars();
+    reset();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
