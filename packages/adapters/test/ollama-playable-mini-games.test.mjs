@@ -29,6 +29,23 @@ test("playable mini-game HTML has valid inline script syntax", async () => {
   for (const script of scripts) new Function(script);
 });
 
+test("maze runner has a reachable start-to-exit maze", async () => {
+  const html = await readFile("demos/ollama-mini-games/index.html", "utf8");
+  const rowsBlock = html.match(/const rows = \[([\s\S]*?)\];/);
+  assert.ok(rowsBlock);
+  const rows = [...rowsBlock[1].matchAll(/"([01]+)"/g)].map((match) => match[1]);
+  assert.equal(rows.length, 10);
+  assert.equal(hasPath(rows, { x: 1, y: 9 }, { x: 14, y: 1 }), true);
+});
+
+test("memory tiles exposes watch, repeat, and progress feedback", async () => {
+  const html = await readFile("demos/ollama-mini-games/index.html", "utf8");
+  assert.match(html, /G\.memoryMode = "watch"/);
+  assert.match(html, /Your turn: click/);
+  assert.match(html, /Progress \$\{G\.input\.length\}\/\$\{G\.seq\.length\}/);
+  assert.match(html, /Wrong tile\. Watch again\./);
+});
+
 for (const game of games) {
   test(`playable mini-game is traced through AgentWright: ${game.title}`, async () => {
     const context = new AgentContext();
@@ -116,4 +133,32 @@ async function loadGames() {
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasPath(rows, start, goal) {
+  const queue = [start];
+  const seen = new Set([`${start.x},${start.y}`]);
+  const directions = [
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 0, y: -1 }
+  ];
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (current.x === goal.x && current.y === goal.y) return true;
+
+    for (const direction of directions) {
+      const next = { x: current.x + direction.x, y: current.y + direction.y };
+      const key = `${next.x},${next.y}`;
+      if (seen.has(key)) continue;
+      if (next.y < 0 || next.y >= rows.length || next.x < 0 || next.x >= rows[next.y].length) continue;
+      if (rows[next.y][next.x] === "1") continue;
+      seen.add(key);
+      queue.push(next);
+    }
+  }
+
+  return false;
 }

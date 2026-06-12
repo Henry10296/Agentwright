@@ -45,6 +45,24 @@ This closes the previous gap between "adapter-level cases" and "playable artifac
 - a real browser game surface for users to play
 - per-game AgentWright traces for audit and feedback
 
+## Playtest Feedback
+
+User playtest feedback on 2026-06-12 found two issues:
+
+- Game 5, `Maze Runner`, was not correct.
+- Game 10, `Memory Tiles`, was unclear to complete.
+
+Fix record:
+
+```text
+docs/experiments/ollama-mini-games-real/FEEDBACK_FIXES.md
+```
+
+Regression coverage added:
+
+- `maze runner has a reachable start-to-exit maze`
+- `memory tiles exposes watch, repeat, and progress feedback`
+
 Remaining blockers:
 
 - Browser screenshot validation is still not automated in this environment.

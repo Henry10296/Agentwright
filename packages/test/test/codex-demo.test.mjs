@@ -3,12 +3,14 @@ import { readFile } from "node:fs/promises";
 import { createEventId } from "../../core/dist/index.js";
 import { test, expect } from "../dist/index.js";
 
+const traceDir = ".agentwright/traces/codex-demo";
+
 test("codex-like agent asks before editing and commits a grounded fix", async ({ aw }) => {
   const context = await aw.newContext({
     tools: { read_file: "mocked", apply_patch: "mocked" },
     memory: "isolated",
     budget: { maxSteps: 8 },
-    traceDir: ".agentwright/traces"
+    traceDir
   });
 
   const run = await context.newRun({
@@ -163,7 +165,7 @@ test("codex-like agent asks before editing and commits a grounded fix", async ({
 
   await run.finished();
 
-  const trace = JSON.parse(await readFile(`.agentwright/traces/${run.id}.json`, "utf8"));
+  const trace = JSON.parse(await readFile(`${traceDir}/${run.id}.json`, "utf8"));
   assert.equal(trace.result.status, "passed");
   assert.equal(trace.events.filter((event) => event.type === "tool_call.approved").length, 2);
   assert.equal(trace.actions.some((action) => action.action === "commit" && action.status === "confirmed"), true);

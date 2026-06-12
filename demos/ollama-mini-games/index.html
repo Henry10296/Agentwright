@@ -134,8 +134,10 @@
         G.food = randCell();
       }
       if (current.kind === "maze") {
-        G.player = { x: 42, y: 42, r: 11, vx: 0, vy: 0 };
-        G.exit = { x: W - 60, y: H - 60, r: 22 };
+        G.mazeStart = { x: 90, y: 540 };
+        G.player = { x: G.mazeStart.x, y: G.mazeStart.y, r: 11, vx: 0, vy: 0 };
+        G.exit = { x: 870, y: 90, r: 22 };
+        G.hitCooldown = 0;
       }
       if (current.kind === "flap") {
         G.player = { x: 170, y: H / 2, vy: 0, r: 14 };
@@ -144,8 +146,10 @@
       if (current.kind === "memory") {
         G.tiles = [0, 1, 2, 3].map((i) => ({ x: 310 + (i % 2) * 180, y: 170 + Math.floor(i / 2) * 150, w: 130, h: 100 }));
         G.seq = [Math.floor(Math.random() * 4)];
-        G.show = 0;
-        G.showTimer = 0.8;
+        G.memoryMode = "watch";
+        G.showIndex = 0;
+        G.showTimer = 0.85;
+        G.memoryMessage = "Watch the highlighted tile.";
         G.input = [];
       }
       if (current.kind === "lunar") {
@@ -299,9 +303,18 @@
       if (head.x === G.food.x && head.y === G.food.y) { G.score += 10; G.food = randCell(); } else G.snake.pop();
     }
 
-    function updateMaze() {
+    function updateMaze(dt) {
+      G.hitCooldown = Math.max(0, G.hitCooldown - dt);
       const walls = mazeWalls();
-      if (walls.some((w) => circleRect(G.player, w))) return hurt();
+      if (walls.some((w) => circleRect(G.player, w))) {
+        if (G.hitCooldown <= 0) {
+          hurt();
+          G.hitCooldown = 0.5;
+        }
+        G.player.x = G.mazeStart.x;
+        G.player.y = G.mazeStart.y;
+        return;
+      }
       if (dist(G.player, G.exit) < G.player.r + G.exit.r) win();
     }
 
@@ -353,21 +366,44 @@
     }
 
     function updateMemory(dt) {
-      G.showTimer -= dt;
-      if (G.showTimer <= 0) G.show = -1;
+      if (G.memoryMode === "watch") {
+        G.showTimer -= dt;
+        if (G.showTimer <= 0) {
+          G.showIndex += 1;
+          if (G.showIndex >= G.seq.length) {
+            G.memoryMode = "repeat";
+            G.memoryMessage = `Your turn: click ${G.seq.length} tile${G.seq.length === 1 ? "" : "s"}.`;
+          } else {
+            G.showTimer = 0.72;
+            G.memoryMessage = "Watch the highlighted tile.";
+          }
+        }
+      }
       if (!mouse.clicked) return;
       const index = G.tiles.findIndex((tile) => pointRect(mouse, tile));
       mouse.clicked = false;
-      if (index === -1 || G.show !== -1) return;
+      if (index === -1 || G.memoryMode !== "repeat") return;
       G.input.push(index);
       const pos = G.input.length - 1;
-      if (G.seq[pos] !== index) return gameOver();
+      if (G.seq[pos] !== index) {
+        hurt();
+        if (!G.over) {
+          G.input = [];
+          G.memoryMode = "watch";
+          G.showIndex = 0;
+          G.showTimer = 0.85;
+          G.memoryMessage = "Wrong tile. Watch again.";
+        }
+        return;
+      }
       if (G.input.length === G.seq.length) {
         G.score += G.seq.length * 4;
         G.seq.push(Math.floor(Math.random() * 4));
         G.input = [];
-        G.show = 0;
+        G.memoryMode = "watch";
+        G.showIndex = 0;
         G.showTimer = 0.9;
+        G.memoryMessage = "Correct. Watch the longer sequence.";
       }
     }
 
@@ -479,9 +515,12 @@
       G.snake.forEach((part, i) => rect(ox + part.x * s + 2, oy + part.y * s + 2, s - 4, s - 4, i ? "#50db89" : "#a8ffbf"));
     }
     function drawMaze() {
+      rect(G.mazeStart.x - 24, G.mazeStart.y - 24, 48, 48, "#163a2e");
       circle(G.exit.x, G.exit.y, G.exit.r, "#ffd45a");
       for (const w of mazeWalls()) rect(w.x, w.y, w.w, w.h, "#31506b");
       circle(G.player.x, G.player.y, G.player.r, "#63e6ff");
+      text("START", G.mazeStart.x - 32, G.mazeStart.y + 44, 14);
+      text("EXIT", G.exit.x - 18, G.exit.y + 44, 14);
     }
     function drawShooter() {
       ship(G.player.x, G.player.y);
@@ -505,7 +544,18 @@
       for (const item of G.items) circle(417 + item.lane * 90, item.y, item.r, item.type === "fuel" ? "#69ff9a" : "#ff675c");
     }
     function drawMemory() {
-      G.tiles.forEach((tile, i) => rect(tile.x, tile.y, tile.w, tile.h, G.show !== -1 && G.seq[G.show] === i ? "#ffe06b" : ["#54d6ff", "#70f09b", "#ff7a66", "#c68cff"][i]));
+      const active = G.memoryMode === "watch" ? G.seq[G.showIndex] : -1;
+      const colors = ["#54d6ff", "#70f09b", "#ff7a66", "#c68cff"];
+      G.tiles.forEach((tile, i) => {
+        rect(tile.x, tile.y, tile.w, tile.h, active === i ? "#ffe06b" : colors[i]);
+        ctx.fillStyle = "#06101a";
+        ctx.font = "700 34px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(i + 1), tile.x + tile.w / 2, tile.y + tile.h / 2 + 12);
+        ctx.textAlign = "left";
+      });
+      text(G.memoryMessage, 300, 105, 20);
+      text(`Progress ${G.input.length}/${G.seq.length}`, 300, 135, 16);
     }
     function drawRhythm() {
       rect(120, H - 124, W - 240, 8, "#e4f6ff");
@@ -548,7 +598,27 @@
     function circleRect(c, r) { const x = clamp(c.x, r.x, r.x + r.w); const y = clamp(c.y, r.y, r.y + r.h); return Math.hypot(c.x - x, c.y - y) < c.r; }
     function makeGate(x) { return { x, gapY: rand(160, H - 160), gap: 155, passed: false }; }
     function spawnTarget() { G.target = { x: rand(80, W - 80), y: rand(90, H - 90), r: rand(26, 42) }; }
-    function mazeWalls() { return [{ x: 120, y: 0, w: 24, h: 440 }, { x: 250, y: 160, w: 24, h: 440 }, { x: 390, y: 0, w: 24, h: 410 }, { x: 540, y: 190, w: 24, h: 410 }, { x: 690, y: 0, w: 24, h: 430 }, { x: 120, y: 420, w: 450, h: 24 }, { x: 390, y: 120, w: 324, h: 24 }]; }
+    function mazeWalls() {
+      const rows = [
+        "1111111111111111",
+        "1000000000000001",
+        "1011110111111101",
+        "1010000100000101",
+        "1010111101110101",
+        "1010100001010101",
+        "1010101111010101",
+        "1010001000010101",
+        "1011111011110101",
+        "1000000000000001"
+      ];
+      const walls = [];
+      for (let y = 0; y < rows.length; y += 1) {
+        for (let x = 0; x < rows[y].length; x += 1) {
+          if (rows[y][x] === "1") walls.push({ x: x * 60, y: y * 60, w: 60, h: 60 });
+        }
+      }
+      return walls;
+    }
 
     function loop(now) {
       const dt = Math.min(0.033, (now - last) / 1000);
