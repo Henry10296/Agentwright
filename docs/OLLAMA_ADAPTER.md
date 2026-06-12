@@ -106,3 +106,23 @@ observations:
 ```
 
 This confirms that the adapter can run a real local Ollama request and turn the prompt, response, validation, feedback, and final commit into AgentWright events.
+
+## 15 Mini-Game Case Test
+
+The adapter also has a deterministic 15-case mini-game test:
+
+```text
+packages/adapters/test/ollama-15-game-cases.test.mjs
+```
+
+Report:
+
+```text
+docs/experiments/ollama-adapter-15-game-cases/REPORT.md
+```
+
+This test covers fifteen game prompts and verifies that each one produces the full trace workflow:
+
+```plain text
+prompt -> ollama.generate -> validation observations -> feedback claim -> final decision commit
+```
