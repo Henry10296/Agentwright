@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import nodeTest from "node:test";
 import { approve, block, commit } from "@agentwright/actions";
-import { MockResearcherAdapter } from "@agentwright/adapters";
+import { MockResearcherAdapter, OllamaAdapter } from "@agentwright/adapters";
 import { AgentContext, type AgentAdapter, type AgentContextOptions, type AgentRun } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
 import { BehaviorLocator, type AgentDOMSnapshotProvider, type LocatorQuery, type BehaviorNode, getByRole as baseGetByRole } from "@agentwright/locator";
@@ -150,6 +150,7 @@ export class ActionableLocator extends BehaviorLocator {
 
 function resolveAdapter(agent: string): AgentAdapter {
   if (agent === "researcher" || agent === "mock-researcher") return new MockResearcherAdapter();
+  if (agent === "ollama") return new OllamaAdapter();
   throw new Error(`Unknown test agent: ${agent}`);
 }
 
