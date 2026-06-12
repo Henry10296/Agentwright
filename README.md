@@ -68,5 +68,6 @@ pnpm test
 ## Experiment Records
 
 - `docs/OLLAMA_GAME_DEMO_REPORT.md`: local Ollama game-generation record, including prompt, model behavior, manual fixes, validation, and feedback.
+- `docs/experiments/ollama-game-15/MANUAL_REVIEW.md`: manual review of the 15-run Ollama benchmark, including blockers and product feedback.
 - `demos/ollama-space-orbs/index.html`: playable single-file Canvas demo produced from that experiment.
 

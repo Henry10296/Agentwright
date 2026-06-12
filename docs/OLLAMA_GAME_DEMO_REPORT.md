@@ -157,3 +157,29 @@ That flow would demonstrate AgentWright's value better than the game itself: the
 - Add screenshot-based validation once browser automation is available.
 - Compare `codellama:7b` and `deepseek-r1:8b` on the same game prompt.
 - Track latency, truncation rate, syntax pass rate, and manual-fix effort across prompts.
+
+## Follow-Up: 15-Run Benchmark
+
+A follow-up benchmark ran 15 scoped prompts against `codellama:7b` to test the experience more systematically.
+
+Artifacts:
+
+```text
+docs/experiments/ollama-game-15/results.json
+docs/experiments/ollama-game-15/REPORT.md
+docs/experiments/ollama-game-15/MANUAL_REVIEW.md
+```
+
+Headline result:
+
+- 15 / 15 prompts completed.
+- 0 timeouts.
+- Average completed latency: 4,634ms.
+- Heuristic passes: 8 / 15.
+
+Main feedback:
+
+- Scoped subsystem prompts are much more reliable than full single-file game generation.
+- Completed local-model responses still need structural validation and manual review.
+- Browser visual validation remains blocked by the current Windows sandbox issue.
+- The next AgentWright demo should turn Ollama prompt, response, approval, validation, and feedback into native trace events.
