@@ -65,3 +65,8 @@ pnpm build
 pnpm test
 ```
 
+## Experiment Records
+
+- `docs/OLLAMA_GAME_DEMO_REPORT.md`: local Ollama game-generation record, including prompt, model behavior, manual fixes, validation, and feedback.
+- `demos/ollama-space-orbs/index.html`: playable single-file Canvas demo produced from that experiment.
+
