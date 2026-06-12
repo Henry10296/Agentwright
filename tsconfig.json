@@ -3,6 +3,21 @@
   "references": [
     {
       "path": "./packages/core"
+    },
+    {
+      "path": "./packages/locator"
+    },
+    {
+      "path": "./packages/expect"
+    },
+    {
+      "path": "./packages/actions"
+    },
+    {
+      "path": "./packages/adapters"
+    },
+    {
+      "path": "./packages/test"
     }
   ]
 }

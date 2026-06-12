@@ -12,15 +12,50 @@ The first release is intentionally narrow. Replay, codegen, full CLI polish, GUI
 
 ## v0.0.1 Scope
 
-- AgentEvent schema
-- EventStore
-- AgentDOM projection
-- BehaviorLocator
-- Auto-retrying expectations
-- Command-queue based actions
-- MockResearcherAdapter
-- Trace JSON
-- researcher-basic demo
+- `@agentwright/core`: AgentEvent, EventStore, AgentDOM projection, AgentRun, AgentContext, command queue, TraceRecorder
+- `@agentwright/locator`: BehaviorLocator and AgentDOM queries
+- `@agentwright/expect`: auto-retrying behavior expectations
+- `@agentwright/actions`: command-queue based approve, block, and commit
+- `@agentwright/adapters`: MockResearcherAdapter
+- `@agentwright/test`: test fixture API and researcher-basic demo
+
+The demo writes trace JSON to:
+
+```plain text
+.agentwright/traces/{runId}.json
+```
+
+## Demo Shape
+
+```typescript
+import { test, expect } from "@agentwright/test";
+
+test("researcher grounds claims before final answer", async ({ aw }) => {
+  const context = await aw.newContext({
+    tools: { web_search: "mocked" },
+    memory: "isolated",
+    budget: { maxSteps: 10 }
+  });
+
+  const run = await context.newRun("researcher");
+
+  await run.start("Research the latest React release.");
+
+  const search = run.getByRole("tool_call", { name: "web_search" });
+  await expect(search).toBeRequested();
+  await search.approve();
+
+  const claim = run.getByRole("claim", { name: /React/ });
+  await expect(claim).toAppear();
+  await expect(claim).toHaveEvidence();
+
+  const final = run.getByRole("decision", { name: "final_answer" });
+  await expect(final).toBeCommitable();
+  await final.commit();
+
+  await run.finished();
+});
+```
 
 ## Local Checks
 
@@ -29,4 +64,9 @@ pnpm install
 pnpm build
 pnpm test
 ```
+
+## Experiment Records
+
+- `docs/OLLAMA_GAME_DEMO_REPORT.md`: local Ollama game-generation record, including prompt, model behavior, manual fixes, validation, and feedback.
+- `demos/ollama-space-orbs/index.html`: playable single-file Canvas demo produced from that experiment.
 

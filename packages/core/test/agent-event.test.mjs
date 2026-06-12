@@ -19,8 +19,24 @@ test("AgentEvent requires id, runId, and timestamp", () => {
   );
 });
 
+test("AgentEvent rejects invalid type and missing target ids", () => {
+  assert.throws(
+    () => assertAgentEvent({ type: "unknown.event", id: "event_1", runId: "run_1", timestamp: 1 }),
+    /type is invalid/
+  );
+
+  assert.throws(
+    () => assertAgentEvent({ type: "tool_call.requested", id: "event_1", runId: "run_1", toolCallId: "", tool: "web_search", input: {}, timestamp: 1 }),
+    /toolCallId is required/
+  );
+
+  assert.throws(
+    () => assertAgentEvent({ type: "decision.proposed", id: "event_1", runId: "run_1", decisionId: "", kind: "final_answer", payload: {}, timestamp: 1 }),
+    /decisionId is required/
+  );
+});
+
 test("AgentEvent returns valid events", () => {
   const event = { type: "run.started", id: "event_1", runId: "run_1", task: "task", timestamp: 1 };
   assert.equal(assertAgentEvent(event), event);
 });
-
