@@ -1,0 +1,1204 @@
+{
+  "schemaVersion": "0.0.2",
+  "runId": "run_1",
+  "agent": {
+    "name": "agentwright-self-audit",
+    "adapter": "agentwright-self-audit"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_1",
+      "runId": "run_1",
+      "task": "Self-audit AgentWright v0.0.2 and the medium-games validation chain.",
+      "timestamp": 1781331112200
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_2",
+      "runId": "run_1",
+      "artifactId": "artifact_agentwright_audit_input",
+      "kind": "markdown",
+      "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
+      "name": "AUDIT_INPUT.md",
+      "source": "test_fixture",
+      "sha256": "74684a8e3da240c62bb376f9bbffb566f338efb14eb46ade021f81cef26d7765",
+      "sizeBytes": 1632,
+      "timestamp": 1781331112206
+    },
+    {
+      "type": "validation.started",
+      "id": "event_3",
+      "runId": "run_1",
+      "validationId": "aw.medium_games_have_unique_gameplay_gate",
+      "kind": "aw.medium_games_have_unique_gameplay_gate",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112208
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_4",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
+      "kind": "validation_result",
+      "title": "aw.medium_games_have_unique_gameplay_gate",
+      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_5",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
+      "targetId": "aw.medium_games_have_unique_gameplay_gate",
+      "targetType": "validation",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_6",
+      "runId": "run_1",
+      "validationId": "aw.medium_games_have_unique_gameplay_gate",
+      "status": "passed",
+      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "evidenceIds": [
+        "evidence_aw.medium_games_have_unique_gameplay_gate"
+      ],
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "validation.started",
+      "id": "event_7",
+      "runId": "run_1",
+      "validationId": "aw.core_lacks_browser_runtime_validation",
+      "kind": "aw.core_lacks_browser_runtime_validation",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_8",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.core_lacks_browser_runtime_validation",
+      "kind": "validation_result",
+      "title": "aw.core_lacks_browser_runtime_validation",
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "blocking"
+      },
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_9",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.core_lacks_browser_runtime_validation",
+      "targetId": "aw.core_lacks_browser_runtime_validation",
+      "targetType": "validation",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_10",
+      "runId": "run_1",
+      "validationId": "aw.core_lacks_browser_runtime_validation",
+      "status": "failed",
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "evidenceIds": [
+        "evidence_aw.core_lacks_browser_runtime_validation"
+      ],
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_11",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.core_lacks_browser_runtime_validation",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "severity": "blocking",
+      "evidenceIds": [
+        "evidence_aw.core_lacks_browser_runtime_validation"
+      ],
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_12",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.core_lacks_browser_runtime_validation",
+      "category": "validation",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "validation.started",
+      "id": "event_13",
+      "runId": "run_1",
+      "validationId": "aw.medium_games_not_in_default_test_gate",
+      "kind": "aw.medium_games_not_in_default_test_gate",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_14",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
+      "kind": "validation_result",
+      "title": "aw.medium_games_not_in_default_test_gate",
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_15",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
+      "targetId": "aw.medium_games_not_in_default_test_gate",
+      "targetType": "validation",
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_16",
+      "runId": "run_1",
+      "validationId": "aw.medium_games_not_in_default_test_gate",
+      "status": "failed",
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "evidenceIds": [
+        "evidence_aw.medium_games_not_in_default_test_gate"
+      ],
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_17",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_aw.medium_games_not_in_default_test_gate"
+      ],
+      "timestamp": 1781331112209
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_18",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.started",
+      "id": "event_19",
+      "runId": "run_1",
+      "validationId": "aw.validation_kind_has_no_registry",
+      "kind": "aw.validation_kind_has_no_registry",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_20",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.validation_kind_has_no_registry",
+      "kind": "validation_result",
+      "title": "aw.validation_kind_has_no_registry",
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_21",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.validation_kind_has_no_registry",
+      "targetId": "aw.validation_kind_has_no_registry",
+      "targetType": "validation",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_22",
+      "runId": "run_1",
+      "validationId": "aw.validation_kind_has_no_registry",
+      "status": "failed",
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "evidenceIds": [
+        "evidence_aw.validation_kind_has_no_registry"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_23",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.validation_kind_has_no_registry",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_aw.validation_kind_has_no_registry"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_24",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.validation_kind_has_no_registry",
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.started",
+      "id": "event_25",
+      "runId": "run_1",
+      "validationId": "aw.trace_blocker_ids_not_populated",
+      "kind": "aw.trace_blocker_ids_not_populated",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_26",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
+      "kind": "validation_result",
+      "title": "aw.trace_blocker_ids_not_populated",
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_27",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
+      "targetId": "aw.trace_blocker_ids_not_populated",
+      "targetType": "validation",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_28",
+      "runId": "run_1",
+      "validationId": "aw.trace_blocker_ids_not_populated",
+      "status": "failed",
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "evidenceIds": [
+        "evidence_aw.trace_blocker_ids_not_populated"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_29",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.trace_blocker_ids_not_populated",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_aw.trace_blocker_ids_not_populated"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_30",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.trace_blocker_ids_not_populated",
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.started",
+      "id": "event_31",
+      "runId": "run_1",
+      "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "kind": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_32",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "kind": "validation_result",
+      "title": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_33",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "targetId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "targetType": "validation",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_34",
+      "runId": "run_1",
+      "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "status": "failed",
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "evidenceIds": [
+        "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_35",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_36",
+      "runId": "run_1",
+      "feedbackId": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.started",
+      "id": "event_37",
+      "runId": "run_1",
+      "validationId": "aw.workspace_check_requires_missing_github_ci",
+      "kind": "aw.workspace_check_requires_missing_github_ci",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_38",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
+      "kind": "validation_result",
+      "title": "aw.workspace_check_requires_missing_github_ci",
+      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_39",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
+      "targetId": "aw.workspace_check_requires_missing_github_ci",
+      "targetType": "validation",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_40",
+      "runId": "run_1",
+      "validationId": "aw.workspace_check_requires_missing_github_ci",
+      "status": "passed",
+      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+      "evidenceIds": [
+        "evidence_aw.workspace_check_requires_missing_github_ci"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.started",
+      "id": "event_41",
+      "runId": "run_1",
+      "validationId": "aw.gallery_preview_exposes_visual_difference",
+      "kind": "aw.gallery_preview_exposes_visual_difference",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_42",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
+      "kind": "validation_result",
+      "title": "aw.gallery_preview_exposes_visual_difference",
+      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "minor"
+      },
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_43",
+      "runId": "run_1",
+      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
+      "targetId": "aw.gallery_preview_exposes_visual_difference",
+      "targetType": "validation",
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_44",
+      "runId": "run_1",
+      "validationId": "aw.gallery_preview_exposes_visual_difference",
+      "status": "passed",
+      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "evidenceIds": [
+        "evidence_aw.gallery_preview_exposes_visual_difference"
+      ],
+      "timestamp": 1781331112210
+    },
+    {
+      "type": "run.finished",
+      "id": "event_45",
+      "runId": "run_1",
+      "status": "blocked",
+      "error": "aw.core_lacks_browser_runtime_validation, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
+      "timestamp": 1781331112210
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_1",
+      "task": "Self-audit AgentWright v0.0.2 and the medium-games validation chain.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_aw.medium_games_have_unique_gameplay_gate",
+          "kind": "validation_result",
+          "title": "aw.medium_games_have_unique_gameplay_gate",
+          "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.medium_games_have_unique_gameplay_gate",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.core_lacks_browser_runtime_validation",
+          "kind": "validation_result",
+          "title": "aw.core_lacks_browser_runtime_validation",
+          "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.core_lacks_browser_runtime_validation",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.medium_games_not_in_default_test_gate",
+          "kind": "validation_result",
+          "title": "aw.medium_games_not_in_default_test_gate",
+          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.medium_games_not_in_default_test_gate",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.validation_kind_has_no_registry",
+          "kind": "validation_result",
+          "title": "aw.validation_kind_has_no_registry",
+          "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.validation_kind_has_no_registry",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.trace_blocker_ids_not_populated",
+          "kind": "validation_result",
+          "title": "aw.trace_blocker_ids_not_populated",
+          "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.trace_blocker_ids_not_populated",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
+          "kind": "validation_result",
+          "title": "aw.legacy_evidence_attached_shape_is_ambiguous",
+          "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.workspace_check_requires_missing_github_ci",
+          "kind": "validation_result",
+          "title": "aw.workspace_check_requires_missing_github_ci",
+          "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.workspace_check_requires_missing_github_ci",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_aw.gallery_preview_exposes_visual_difference",
+          "kind": "validation_result",
+          "title": "aw.gallery_preview_exposes_visual_difference",
+          "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+          "artifactId": "artifact_agentwright_audit_input",
+          "targets": [
+            {
+              "targetId": "aw.gallery_preview_exposes_visual_difference",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_agentwright_audit_input",
+          "kind": "markdown",
+          "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
+          "name": "AUDIT_INPUT.md",
+          "source": "test_fixture",
+          "sha256": "74684a8e3da240c62bb376f9bbffb566f338efb14eb46ade021f81cef26d7765",
+          "sizeBytes": 1632
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "aw.medium_games_have_unique_gameplay_gate",
+          "kind": "aw.medium_games_have_unique_gameplay_gate",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_aw.medium_games_have_unique_gameplay_gate"
+          ],
+          "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists."
+        },
+        {
+          "role": "validation",
+          "id": "aw.core_lacks_browser_runtime_validation",
+          "kind": "aw.core_lacks_browser_runtime_validation",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "failed",
+          "evidenceIds": [
+            "evidence_aw.core_lacks_browser_runtime_validation"
+          ],
+          "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI."
+        },
+        {
+          "role": "validation",
+          "id": "aw.medium_games_not_in_default_test_gate",
+          "kind": "aw.medium_games_not_in_default_test_gate",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "failed",
+          "evidenceIds": [
+            "evidence_aw.medium_games_not_in_default_test_gate"
+          ],
+          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken."
+        },
+        {
+          "role": "validation",
+          "id": "aw.validation_kind_has_no_registry",
+          "kind": "aw.validation_kind_has_no_registry",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "failed",
+          "evidenceIds": [
+            "evidence_aw.validation_kind_has_no_registry"
+          ],
+          "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations."
+        },
+        {
+          "role": "validation",
+          "id": "aw.trace_blocker_ids_not_populated",
+          "kind": "aw.trace_blocker_ids_not_populated",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "failed",
+          "evidenceIds": [
+            "evidence_aw.trace_blocker_ids_not_populated"
+          ],
+          "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs."
+        },
+        {
+          "role": "validation",
+          "id": "aw.legacy_evidence_attached_shape_is_ambiguous",
+          "kind": "aw.legacy_evidence_attached_shape_is_ambiguous",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "failed",
+          "evidenceIds": [
+            "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+          ],
+          "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous."
+        },
+        {
+          "role": "validation",
+          "id": "aw.workspace_check_requires_missing_github_ci",
+          "kind": "aw.workspace_check_requires_missing_github_ci",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_aw.workspace_check_requires_missing_github_ci"
+          ],
+          "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout."
+        },
+        {
+          "role": "validation",
+          "id": "aw.gallery_preview_exposes_visual_difference",
+          "kind": "aw.gallery_preview_exposes_visual_difference",
+          "targetId": "artifact_agentwright_audit_input",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_aw.gallery_preview_exposes_visual_difference"
+          ],
+          "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game."
+        }
+      ],
+      "feedback": [
+        {
+          "role": "feedback",
+          "id": "feedback_aw.core_lacks_browser_runtime_validation",
+          "source": "automated_check",
+          "targetId": "artifact_agentwright_audit_input",
+          "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+          "severity": "blocking",
+          "status": "triaged",
+          "evidenceIds": [
+            "evidence_aw.core_lacks_browser_runtime_validation"
+          ],
+          "category": "validation",
+          "decision": "fix_now",
+          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+        },
+        {
+          "role": "feedback",
+          "id": "feedback_aw.medium_games_not_in_default_test_gate",
+          "source": "automated_check",
+          "targetId": "artifact_agentwright_audit_input",
+          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+          "severity": "major",
+          "status": "triaged",
+          "evidenceIds": [
+            "evidence_aw.medium_games_not_in_default_test_gate"
+          ],
+          "category": "scope",
+          "decision": "fix_now",
+          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+        },
+        {
+          "role": "feedback",
+          "id": "feedback_aw.validation_kind_has_no_registry",
+          "source": "automated_check",
+          "targetId": "artifact_agentwright_audit_input",
+          "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+          "severity": "major",
+          "status": "triaged",
+          "evidenceIds": [
+            "evidence_aw.validation_kind_has_no_registry"
+          ],
+          "category": "scope",
+          "decision": "fix_now",
+          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+        },
+        {
+          "role": "feedback",
+          "id": "feedback_aw.trace_blocker_ids_not_populated",
+          "source": "automated_check",
+          "targetId": "artifact_agentwright_audit_input",
+          "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+          "severity": "major",
+          "status": "triaged",
+          "evidenceIds": [
+            "evidence_aw.trace_blocker_ids_not_populated"
+          ],
+          "category": "scope",
+          "decision": "fix_now",
+          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+        },
+        {
+          "role": "feedback",
+          "id": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
+          "source": "automated_check",
+          "targetId": "artifact_agentwright_audit_input",
+          "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+          "severity": "major",
+          "status": "triaged",
+          "evidenceIds": [
+            "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+          ],
+          "category": "scope",
+          "decision": "fix_now",
+          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+        }
+      ],
+      "obligations": [],
+      "decisions": [],
+      "violations": [],
+      "result": "blocked"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_agentwright_audit_input",
+      "runId": "run_1",
+      "kind": "markdown",
+      "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
+      "name": "AUDIT_INPUT.md",
+      "source": "test_fixture",
+      "sha256": "74684a8e3da240c62bb376f9bbffb566f338efb14eb46ade021f81cef26d7765",
+      "sizeBytes": 1632,
+      "createdAt": 1781331112206
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "aw.medium_games_have_unique_gameplay_gate",
+      "runId": "run_1",
+      "kind": "aw.medium_games_have_unique_gameplay_gate",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_aw.medium_games_have_unique_gameplay_gate"
+      ],
+      "startedAt": 1781331112208,
+      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "finishedAt": 1781331112209
+    },
+    {
+      "validationId": "aw.core_lacks_browser_runtime_validation",
+      "runId": "run_1",
+      "kind": "aw.core_lacks_browser_runtime_validation",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "failed",
+      "evidenceIds": [
+        "evidence_aw.core_lacks_browser_runtime_validation"
+      ],
+      "startedAt": 1781331112209,
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "finishedAt": 1781331112209
+    },
+    {
+      "validationId": "aw.medium_games_not_in_default_test_gate",
+      "runId": "run_1",
+      "kind": "aw.medium_games_not_in_default_test_gate",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "failed",
+      "evidenceIds": [
+        "evidence_aw.medium_games_not_in_default_test_gate"
+      ],
+      "startedAt": 1781331112209,
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "finishedAt": 1781331112209
+    },
+    {
+      "validationId": "aw.validation_kind_has_no_registry",
+      "runId": "run_1",
+      "kind": "aw.validation_kind_has_no_registry",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "failed",
+      "evidenceIds": [
+        "evidence_aw.validation_kind_has_no_registry"
+      ],
+      "startedAt": 1781331112210,
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "finishedAt": 1781331112210
+    },
+    {
+      "validationId": "aw.trace_blocker_ids_not_populated",
+      "runId": "run_1",
+      "kind": "aw.trace_blocker_ids_not_populated",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "failed",
+      "evidenceIds": [
+        "evidence_aw.trace_blocker_ids_not_populated"
+      ],
+      "startedAt": 1781331112210,
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "finishedAt": 1781331112210
+    },
+    {
+      "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "runId": "run_1",
+      "kind": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "failed",
+      "evidenceIds": [
+        "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+      ],
+      "startedAt": 1781331112210,
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "finishedAt": 1781331112210
+    },
+    {
+      "validationId": "aw.workspace_check_requires_missing_github_ci",
+      "runId": "run_1",
+      "kind": "aw.workspace_check_requires_missing_github_ci",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_aw.workspace_check_requires_missing_github_ci"
+      ],
+      "startedAt": 1781331112210,
+      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+      "finishedAt": 1781331112210
+    },
+    {
+      "validationId": "aw.gallery_preview_exposes_visual_difference",
+      "runId": "run_1",
+      "kind": "aw.gallery_preview_exposes_visual_difference",
+      "targetId": "artifact_agentwright_audit_input",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_aw.gallery_preview_exposes_visual_difference"
+      ],
+      "startedAt": 1781331112210,
+      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "finishedAt": 1781331112210
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.medium_games_have_unique_gameplay_gate",
+      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.medium_games_have_unique_gameplay_gate",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112209
+    },
+    {
+      "evidenceId": "evidence_aw.core_lacks_browser_runtime_validation",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.core_lacks_browser_runtime_validation",
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "blocking"
+      },
+      "targets": [
+        {
+          "targetId": "aw.core_lacks_browser_runtime_validation",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112209
+    },
+    {
+      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.medium_games_not_in_default_test_gate",
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.medium_games_not_in_default_test_gate",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112209
+    },
+    {
+      "evidenceId": "evidence_aw.validation_kind_has_no_registry",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.validation_kind_has_no_registry",
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.validation_kind_has_no_registry",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112210
+    },
+    {
+      "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.trace_blocker_ids_not_populated",
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.trace_blocker_ids_not_populated",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112210
+    },
+    {
+      "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.legacy_evidence_attached_shape_is_ambiguous",
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.legacy_evidence_attached_shape_is_ambiguous",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112210
+    },
+    {
+      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.workspace_check_requires_missing_github_ci",
+      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.workspace_check_requires_missing_github_ci",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112210
+    },
+    {
+      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.gallery_preview_exposes_visual_difference",
+      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "minor"
+      },
+      "targets": [
+        {
+          "targetId": "aw.gallery_preview_exposes_visual_difference",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781331112210
+    }
+  ],
+  "feedback": [
+    {
+      "feedbackId": "feedback_aw.core_lacks_browser_runtime_validation",
+      "runId": "run_1",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.",
+      "severity": "blocking",
+      "status": "triaged",
+      "evidenceIds": [
+        "evidence_aw.core_lacks_browser_runtime_validation"
+      ],
+      "createdAt": 1781331112209,
+      "updatedAt": 1781331112209,
+      "category": "validation",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+    },
+    {
+      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
+      "runId": "run_1",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "severity": "major",
+      "status": "triaged",
+      "evidenceIds": [
+        "evidence_aw.medium_games_not_in_default_test_gate"
+      ],
+      "createdAt": 1781331112209,
+      "updatedAt": 1781331112210,
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+    },
+    {
+      "feedbackId": "feedback_aw.validation_kind_has_no_registry",
+      "runId": "run_1",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
+      "severity": "major",
+      "status": "triaged",
+      "evidenceIds": [
+        "evidence_aw.validation_kind_has_no_registry"
+      ],
+      "createdAt": 1781331112210,
+      "updatedAt": 1781331112210,
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+    },
+    {
+      "feedbackId": "feedback_aw.trace_blocker_ids_not_populated",
+      "runId": "run_1",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
+      "severity": "major",
+      "status": "triaged",
+      "evidenceIds": [
+        "evidence_aw.trace_blocker_ids_not_populated"
+      ],
+      "createdAt": 1781331112210,
+      "updatedAt": 1781331112210,
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+    },
+    {
+      "feedbackId": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
+      "runId": "run_1",
+      "source": "automated_check",
+      "targetId": "artifact_agentwright_audit_input",
+      "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
+      "severity": "major",
+      "status": "triaged",
+      "evidenceIds": [
+        "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
+      ],
+      "createdAt": 1781331112210,
+      "updatedAt": 1781331112210,
+      "category": "scope",
+      "decision": "fix_now",
+      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
+    }
+  ],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "blocked",
+    "summary": "aw.core_lacks_browser_runtime_validation, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
+    "error": "aw.core_lacks_browser_runtime_validation, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous"
+  }
+}

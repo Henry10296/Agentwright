@@ -1,0 +1,1532 @@
+{
+  "schemaVersion": "0.0.2",
+  "runId": "run_2",
+  "agent": {
+    "name": "medium-game-generator-circuit-runner",
+    "adapter": "medium-game-generator-circuit-runner"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_63",
+      "runId": "run_2",
+      "task": "Create a medium Canvas game: Circuit Runner",
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "message.sent",
+      "id": "event_64",
+      "runId": "run_2",
+      "messageId": "message_user_prompt_1",
+      "role": "user",
+      "content": "Create a medium Canvas game: Circuit Runner",
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "tool_call.requested",
+      "id": "event_65",
+      "runId": "run_2",
+      "toolCallId": "tool_generate_circuit-runner",
+      "tool": "medium-game-generator.generate",
+      "input": {
+        "id": "circuit-runner",
+        "title": "Circuit Runner",
+        "genre": "lane puzzle"
+      },
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "tool_call.approved",
+      "id": "event_67",
+      "runId": "run_2",
+      "toolCallId": "tool_generate_circuit-runner",
+      "tool": "medium-game-generator.generate",
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "tool_call.completed",
+      "id": "event_68",
+      "runId": "run_2",
+      "toolCallId": "tool_generate_circuit-runner",
+      "tool": "medium-game-generator.generate",
+      "output": {
+        "htmlBytes": 7151,
+        "title": "Circuit Runner"
+      },
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_69",
+      "runId": "run_2",
+      "artifactId": "artifact_circuit-runner_draft",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.html",
+      "name": "circuit-runner.html",
+      "source": "model",
+      "sha256": "febeaca28d87d5949adbfe6c948c99ce8ef7e4e09b7d5aadd1a6190303eef2d8",
+      "sizeBytes": 7151,
+      "timestamp": 1781330791692
+    },
+    {
+      "type": "validation.started",
+      "id": "event_70",
+      "runId": "run_2",
+      "validationId": "validation_draft_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_71",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_circuit-runner_draft",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_72",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_syntax",
+      "targetId": "validation_draft_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_73",
+      "runId": "run_2",
+      "validationId": "validation_draft_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_syntax"
+      ],
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.started",
+      "id": "event_74",
+      "runId": "run_2",
+      "validationId": "validation_draft_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_75",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_circuit-runner_draft",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_76",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_canvas",
+      "targetId": "validation_draft_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_77",
+      "runId": "run_2",
+      "validationId": "validation_draft_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_canvas"
+      ],
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.started",
+      "id": "event_78",
+      "runId": "run_2",
+      "validationId": "validation_draft_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_79",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_circuit-runner_draft",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_80",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_script",
+      "targetId": "validation_draft_script",
+      "targetType": "validation",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_81",
+      "runId": "run_2",
+      "validationId": "validation_draft_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_script"
+      ],
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_82",
+      "runId": "run_2",
+      "evidenceId": "evidence_circuit-runner_feedback",
+      "kind": "manual_note",
+      "title": "Circuit Runner playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_83",
+      "runId": "run_2",
+      "feedbackId": "feedback_circuit-runner_hud",
+      "source": "tester",
+      "targetId": "artifact_circuit-runner_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_circuit-runner_feedback"
+      ],
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_84",
+      "runId": "run_2",
+      "evidenceId": "evidence_circuit-runner_feedback",
+      "targetId": "feedback_circuit-runner_hud",
+      "targetType": "feedback",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_85",
+      "runId": "run_2",
+      "feedbackId": "feedback_circuit-runner_hud",
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_86",
+      "runId": "run_2",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.fixed.html",
+      "name": "circuit-runner.fixed.html",
+      "source": "manual_fix",
+      "sha256": "d2c5b9574213e7968d16ffb00caf88c450936de46b8e331a4ef056e7387da19e",
+      "sizeBytes": 7303,
+      "timestamp": 1781330791693
+    },
+    {
+      "type": "validation.started",
+      "id": "event_87",
+      "runId": "run_2",
+      "validationId": "validation_fixed_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_88",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_89",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax",
+      "targetId": "validation_fixed_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_90",
+      "runId": "run_2",
+      "validationId": "validation_fixed_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_91",
+      "runId": "run_2",
+      "validationId": "validation_fixed_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_92",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_93",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas",
+      "targetId": "validation_fixed_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_94",
+      "runId": "run_2",
+      "validationId": "validation_fixed_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_95",
+      "runId": "run_2",
+      "validationId": "validation_fixed_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_96",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_97",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_script",
+      "targetId": "validation_fixed_script",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_98",
+      "runId": "run_2",
+      "validationId": "validation_fixed_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_script"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_99",
+      "runId": "run_2",
+      "validationId": "validation_fixed_controls",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_100",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_controls",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_101",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_controls",
+      "targetId": "validation_fixed_controls",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_102",
+      "runId": "run_2",
+      "validationId": "validation_fixed_controls",
+      "status": "passed",
+      "summary": "HTML exposes goal or controls text.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_103",
+      "runId": "run_2",
+      "validationId": "validation_fixed_medium_loop",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_104",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_105",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop",
+      "targetId": "validation_fixed_medium_loop",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_106",
+      "runId": "run_2",
+      "validationId": "validation_fixed_medium_loop",
+      "status": "passed",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_107",
+      "runId": "run_2",
+      "validationId": "validation_fixed_win_loss",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_108",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_109",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss",
+      "targetId": "validation_fixed_win_loss",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_110",
+      "runId": "run_2",
+      "validationId": "validation_fixed_win_loss",
+      "status": "passed",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_111",
+      "runId": "run_2",
+      "validationId": "validation_fixed_progression",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_112",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_progression",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_113",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_progression",
+      "targetId": "validation_fixed_progression",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_114",
+      "runId": "run_2",
+      "validationId": "validation_fixed_progression",
+      "status": "passed",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_progression"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.started",
+      "id": "event_115",
+      "runId": "run_2",
+      "validationId": "validation_fixed_unique_gameplay",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_116",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_117",
+      "runId": "run_2",
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay",
+      "targetId": "validation_fixed_unique_gameplay",
+      "targetType": "validation",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_118",
+      "runId": "run_2",
+      "validationId": "validation_fixed_unique_gameplay",
+      "status": "passed",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "feedback.regression_added",
+      "id": "event_119",
+      "runId": "run_2",
+      "feedbackId": "feedback_circuit-runner_hud",
+      "testName": "Circuit Runner exposes objective and controls",
+      "file": "scripts/run-v002-medium-games.mjs",
+      "validationId": "validation_fixed_controls",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "feedback.closed",
+      "id": "event_120",
+      "runId": "run_2",
+      "feedbackId": "feedback_circuit-runner_hud",
+      "resolution": "Fixed artifact exposes objective and controls in HUD text.",
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_121",
+      "runId": "run_2",
+      "decisionId": "decision_circuit-runner_final",
+      "kind": "final_answer",
+      "payload": {
+        "game": "circuit-runner",
+        "artifactId": "artifact_circuit-runner_fixed",
+        "feedbackId": "feedback_circuit-runner_hud"
+      },
+      "timestamp": 1781330791695
+    },
+    {
+      "type": "decision.committed",
+      "id": "event_123",
+      "runId": "run_2",
+      "decisionId": "decision_circuit-runner_final",
+      "timestamp": 1781330791697
+    },
+    {
+      "type": "run.finished",
+      "id": "event_124",
+      "runId": "run_2",
+      "status": "passed",
+      "timestamp": 1781330791697
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_2",
+      "task": "Create a medium Canvas game: Circuit Runner",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_user_prompt_1",
+          "actor": "user",
+          "content": "Create a medium Canvas game: Circuit Runner"
+        }
+      ],
+      "toolCalls": [
+        {
+          "role": "tool_call",
+          "id": "tool_generate_circuit-runner",
+          "name": "medium-game-generator.generate",
+          "input": {
+            "id": "circuit-runner",
+            "title": "Circuit Runner",
+            "genre": "lane puzzle"
+          },
+          "status": "completed"
+        }
+      ],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_draft_validation_draft_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_circuit-runner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_draft_validation_draft_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_circuit-runner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_draft_validation_draft_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_circuit-runner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_circuit-runner_feedback",
+          "kind": "manual_note",
+          "title": "Circuit Runner playtest note",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "targets": [
+            {
+              "targetId": "feedback_circuit-runner_hud",
+              "targetType": "feedback"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_controls",
+          "kind": "validation_result",
+          "title": "html.contains_controls_text",
+          "summary": "HTML exposes goal or controls text.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_controls",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop",
+          "kind": "validation_result",
+          "title": "game.has_stateful_loop",
+          "summary": "Game has a stateful update/draw loop with player action.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_medium_loop",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss",
+          "kind": "validation_result",
+          "title": "game.has_win_loss",
+          "summary": "Game exposes victory, failure, level completion, and restart states.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_win_loss",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_progression",
+          "kind": "validation_result",
+          "title": "game.has_progression_systems",
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_progression",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay",
+          "kind": "validation_result",
+          "title": "game.has_unique_gameplay",
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+          "artifactId": "artifact_circuit-runner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_unique_gameplay",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_circuit-runner_draft",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.html",
+          "name": "circuit-runner.html",
+          "source": "model",
+          "sha256": "febeaca28d87d5949adbfe6c948c99ce8ef7e4e09b7d5aadd1a6190303eef2d8",
+          "sizeBytes": 7151
+        },
+        {
+          "role": "artifact",
+          "id": "artifact_circuit-runner_fixed",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.fixed.html",
+          "name": "circuit-runner.fixed.html",
+          "source": "manual_fix",
+          "sha256": "d2c5b9574213e7968d16ffb00caf88c450936de46b8e331a4ef056e7387da19e",
+          "sizeBytes": 7303
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_draft_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_circuit-runner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_draft_validation_draft_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_circuit-runner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_draft_validation_draft_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_circuit-runner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_draft_validation_draft_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_controls",
+          "kind": "html.contains_controls_text",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+          ],
+          "summary": "HTML exposes goal or controls text."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_medium_loop",
+          "kind": "game.has_stateful_loop",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop"
+          ],
+          "summary": "Game has a stateful update/draw loop with player action."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_win_loss",
+          "kind": "game.has_win_loss",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss"
+          ],
+          "summary": "Game exposes victory, failure, level completion, and restart states."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_progression",
+          "kind": "game.has_progression_systems",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_progression"
+          ],
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_unique_gameplay",
+          "kind": "game.has_unique_gameplay",
+          "targetId": "artifact_circuit-runner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay"
+          ],
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template."
+        }
+      ],
+      "feedback": [
+        {
+          "role": "feedback",
+          "id": "feedback_circuit-runner_hud",
+          "source": "tester",
+          "targetId": "artifact_circuit-runner_draft",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "severity": "major",
+          "status": "closed",
+          "evidenceIds": [
+            "evidence_circuit-runner_feedback"
+          ],
+          "category": "ux",
+          "decision": "fix_now",
+          "reason": "A medium game must expose objective and controls directly in the artifact.",
+          "regression": {
+            "testName": "Circuit Runner exposes objective and controls",
+            "file": "scripts/run-v002-medium-games.mjs",
+            "validationId": "validation_fixed_controls",
+            "evidenceIds": [
+              "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+            ]
+          },
+          "resolution": "Fixed artifact exposes objective and controls in HUD text."
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_circuit-runner_final",
+          "name": "final_answer",
+          "payload": {
+            "game": "circuit-runner",
+            "artifactId": "artifact_circuit-runner_fixed",
+            "feedbackId": "feedback_circuit-runner_hud"
+          },
+          "status": "committed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_circuit-runner_draft",
+      "runId": "run_2",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.html",
+      "name": "circuit-runner.html",
+      "source": "model",
+      "sha256": "febeaca28d87d5949adbfe6c948c99ce8ef7e4e09b7d5aadd1a6190303eef2d8",
+      "sizeBytes": 7151,
+      "createdAt": 1781330791692
+    },
+    {
+      "artifactId": "artifact_circuit-runner_fixed",
+      "runId": "run_2",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\circuit-runner.fixed.html",
+      "name": "circuit-runner.fixed.html",
+      "source": "manual_fix",
+      "sha256": "d2c5b9574213e7968d16ffb00caf88c450936de46b8e331a4ef056e7387da19e",
+      "sizeBytes": 7303,
+      "createdAt": 1781330791693
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_draft_syntax",
+      "runId": "run_2",
+      "kind": "html.syntax",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_syntax"
+      ],
+      "startedAt": 1781330791693,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791693
+    },
+    {
+      "validationId": "validation_draft_canvas",
+      "runId": "run_2",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_canvas"
+      ],
+      "startedAt": 1781330791693,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791693
+    },
+    {
+      "validationId": "validation_draft_script",
+      "runId": "run_2",
+      "kind": "html.contains_script",
+      "targetId": "artifact_circuit-runner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_draft_validation_draft_script"
+      ],
+      "startedAt": 1781330791693,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791693
+    },
+    {
+      "validationId": "validation_fixed_syntax",
+      "runId": "run_2",
+      "kind": "html.syntax",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_canvas",
+      "runId": "run_2",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_script",
+      "runId": "run_2",
+      "kind": "html.contains_script",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_script"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_controls",
+      "runId": "run_2",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "HTML exposes goal or controls text.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_medium_loop",
+      "runId": "run_2",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_win_loss",
+      "runId": "run_2",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_progression",
+      "runId": "run_2",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_progression"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "finishedAt": 1781330791695
+    },
+    {
+      "validationId": "validation_fixed_unique_gameplay",
+      "runId": "run_2",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_circuit-runner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay"
+      ],
+      "startedAt": 1781330791695,
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "finishedAt": 1781330791695
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_syntax",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_circuit-runner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791693
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_canvas",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_circuit-runner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791693
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_draft_validation_draft_script",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_circuit-runner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791693
+    },
+    {
+      "evidenceId": "evidence_circuit-runner_feedback",
+      "runId": "run_2",
+      "kind": "manual_note",
+      "title": "Circuit Runner playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "targets": [
+        {
+          "targetId": "feedback_circuit-runner_hud",
+          "targetType": "feedback"
+        }
+      ],
+      "createdAt": 1781330791693
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_syntax",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_canvas",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_script",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_controls",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_controls",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_medium_loop",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_medium_loop",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_win_loss",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_win_loss",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_progression",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_progression",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    },
+    {
+      "evidenceId": "evidence_artifact_circuit-runner_fixed_validation_fixed_unique_gameplay",
+      "runId": "run_2",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_circuit-runner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_unique_gameplay",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791695
+    }
+  ],
+  "feedback": [
+    {
+      "feedbackId": "feedback_circuit-runner_hud",
+      "runId": "run_2",
+      "source": "tester",
+      "targetId": "artifact_circuit-runner_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "status": "closed",
+      "evidenceIds": [
+        "evidence_circuit-runner_feedback"
+      ],
+      "createdAt": 1781330791693,
+      "updatedAt": 1781330791695,
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "regression": {
+        "testName": "Circuit Runner exposes objective and controls",
+        "file": "scripts/run-v002-medium-games.mjs",
+        "validationId": "validation_fixed_controls",
+        "evidenceIds": [
+          "evidence_artifact_circuit-runner_fixed_validation_fixed_controls"
+        ],
+        "status": "passed"
+      },
+      "resolution": "Fixed artifact exposes objective and controls in HUD text."
+    }
+  ],
+  "expectations": [
+    {
+      "matcher": "toBeRequested",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791692
+    },
+    {
+      "matcher": "toBeApproved",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791692
+    },
+    {
+      "matcher": "toAppear",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791694
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791694
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791694
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791694
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791695
+    },
+    {
+      "matcher": "toBeTriaged",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791696
+    },
+    {
+      "matcher": "toHaveRegression",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791696
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791697
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791697
+    },
+    {
+      "matcher": "toBeCommitted",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791698
+    }
+  ],
+  "actions": [
+    {
+      "action": "approve",
+      "status": "requested",
+      "targetId": "tool_generate_circuit-runner",
+      "timestamp": 1781330791692
+    },
+    {
+      "action": "approve",
+      "status": "confirmed",
+      "targetId": "tool_generate_circuit-runner",
+      "timestamp": 1781330791692
+    },
+    {
+      "action": "commit",
+      "status": "requested",
+      "targetId": "decision_circuit-runner_final",
+      "timestamp": 1781330791697
+    },
+    {
+      "action": "commit",
+      "status": "confirmed",
+      "targetId": "decision_circuit-runner_final",
+      "timestamp": 1781330791698
+    }
+  ],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

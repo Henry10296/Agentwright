@@ -33,6 +33,12 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/artifact:
+    dependencies:
+      '@agentwright/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/core: {}
 
   packages/expect:
@@ -50,6 +56,12 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/report:
+    dependencies:
+      '@agentwright/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/test:
     dependencies:
       '@agentwright/actions':
@@ -58,6 +70,9 @@ importers:
       '@agentwright/adapters':
         specifier: workspace:*
         version: link:../adapters
+      '@agentwright/artifact':
+        specifier: workspace:*
+        version: link:../artifact
       '@agentwright/core':
         specifier: workspace:*
         version: link:../core
@@ -67,6 +82,18 @@ importers:
       '@agentwright/locator':
         specifier: workspace:*
         version: link:../locator
+      '@agentwright/report':
+        specifier: workspace:*
+        version: link:../report
+      '@agentwright/validation':
+        specifier: workspace:*
+        version: link:../validation
+
+  packages/validation:
+    dependencies:
+      '@agentwright/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

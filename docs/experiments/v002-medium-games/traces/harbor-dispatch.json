@@ -1,0 +1,1532 @@
+{
+  "schemaVersion": "0.0.2",
+  "runId": "run_4",
+  "agent": {
+    "name": "medium-game-generator-harbor-dispatch",
+    "adapter": "medium-game-generator-harbor-dispatch"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_187",
+      "runId": "run_4",
+      "task": "Create a medium Canvas game: Harbor Dispatch",
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "message.sent",
+      "id": "event_188",
+      "runId": "run_4",
+      "messageId": "message_user_prompt_1",
+      "role": "user",
+      "content": "Create a medium Canvas game: Harbor Dispatch",
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "tool_call.requested",
+      "id": "event_189",
+      "runId": "run_4",
+      "toolCallId": "tool_generate_harbor-dispatch",
+      "tool": "medium-game-generator.generate",
+      "input": {
+        "id": "harbor-dispatch",
+        "title": "Harbor Dispatch",
+        "genre": "routing"
+      },
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "tool_call.approved",
+      "id": "event_191",
+      "runId": "run_4",
+      "toolCallId": "tool_generate_harbor-dispatch",
+      "tool": "medium-game-generator.generate",
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "tool_call.completed",
+      "id": "event_192",
+      "runId": "run_4",
+      "toolCallId": "tool_generate_harbor-dispatch",
+      "tool": "medium-game-generator.generate",
+      "output": {
+        "htmlBytes": 7289,
+        "title": "Harbor Dispatch"
+      },
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_193",
+      "runId": "run_4",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.html",
+      "name": "harbor-dispatch.html",
+      "source": "model",
+      "sha256": "233ca244a10b98c7109d67c98a42c73b69fe19f5553f24e92d0944a7fec22886",
+      "sizeBytes": 7289,
+      "timestamp": 1781330791706
+    },
+    {
+      "type": "validation.started",
+      "id": "event_194",
+      "runId": "run_4",
+      "validationId": "validation_draft_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_195",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_196",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax",
+      "targetId": "validation_draft_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_197",
+      "runId": "run_4",
+      "validationId": "validation_draft_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax"
+      ],
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.started",
+      "id": "event_198",
+      "runId": "run_4",
+      "validationId": "validation_draft_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_199",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_200",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas",
+      "targetId": "validation_draft_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_201",
+      "runId": "run_4",
+      "validationId": "validation_draft_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas"
+      ],
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.started",
+      "id": "event_202",
+      "runId": "run_4",
+      "validationId": "validation_draft_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_203",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_204",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_script",
+      "targetId": "validation_draft_script",
+      "targetType": "validation",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_205",
+      "runId": "run_4",
+      "validationId": "validation_draft_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_script"
+      ],
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_206",
+      "runId": "run_4",
+      "evidenceId": "evidence_harbor-dispatch_feedback",
+      "kind": "manual_note",
+      "title": "Harbor Dispatch playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_207",
+      "runId": "run_4",
+      "feedbackId": "feedback_harbor-dispatch_hud",
+      "source": "tester",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_harbor-dispatch_feedback"
+      ],
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_208",
+      "runId": "run_4",
+      "evidenceId": "evidence_harbor-dispatch_feedback",
+      "targetId": "feedback_harbor-dispatch_hud",
+      "targetType": "feedback",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_209",
+      "runId": "run_4",
+      "feedbackId": "feedback_harbor-dispatch_hud",
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_210",
+      "runId": "run_4",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.fixed.html",
+      "name": "harbor-dispatch.fixed.html",
+      "source": "manual_fix",
+      "sha256": "ae4477477199b168c813c3c63af566c176c888b8e5dae85b7ffc954aba92fd1e",
+      "sizeBytes": 7446,
+      "timestamp": 1781330791707
+    },
+    {
+      "type": "validation.started",
+      "id": "event_211",
+      "runId": "run_4",
+      "validationId": "validation_fixed_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_212",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_213",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax",
+      "targetId": "validation_fixed_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_214",
+      "runId": "run_4",
+      "validationId": "validation_fixed_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_215",
+      "runId": "run_4",
+      "validationId": "validation_fixed_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_216",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_217",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas",
+      "targetId": "validation_fixed_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_218",
+      "runId": "run_4",
+      "validationId": "validation_fixed_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_219",
+      "runId": "run_4",
+      "validationId": "validation_fixed_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_220",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_221",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script",
+      "targetId": "validation_fixed_script",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_222",
+      "runId": "run_4",
+      "validationId": "validation_fixed_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_223",
+      "runId": "run_4",
+      "validationId": "validation_fixed_controls",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_224",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_225",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls",
+      "targetId": "validation_fixed_controls",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_226",
+      "runId": "run_4",
+      "validationId": "validation_fixed_controls",
+      "status": "passed",
+      "summary": "HTML exposes goal or controls text.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_227",
+      "runId": "run_4",
+      "validationId": "validation_fixed_medium_loop",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_228",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_229",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop",
+      "targetId": "validation_fixed_medium_loop",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_230",
+      "runId": "run_4",
+      "validationId": "validation_fixed_medium_loop",
+      "status": "passed",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_231",
+      "runId": "run_4",
+      "validationId": "validation_fixed_win_loss",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_232",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_233",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss",
+      "targetId": "validation_fixed_win_loss",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_234",
+      "runId": "run_4",
+      "validationId": "validation_fixed_win_loss",
+      "status": "passed",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_235",
+      "runId": "run_4",
+      "validationId": "validation_fixed_progression",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_236",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_237",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression",
+      "targetId": "validation_fixed_progression",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_238",
+      "runId": "run_4",
+      "validationId": "validation_fixed_progression",
+      "status": "passed",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.started",
+      "id": "event_239",
+      "runId": "run_4",
+      "validationId": "validation_fixed_unique_gameplay",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_240",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_241",
+      "runId": "run_4",
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay",
+      "targetId": "validation_fixed_unique_gameplay",
+      "targetType": "validation",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_242",
+      "runId": "run_4",
+      "validationId": "validation_fixed_unique_gameplay",
+      "status": "passed",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "feedback.regression_added",
+      "id": "event_243",
+      "runId": "run_4",
+      "feedbackId": "feedback_harbor-dispatch_hud",
+      "testName": "Harbor Dispatch exposes objective and controls",
+      "file": "scripts/run-v002-medium-games.mjs",
+      "validationId": "validation_fixed_controls",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "feedback.closed",
+      "id": "event_244",
+      "runId": "run_4",
+      "feedbackId": "feedback_harbor-dispatch_hud",
+      "resolution": "Fixed artifact exposes objective and controls in HUD text.",
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_245",
+      "runId": "run_4",
+      "decisionId": "decision_harbor-dispatch_final",
+      "kind": "final_answer",
+      "payload": {
+        "game": "harbor-dispatch",
+        "artifactId": "artifact_harbor-dispatch_fixed",
+        "feedbackId": "feedback_harbor-dispatch_hud"
+      },
+      "timestamp": 1781330791708
+    },
+    {
+      "type": "decision.committed",
+      "id": "event_247",
+      "runId": "run_4",
+      "decisionId": "decision_harbor-dispatch_final",
+      "timestamp": 1781330791711
+    },
+    {
+      "type": "run.finished",
+      "id": "event_248",
+      "runId": "run_4",
+      "status": "passed",
+      "timestamp": 1781330791711
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_4",
+      "task": "Create a medium Canvas game: Harbor Dispatch",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_user_prompt_1",
+          "actor": "user",
+          "content": "Create a medium Canvas game: Harbor Dispatch"
+        }
+      ],
+      "toolCalls": [
+        {
+          "role": "tool_call",
+          "id": "tool_generate_harbor-dispatch",
+          "name": "medium-game-generator.generate",
+          "input": {
+            "id": "harbor-dispatch",
+            "title": "Harbor Dispatch",
+            "genre": "routing"
+          },
+          "status": "completed"
+        }
+      ],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_harbor-dispatch_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_harbor-dispatch_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_draft_validation_draft_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_harbor-dispatch_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_harbor-dispatch_feedback",
+          "kind": "manual_note",
+          "title": "Harbor Dispatch playtest note",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "targets": [
+            {
+              "targetId": "feedback_harbor-dispatch_hud",
+              "targetType": "feedback"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls",
+          "kind": "validation_result",
+          "title": "html.contains_controls_text",
+          "summary": "HTML exposes goal or controls text.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_controls",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop",
+          "kind": "validation_result",
+          "title": "game.has_stateful_loop",
+          "summary": "Game has a stateful update/draw loop with player action.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_medium_loop",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss",
+          "kind": "validation_result",
+          "title": "game.has_win_loss",
+          "summary": "Game exposes victory, failure, level completion, and restart states.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_win_loss",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression",
+          "kind": "validation_result",
+          "title": "game.has_progression_systems",
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_progression",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay",
+          "kind": "validation_result",
+          "title": "game.has_unique_gameplay",
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+          "artifactId": "artifact_harbor-dispatch_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_unique_gameplay",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_harbor-dispatch_draft",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.html",
+          "name": "harbor-dispatch.html",
+          "source": "model",
+          "sha256": "233ca244a10b98c7109d67c98a42c73b69fe19f5553f24e92d0944a7fec22886",
+          "sizeBytes": 7289
+        },
+        {
+          "role": "artifact",
+          "id": "artifact_harbor-dispatch_fixed",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.fixed.html",
+          "name": "harbor-dispatch.fixed.html",
+          "source": "manual_fix",
+          "sha256": "ae4477477199b168c813c3c63af566c176c888b8e5dae85b7ffc954aba92fd1e",
+          "sizeBytes": 7446
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_draft_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_harbor-dispatch_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_harbor-dispatch_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_harbor-dispatch_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_draft_validation_draft_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_controls",
+          "kind": "html.contains_controls_text",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+          ],
+          "summary": "HTML exposes goal or controls text."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_medium_loop",
+          "kind": "game.has_stateful_loop",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop"
+          ],
+          "summary": "Game has a stateful update/draw loop with player action."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_win_loss",
+          "kind": "game.has_win_loss",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss"
+          ],
+          "summary": "Game exposes victory, failure, level completion, and restart states."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_progression",
+          "kind": "game.has_progression_systems",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression"
+          ],
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_unique_gameplay",
+          "kind": "game.has_unique_gameplay",
+          "targetId": "artifact_harbor-dispatch_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay"
+          ],
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template."
+        }
+      ],
+      "feedback": [
+        {
+          "role": "feedback",
+          "id": "feedback_harbor-dispatch_hud",
+          "source": "tester",
+          "targetId": "artifact_harbor-dispatch_draft",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "severity": "major",
+          "status": "closed",
+          "evidenceIds": [
+            "evidence_harbor-dispatch_feedback"
+          ],
+          "category": "ux",
+          "decision": "fix_now",
+          "reason": "A medium game must expose objective and controls directly in the artifact.",
+          "regression": {
+            "testName": "Harbor Dispatch exposes objective and controls",
+            "file": "scripts/run-v002-medium-games.mjs",
+            "validationId": "validation_fixed_controls",
+            "evidenceIds": [
+              "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+            ]
+          },
+          "resolution": "Fixed artifact exposes objective and controls in HUD text."
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_harbor-dispatch_final",
+          "name": "final_answer",
+          "payload": {
+            "game": "harbor-dispatch",
+            "artifactId": "artifact_harbor-dispatch_fixed",
+            "feedbackId": "feedback_harbor-dispatch_hud"
+          },
+          "status": "committed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "runId": "run_4",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.html",
+      "name": "harbor-dispatch.html",
+      "source": "model",
+      "sha256": "233ca244a10b98c7109d67c98a42c73b69fe19f5553f24e92d0944a7fec22886",
+      "sizeBytes": 7289,
+      "createdAt": 1781330791706
+    },
+    {
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "runId": "run_4",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\harbor-dispatch.fixed.html",
+      "name": "harbor-dispatch.fixed.html",
+      "source": "manual_fix",
+      "sha256": "ae4477477199b168c813c3c63af566c176c888b8e5dae85b7ffc954aba92fd1e",
+      "sizeBytes": 7446,
+      "createdAt": 1781330791707
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_draft_syntax",
+      "runId": "run_4",
+      "kind": "html.syntax",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax"
+      ],
+      "startedAt": 1781330791707,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791707
+    },
+    {
+      "validationId": "validation_draft_canvas",
+      "runId": "run_4",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas"
+      ],
+      "startedAt": 1781330791707,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791707
+    },
+    {
+      "validationId": "validation_draft_script",
+      "runId": "run_4",
+      "kind": "html.contains_script",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_draft_validation_draft_script"
+      ],
+      "startedAt": 1781330791707,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791707
+    },
+    {
+      "validationId": "validation_fixed_syntax",
+      "runId": "run_4",
+      "kind": "html.syntax",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_canvas",
+      "runId": "run_4",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_script",
+      "runId": "run_4",
+      "kind": "html.contains_script",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_controls",
+      "runId": "run_4",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "HTML exposes goal or controls text.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_medium_loop",
+      "runId": "run_4",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_win_loss",
+      "runId": "run_4",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_progression",
+      "runId": "run_4",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "finishedAt": 1781330791708
+    },
+    {
+      "validationId": "validation_fixed_unique_gameplay",
+      "runId": "run_4",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_harbor-dispatch_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay"
+      ],
+      "startedAt": 1781330791708,
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "finishedAt": 1781330791708
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_syntax",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791707
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_canvas",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791707
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_draft_validation_draft_script",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_harbor-dispatch_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791707
+    },
+    {
+      "evidenceId": "evidence_harbor-dispatch_feedback",
+      "runId": "run_4",
+      "kind": "manual_note",
+      "title": "Harbor Dispatch playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "targets": [
+        {
+          "targetId": "feedback_harbor-dispatch_hud",
+          "targetType": "feedback"
+        }
+      ],
+      "createdAt": 1781330791707
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_syntax",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_canvas",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_script",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_controls",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_medium_loop",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_medium_loop",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_win_loss",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_win_loss",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_progression",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_progression",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    },
+    {
+      "evidenceId": "evidence_artifact_harbor-dispatch_fixed_validation_fixed_unique_gameplay",
+      "runId": "run_4",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_harbor-dispatch_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_unique_gameplay",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791708
+    }
+  ],
+  "feedback": [
+    {
+      "feedbackId": "feedback_harbor-dispatch_hud",
+      "runId": "run_4",
+      "source": "tester",
+      "targetId": "artifact_harbor-dispatch_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "status": "closed",
+      "evidenceIds": [
+        "evidence_harbor-dispatch_feedback"
+      ],
+      "createdAt": 1781330791707,
+      "updatedAt": 1781330791708,
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "regression": {
+        "testName": "Harbor Dispatch exposes objective and controls",
+        "file": "scripts/run-v002-medium-games.mjs",
+        "validationId": "validation_fixed_controls",
+        "evidenceIds": [
+          "evidence_artifact_harbor-dispatch_fixed_validation_fixed_controls"
+        ],
+        "status": "passed"
+      },
+      "resolution": "Fixed artifact exposes objective and controls in HUD text."
+    }
+  ],
+  "expectations": [
+    {
+      "matcher": "toBeRequested",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791706
+    },
+    {
+      "matcher": "toBeApproved",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791706
+    },
+    {
+      "matcher": "toAppear",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791707
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791707
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791707
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791708
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791709
+    },
+    {
+      "matcher": "toBeTriaged",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791709
+    },
+    {
+      "matcher": "toHaveRegression",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791709
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791710
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791710
+    },
+    {
+      "matcher": "toBeCommitted",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791711
+    }
+  ],
+  "actions": [
+    {
+      "action": "approve",
+      "status": "requested",
+      "targetId": "tool_generate_harbor-dispatch",
+      "timestamp": 1781330791706
+    },
+    {
+      "action": "approve",
+      "status": "confirmed",
+      "targetId": "tool_generate_harbor-dispatch",
+      "timestamp": 1781330791706
+    },
+    {
+      "action": "commit",
+      "status": "requested",
+      "targetId": "decision_harbor-dispatch_final",
+      "timestamp": 1781330791710
+    },
+    {
+      "action": "commit",
+      "status": "confirmed",
+      "targetId": "decision_harbor-dispatch_final",
+      "timestamp": 1781330791711
+    }
+  ],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

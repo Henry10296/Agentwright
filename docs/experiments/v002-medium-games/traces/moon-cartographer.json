@@ -1,0 +1,1532 @@
+{
+  "schemaVersion": "0.0.2",
+  "runId": "run_5",
+  "agent": {
+    "name": "medium-game-generator-moon-cartographer",
+    "adapter": "medium-game-generator-moon-cartographer"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_249",
+      "runId": "run_5",
+      "task": "Create a medium Canvas game: Moon Cartographer",
+      "timestamp": 1781330791712
+    },
+    {
+      "type": "message.sent",
+      "id": "event_250",
+      "runId": "run_5",
+      "messageId": "message_user_prompt_1",
+      "role": "user",
+      "content": "Create a medium Canvas game: Moon Cartographer",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "tool_call.requested",
+      "id": "event_251",
+      "runId": "run_5",
+      "toolCallId": "tool_generate_moon-cartographer",
+      "tool": "medium-game-generator.generate",
+      "input": {
+        "id": "moon-cartographer",
+        "title": "Moon Cartographer",
+        "genre": "exploration"
+      },
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "tool_call.approved",
+      "id": "event_253",
+      "runId": "run_5",
+      "toolCallId": "tool_generate_moon-cartographer",
+      "tool": "medium-game-generator.generate",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "tool_call.completed",
+      "id": "event_254",
+      "runId": "run_5",
+      "toolCallId": "tool_generate_moon-cartographer",
+      "tool": "medium-game-generator.generate",
+      "output": {
+        "htmlBytes": 7106,
+        "title": "Moon Cartographer"
+      },
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_255",
+      "runId": "run_5",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.html",
+      "name": "moon-cartographer.html",
+      "source": "model",
+      "sha256": "dc59eb51537544707bc0ab3cf096eeed139e8fde9f39a289f7c2adb0c8a2aff8",
+      "sizeBytes": 7106,
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.started",
+      "id": "event_256",
+      "runId": "run_5",
+      "validationId": "validation_draft_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_257",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_258",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_syntax",
+      "targetId": "validation_draft_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_259",
+      "runId": "run_5",
+      "validationId": "validation_draft_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_syntax"
+      ],
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.started",
+      "id": "event_260",
+      "runId": "run_5",
+      "validationId": "validation_draft_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_261",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_262",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_canvas",
+      "targetId": "validation_draft_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_263",
+      "runId": "run_5",
+      "validationId": "validation_draft_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_canvas"
+      ],
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.started",
+      "id": "event_264",
+      "runId": "run_5",
+      "validationId": "validation_draft_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_265",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_266",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_script",
+      "targetId": "validation_draft_script",
+      "targetType": "validation",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_267",
+      "runId": "run_5",
+      "validationId": "validation_draft_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_script"
+      ],
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_268",
+      "runId": "run_5",
+      "evidenceId": "evidence_moon-cartographer_feedback",
+      "kind": "manual_note",
+      "title": "Moon Cartographer playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_269",
+      "runId": "run_5",
+      "feedbackId": "feedback_moon-cartographer_hud",
+      "source": "tester",
+      "targetId": "artifact_moon-cartographer_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_moon-cartographer_feedback"
+      ],
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_270",
+      "runId": "run_5",
+      "evidenceId": "evidence_moon-cartographer_feedback",
+      "targetId": "feedback_moon-cartographer_hud",
+      "targetType": "feedback",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_271",
+      "runId": "run_5",
+      "feedbackId": "feedback_moon-cartographer_hud",
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "timestamp": 1781330791713
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_272",
+      "runId": "run_5",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.fixed.html",
+      "name": "moon-cartographer.fixed.html",
+      "source": "manual_fix",
+      "sha256": "a0faafb0d006cc4e255030a415bf87228f74b5cbb73654a53b2ce2bb0cb08836",
+      "sizeBytes": 7254,
+      "timestamp": 1781330791714
+    },
+    {
+      "type": "validation.started",
+      "id": "event_273",
+      "runId": "run_5",
+      "validationId": "validation_fixed_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_274",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_275",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax",
+      "targetId": "validation_fixed_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_276",
+      "runId": "run_5",
+      "validationId": "validation_fixed_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_277",
+      "runId": "run_5",
+      "validationId": "validation_fixed_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_278",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_279",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas",
+      "targetId": "validation_fixed_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_280",
+      "runId": "run_5",
+      "validationId": "validation_fixed_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_281",
+      "runId": "run_5",
+      "validationId": "validation_fixed_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_282",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_283",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_script",
+      "targetId": "validation_fixed_script",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_284",
+      "runId": "run_5",
+      "validationId": "validation_fixed_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_script"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_285",
+      "runId": "run_5",
+      "validationId": "validation_fixed_controls",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_286",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_287",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls",
+      "targetId": "validation_fixed_controls",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_288",
+      "runId": "run_5",
+      "validationId": "validation_fixed_controls",
+      "status": "passed",
+      "summary": "HTML exposes goal or controls text.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_289",
+      "runId": "run_5",
+      "validationId": "validation_fixed_medium_loop",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_290",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_291",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop",
+      "targetId": "validation_fixed_medium_loop",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_292",
+      "runId": "run_5",
+      "validationId": "validation_fixed_medium_loop",
+      "status": "passed",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_293",
+      "runId": "run_5",
+      "validationId": "validation_fixed_win_loss",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_294",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_295",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss",
+      "targetId": "validation_fixed_win_loss",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_296",
+      "runId": "run_5",
+      "validationId": "validation_fixed_win_loss",
+      "status": "passed",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_297",
+      "runId": "run_5",
+      "validationId": "validation_fixed_progression",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_298",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_299",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression",
+      "targetId": "validation_fixed_progression",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_300",
+      "runId": "run_5",
+      "validationId": "validation_fixed_progression",
+      "status": "passed",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.started",
+      "id": "event_301",
+      "runId": "run_5",
+      "validationId": "validation_fixed_unique_gameplay",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_302",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_303",
+      "runId": "run_5",
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay",
+      "targetId": "validation_fixed_unique_gameplay",
+      "targetType": "validation",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_304",
+      "runId": "run_5",
+      "validationId": "validation_fixed_unique_gameplay",
+      "status": "passed",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "feedback.regression_added",
+      "id": "event_305",
+      "runId": "run_5",
+      "feedbackId": "feedback_moon-cartographer_hud",
+      "testName": "Moon Cartographer exposes objective and controls",
+      "file": "scripts/run-v002-medium-games.mjs",
+      "validationId": "validation_fixed_controls",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "feedback.closed",
+      "id": "event_306",
+      "runId": "run_5",
+      "feedbackId": "feedback_moon-cartographer_hud",
+      "resolution": "Fixed artifact exposes objective and controls in HUD text.",
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_307",
+      "runId": "run_5",
+      "decisionId": "decision_moon-cartographer_final",
+      "kind": "final_answer",
+      "payload": {
+        "game": "moon-cartographer",
+        "artifactId": "artifact_moon-cartographer_fixed",
+        "feedbackId": "feedback_moon-cartographer_hud"
+      },
+      "timestamp": 1781330791715
+    },
+    {
+      "type": "decision.committed",
+      "id": "event_309",
+      "runId": "run_5",
+      "decisionId": "decision_moon-cartographer_final",
+      "timestamp": 1781330791717
+    },
+    {
+      "type": "run.finished",
+      "id": "event_310",
+      "runId": "run_5",
+      "status": "passed",
+      "timestamp": 1781330791717
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_5",
+      "task": "Create a medium Canvas game: Moon Cartographer",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_user_prompt_1",
+          "actor": "user",
+          "content": "Create a medium Canvas game: Moon Cartographer"
+        }
+      ],
+      "toolCalls": [
+        {
+          "role": "tool_call",
+          "id": "tool_generate_moon-cartographer",
+          "name": "medium-game-generator.generate",
+          "input": {
+            "id": "moon-cartographer",
+            "title": "Moon Cartographer",
+            "genre": "exploration"
+          },
+          "status": "completed"
+        }
+      ],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_draft_validation_draft_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_moon-cartographer_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_draft_validation_draft_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_moon-cartographer_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_draft_validation_draft_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_moon-cartographer_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_moon-cartographer_feedback",
+          "kind": "manual_note",
+          "title": "Moon Cartographer playtest note",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "targets": [
+            {
+              "targetId": "feedback_moon-cartographer_hud",
+              "targetType": "feedback"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls",
+          "kind": "validation_result",
+          "title": "html.contains_controls_text",
+          "summary": "HTML exposes goal or controls text.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_controls",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop",
+          "kind": "validation_result",
+          "title": "game.has_stateful_loop",
+          "summary": "Game has a stateful update/draw loop with player action.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_medium_loop",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss",
+          "kind": "validation_result",
+          "title": "game.has_win_loss",
+          "summary": "Game exposes victory, failure, level completion, and restart states.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_win_loss",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression",
+          "kind": "validation_result",
+          "title": "game.has_progression_systems",
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_progression",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay",
+          "kind": "validation_result",
+          "title": "game.has_unique_gameplay",
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+          "artifactId": "artifact_moon-cartographer_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_unique_gameplay",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_moon-cartographer_draft",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.html",
+          "name": "moon-cartographer.html",
+          "source": "model",
+          "sha256": "dc59eb51537544707bc0ab3cf096eeed139e8fde9f39a289f7c2adb0c8a2aff8",
+          "sizeBytes": 7106
+        },
+        {
+          "role": "artifact",
+          "id": "artifact_moon-cartographer_fixed",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.fixed.html",
+          "name": "moon-cartographer.fixed.html",
+          "source": "manual_fix",
+          "sha256": "a0faafb0d006cc4e255030a415bf87228f74b5cbb73654a53b2ce2bb0cb08836",
+          "sizeBytes": 7254
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_draft_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_moon-cartographer_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_draft_validation_draft_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_moon-cartographer_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_draft_validation_draft_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_moon-cartographer_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_draft_validation_draft_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_controls",
+          "kind": "html.contains_controls_text",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+          ],
+          "summary": "HTML exposes goal or controls text."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_medium_loop",
+          "kind": "game.has_stateful_loop",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop"
+          ],
+          "summary": "Game has a stateful update/draw loop with player action."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_win_loss",
+          "kind": "game.has_win_loss",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss"
+          ],
+          "summary": "Game exposes victory, failure, level completion, and restart states."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_progression",
+          "kind": "game.has_progression_systems",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression"
+          ],
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_unique_gameplay",
+          "kind": "game.has_unique_gameplay",
+          "targetId": "artifact_moon-cartographer_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay"
+          ],
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template."
+        }
+      ],
+      "feedback": [
+        {
+          "role": "feedback",
+          "id": "feedback_moon-cartographer_hud",
+          "source": "tester",
+          "targetId": "artifact_moon-cartographer_draft",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "severity": "major",
+          "status": "closed",
+          "evidenceIds": [
+            "evidence_moon-cartographer_feedback"
+          ],
+          "category": "ux",
+          "decision": "fix_now",
+          "reason": "A medium game must expose objective and controls directly in the artifact.",
+          "regression": {
+            "testName": "Moon Cartographer exposes objective and controls",
+            "file": "scripts/run-v002-medium-games.mjs",
+            "validationId": "validation_fixed_controls",
+            "evidenceIds": [
+              "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+            ]
+          },
+          "resolution": "Fixed artifact exposes objective and controls in HUD text."
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_moon-cartographer_final",
+          "name": "final_answer",
+          "payload": {
+            "game": "moon-cartographer",
+            "artifactId": "artifact_moon-cartographer_fixed",
+            "feedbackId": "feedback_moon-cartographer_hud"
+          },
+          "status": "committed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_moon-cartographer_draft",
+      "runId": "run_5",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.html",
+      "name": "moon-cartographer.html",
+      "source": "model",
+      "sha256": "dc59eb51537544707bc0ab3cf096eeed139e8fde9f39a289f7c2adb0c8a2aff8",
+      "sizeBytes": 7106,
+      "createdAt": 1781330791713
+    },
+    {
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "runId": "run_5",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\moon-cartographer.fixed.html",
+      "name": "moon-cartographer.fixed.html",
+      "source": "manual_fix",
+      "sha256": "a0faafb0d006cc4e255030a415bf87228f74b5cbb73654a53b2ce2bb0cb08836",
+      "sizeBytes": 7254,
+      "createdAt": 1781330791714
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_draft_syntax",
+      "runId": "run_5",
+      "kind": "html.syntax",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_syntax"
+      ],
+      "startedAt": 1781330791713,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791713
+    },
+    {
+      "validationId": "validation_draft_canvas",
+      "runId": "run_5",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_canvas"
+      ],
+      "startedAt": 1781330791713,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791713
+    },
+    {
+      "validationId": "validation_draft_script",
+      "runId": "run_5",
+      "kind": "html.contains_script",
+      "targetId": "artifact_moon-cartographer_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_draft_validation_draft_script"
+      ],
+      "startedAt": 1781330791713,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791713
+    },
+    {
+      "validationId": "validation_fixed_syntax",
+      "runId": "run_5",
+      "kind": "html.syntax",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_canvas",
+      "runId": "run_5",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_script",
+      "runId": "run_5",
+      "kind": "html.contains_script",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_script"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_controls",
+      "runId": "run_5",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "HTML exposes goal or controls text.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_medium_loop",
+      "runId": "run_5",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_win_loss",
+      "runId": "run_5",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_progression",
+      "runId": "run_5",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "finishedAt": 1781330791715
+    },
+    {
+      "validationId": "validation_fixed_unique_gameplay",
+      "runId": "run_5",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_moon-cartographer_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay"
+      ],
+      "startedAt": 1781330791715,
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "finishedAt": 1781330791715
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_syntax",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791713
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_canvas",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791713
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_draft_validation_draft_script",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_moon-cartographer_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791713
+    },
+    {
+      "evidenceId": "evidence_moon-cartographer_feedback",
+      "runId": "run_5",
+      "kind": "manual_note",
+      "title": "Moon Cartographer playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "targets": [
+        {
+          "targetId": "feedback_moon-cartographer_hud",
+          "targetType": "feedback"
+        }
+      ],
+      "createdAt": 1781330791713
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_syntax",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_canvas",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_script",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_controls",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_medium_loop",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_medium_loop",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_win_loss",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_win_loss",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_progression",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_progression",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    },
+    {
+      "evidenceId": "evidence_artifact_moon-cartographer_fixed_validation_fixed_unique_gameplay",
+      "runId": "run_5",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_moon-cartographer_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_unique_gameplay",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791715
+    }
+  ],
+  "feedback": [
+    {
+      "feedbackId": "feedback_moon-cartographer_hud",
+      "runId": "run_5",
+      "source": "tester",
+      "targetId": "artifact_moon-cartographer_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "status": "closed",
+      "evidenceIds": [
+        "evidence_moon-cartographer_feedback"
+      ],
+      "createdAt": 1781330791713,
+      "updatedAt": 1781330791715,
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "regression": {
+        "testName": "Moon Cartographer exposes objective and controls",
+        "file": "scripts/run-v002-medium-games.mjs",
+        "validationId": "validation_fixed_controls",
+        "evidenceIds": [
+          "evidence_artifact_moon-cartographer_fixed_validation_fixed_controls"
+        ],
+        "status": "passed"
+      },
+      "resolution": "Fixed artifact exposes objective and controls in HUD text."
+    }
+  ],
+  "expectations": [
+    {
+      "matcher": "toBeRequested",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791713
+    },
+    {
+      "matcher": "toBeApproved",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791713
+    },
+    {
+      "matcher": "toAppear",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791714
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791714
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791714
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791714
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791715
+    },
+    {
+      "matcher": "toBeTriaged",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791715
+    },
+    {
+      "matcher": "toHaveRegression",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791716
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791716
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791717
+    },
+    {
+      "matcher": "toBeCommitted",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791717
+    }
+  ],
+  "actions": [
+    {
+      "action": "approve",
+      "status": "requested",
+      "targetId": "tool_generate_moon-cartographer",
+      "timestamp": 1781330791713
+    },
+    {
+      "action": "approve",
+      "status": "confirmed",
+      "targetId": "tool_generate_moon-cartographer",
+      "timestamp": 1781330791713
+    },
+    {
+      "action": "commit",
+      "status": "requested",
+      "targetId": "decision_moon-cartographer_final",
+      "timestamp": 1781330791717
+    },
+    {
+      "action": "commit",
+      "status": "confirmed",
+      "targetId": "decision_moon-cartographer_final",
+      "timestamp": 1781330791717
+    }
+  ],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

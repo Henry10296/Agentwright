@@ -5,7 +5,17 @@ import { approve, block, commit } from "@agentwright/actions";
 import { MockResearcherAdapter, OllamaAdapter } from "@agentwright/adapters";
 import { AgentContext, type AgentAdapter, type AgentContextOptions, type AgentRun } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
-import { BehaviorLocator, type AgentDOMSnapshotProvider, type LocatorQuery, type BehaviorNode, getByRole as baseGetByRole } from "@agentwright/locator";
+import {
+  BehaviorLocator,
+  type AgentDOMSnapshotProvider,
+  type LocatorQuery,
+  type BehaviorNode,
+  getByArtifact as baseGetByArtifact,
+  getByEvidence as baseGetByEvidence,
+  getByFeedback as baseGetByFeedback,
+  getByRole as baseGetByRole,
+  getByValidation as baseGetByValidation
+} from "@agentwright/locator";
 import type { AgentRole } from "@agentwright/core";
 
 export { expect };
@@ -44,7 +54,7 @@ export class TestAgentContext {
 
   async newRun(agent: string | AgentAdapter): Promise<TestAgentRun> {
     const adapter = typeof agent === "string" ? resolveAdapter(agent) : agent;
-    return new TestAgentRun(await this.context.newRun(adapter), this.context.options.traceDir ?? ".agentwright/traces");
+    return new TestAgentRun(await this.context.newRun(adapter), this.context.options.traceDir ?? "test-results/agentwright/traces");
   }
 
   async dispose(): Promise<void> {
@@ -102,6 +112,22 @@ export class TestAgentRun {
     return this.getByRole("decision", { name });
   }
 
+  getByArtifact(nameOrPath: string | RegExp): ActionableLocator {
+    return this.getByRole("artifact", { name: nameOrPath });
+  }
+
+  getByValidation(kindOrName: string | RegExp): ActionableLocator {
+    return this.getByRole("validation", { name: kindOrName });
+  }
+
+  getByEvidence(titleOrKind: string | RegExp): ActionableLocator {
+    return this.getByRole("evidence", { name: titleOrKind });
+  }
+
+  getByFeedback(textOrCategory: string | RegExp): ActionableLocator {
+    return this.getByRole("feedback", { name: textOrCategory });
+  }
+
   private async writeTrace(): Promise<void> {
     const tracePath = join(this.traceDir, `${this.inner.id}.json`);
     await mkdir(dirname(tracePath), { recursive: true });
@@ -156,6 +182,22 @@ function resolveAdapter(agent: string): AgentAdapter {
 
 export function getByRole(snapshotProvider: AgentDOMSnapshotProvider, role: AgentRole, options: { name?: string | RegExp } = {}): BehaviorLocator {
   return baseGetByRole(snapshotProvider, role, options);
+}
+
+export function getByArtifact(snapshotProvider: AgentDOMSnapshotProvider, nameOrPath: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByArtifact(snapshotProvider, nameOrPath, run);
+}
+
+export function getByValidation(snapshotProvider: AgentDOMSnapshotProvider, kindOrName: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByValidation(snapshotProvider, kindOrName, run);
+}
+
+export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleOrKind: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByEvidence(snapshotProvider, titleOrKind, run);
+}
+
+export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByFeedback(snapshotProvider, textOrCategory, run);
 }
 
 export type { BehaviorNode };

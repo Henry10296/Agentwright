@@ -1,5 +1,5 @@
 import type { AgentAdapter } from "@agentwright/core";
-import { createEventId, type AgentController, type AgentContext, type ViolationSeverity } from "@agentwright/core";
+import { createEventId, type AgentController, type AgentContext, type ValidationKind, type ViolationSeverity } from "@agentwright/core";
 
 export type OllamaGenerateInput = {
   endpoint: string;
@@ -176,6 +176,20 @@ export class OllamaAdapter implements AgentAdapter {
 
     const validationResults = this.runValidations(generated.response, generationInput);
     for (const result of validationResults) {
+      emitNativeValidation(controller, {
+        runId,
+        validationId: `validation_${safeId(result.id)}`,
+        kind: result.id,
+        targetId: runId,
+        status: result.passed ? "passed" : "failed",
+        summary: result.summary,
+        data: {
+          severity: result.severity,
+          evidence: result.evidence
+        },
+        timestamp
+      });
+
       controller.emit({
         type: "observation.received",
         id: createEventId(),
@@ -202,6 +216,64 @@ export class OllamaAdapter implements AgentAdapter {
 
     const hardFailures = validationResults.filter((result) => !result.passed && result.severity === "hard");
     const feedbackText = this.feedback({ prompt: task, response: generated.response, validations: validationResults });
+    const nativeFeedbackEvidenceId = "evidence_ollama_feedback_1";
+    controller.emit({
+      type: "evidence.created",
+      id: createEventId(),
+      runId,
+      evidenceId: nativeFeedbackEvidenceId,
+      kind: "manual_note",
+      title: "Ollama feedback",
+      summary: feedbackText,
+      data: {
+        prompt: task,
+        model: this.model,
+        validations: validationResults
+      },
+      timestamp: timestamp()
+    });
+    controller.emit({
+      type: "feedback.received",
+      id: createEventId(),
+      runId,
+      feedbackId: "feedback_ollama_review_1",
+      source: "automated_check",
+      targetId: runId,
+      summary: feedbackText,
+      severity: hardFailures.length > 0 ? "blocking" : "info",
+      evidenceIds: [nativeFeedbackEvidenceId],
+      timestamp: timestamp()
+    });
+    controller.emit({
+      type: "evidence.attached",
+      id: createEventId(),
+      runId,
+      evidenceId: nativeFeedbackEvidenceId,
+      targetId: "feedback_ollama_review_1",
+      targetType: "feedback",
+      timestamp: timestamp()
+    });
+    controller.emit({
+      type: "feedback.triaged",
+      id: createEventId(),
+      runId,
+      feedbackId: "feedback_ollama_review_1",
+      category: hardFailures.length > 0 ? "validation" : "scope",
+      decision: hardFailures.length > 0 ? "defer" : "reject",
+      reason: hardFailures.length > 0 ? "Hard validation failed; no commit is allowed." : "Automated adapter feedback is informational and does not require a fix.",
+      timestamp: timestamp()
+    });
+    if (hardFailures.length === 0) {
+      controller.emit({
+        type: "feedback.closed",
+        id: createEventId(),
+        runId,
+        feedbackId: "feedback_ollama_review_1",
+        resolution: "Informational adapter feedback recorded with validation evidence.",
+        timestamp: timestamp()
+      });
+    }
+
     const claimId = "claim_ollama_feedback_1";
     controller.emit({
       type: "claim.created",
@@ -313,6 +385,66 @@ function normalizeValidationResult(result: boolean | string | OllamaValidationRe
     return { passed: result.length > 0, summary: result || `${fallback} failed` };
   }
   return result;
+}
+
+function emitNativeValidation(
+  controller: AgentController,
+  input: {
+    runId: string;
+    validationId: string;
+    kind: string;
+    targetId: string;
+    status: "passed" | "failed";
+    summary: string;
+    data: unknown;
+    timestamp: () => number;
+  }
+): void {
+  const evidenceId = `evidence_${input.validationId}`;
+  controller.emit({
+    type: "validation.started",
+    id: createEventId(),
+    runId: input.runId,
+    validationId: input.validationId,
+    kind: input.kind as ValidationKind,
+    targetId: input.targetId,
+    targetType: "run",
+    timestamp: input.timestamp()
+  });
+  controller.emit({
+    type: "evidence.created",
+    id: createEventId(),
+    runId: input.runId,
+    evidenceId,
+    kind: "validation_result",
+    title: input.kind,
+    summary: input.summary,
+    data: input.data,
+    timestamp: input.timestamp()
+  });
+  controller.emit({
+    type: "evidence.attached",
+    id: createEventId(),
+    runId: input.runId,
+    evidenceId,
+    targetId: input.validationId,
+    targetType: "validation",
+    timestamp: input.timestamp()
+  });
+  controller.emit({
+    type: "validation.finished",
+    id: createEventId(),
+    runId: input.runId,
+    validationId: input.validationId,
+    status: input.status,
+    summary: input.summary,
+    evidenceIds: [evidenceId],
+    timestamp: input.timestamp()
+  });
+}
+
+function safeId(value: string): string {
+  return value.replace(/[^a-zA-Z0-9_:-]/g, "_");
 }
 
 const nonEmptyResponseValidation: OllamaValidation = {

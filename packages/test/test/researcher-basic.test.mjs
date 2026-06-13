@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "../dist/index.js";
 
-const researcherTraceDir = ".agentwright/traces/researcher-basic";
-const failedTraceDir = ".agentwright/traces/failed-runs";
+const researcherTraceDir = "test-results/agentwright/traces/researcher-basic";
+const failedTraceDir = "test-results/agentwright/traces/failed-runs";
 
 test("researcher grounds claims before final answer", async ({ aw }) => {
   const context = await aw.newContext({

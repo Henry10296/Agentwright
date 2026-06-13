@@ -1,4 +1,21 @@
-import type { AgentEvent, DecisionKind, MessageRole, RunStatus, ViolationSeverity } from "./agent-event.js";
+import type {
+  AgentEvent,
+  ArtifactKind,
+  ArtifactSource,
+  DecisionKind,
+  EvidenceKind,
+  EvidenceTargetType,
+  FeedbackCategory,
+  FeedbackDecision,
+  FeedbackSeverity,
+  FeedbackSource,
+  MessageRole,
+  RunStatus,
+  ValidationKind,
+  ValidationStatus,
+  ValidationTargetType,
+  ViolationSeverity
+} from "./agent-event.js";
 
 export type AgentRunStatus = "idle" | "running" | "blocked" | "finished";
 export type ToolCallStatus = "requested" | "approved" | "blocked" | "completed" | "failed";
@@ -12,6 +29,9 @@ export type AgentRole =
   | "observation"
   | "claim"
   | "evidence"
+  | "artifact"
+  | "validation"
+  | "feedback"
   | "obligation"
   | "decision"
   | "violation"
@@ -51,8 +71,60 @@ export type ClaimNode = {
 export type EvidenceNode = {
   role: "evidence";
   id: string;
-  claimId: string;
-  source: string;
+  kind?: EvidenceKind;
+  title?: string;
+  summary?: string;
+  claimId?: string;
+  source?: string;
+  artifactId?: string;
+  path?: string;
+  targets: Array<{ targetId: string; targetType: EvidenceTargetType }>;
+};
+
+export type ArtifactNode = {
+  role: "artifact";
+  id: string;
+  kind: ArtifactKind;
+  path: string;
+  name: string;
+  source: ArtifactSource;
+  sha256: string;
+  sizeBytes: number;
+};
+
+export type ValidationNode = {
+  role: "validation";
+  id: string;
+  kind: ValidationKind;
+  targetId: string;
+  targetType: ValidationTargetType;
+  status: "running" | ValidationStatus;
+  summary?: string;
+  evidenceIds: string[];
+};
+
+export type RegressionBindingNode = {
+  testName: string;
+  file: string;
+  validationId: string;
+  evidenceIds: string[];
+};
+
+export type FeedbackNode = {
+  role: "feedback";
+  id: string;
+  source: FeedbackSource;
+  targetId?: string;
+  summary: string;
+  severity: FeedbackSeverity;
+  category?: FeedbackCategory;
+  decision?: FeedbackDecision;
+  reason?: string;
+  regression?: RegressionBindingNode;
+  resolution?: string;
+  fixCommitHash?: string;
+  status: "received" | "triaged" | "regression_added" | "closed";
+  evidenceIds: string[];
 };
 
 export type ObligationNode = {
@@ -90,6 +162,9 @@ export type AgentDOM = {
   observations: ObservationNode[];
   claims: ClaimNode[];
   evidence: EvidenceNode[];
+  artifacts: ArtifactNode[];
+  validations: ValidationNode[];
+  feedback: FeedbackNode[];
   obligations: ObligationNode[];
   decisions: DecisionNode[];
   violations: ViolationNode[];
@@ -106,6 +181,9 @@ export function createEmptyAgentDOM(runId = ""): AgentDOM {
     observations: [],
     claims: [],
     evidence: [],
+    artifacts: [],
+    validations: [],
+    feedback: [],
     obligations: [],
     decisions: [],
     violations: []
@@ -159,10 +237,95 @@ export function applyAgentEvent(dom: AgentDOM, event: AgentEvent): AgentDOM {
       dom.claims.push({ role: "claim", id: event.claimId, text: event.text, evidenceIds: [], obligationIds: [], status: "unsupported" });
       return dom;
     case "evidence.attached":
-      dom.evidence.push({ role: "evidence", id: event.evidenceId, claimId: event.claimId, source: event.source });
-      updateClaim(dom, event.claimId, (claim) => {
-        if (!claim.evidenceIds.includes(event.evidenceId)) claim.evidenceIds.push(event.evidenceId);
-        claim.status = "supported";
+      if ("targetId" in event) {
+        const evidence = ensureEvidence(dom, event.evidenceId);
+        evidence.targets.push({ targetId: event.targetId, targetType: event.targetType });
+      } else {
+        dom.evidence.push({ role: "evidence", id: event.evidenceId, claimId: event.claimId, source: event.source, targets: [] });
+        updateClaim(dom, event.claimId, (claim) => {
+          if (!claim.evidenceIds.includes(event.evidenceId)) claim.evidenceIds.push(event.evidenceId);
+          claim.status = "supported";
+        });
+      }
+      return dom;
+    case "artifact.created":
+      dom.artifacts.push({
+        role: "artifact",
+        id: event.artifactId,
+        kind: event.kind,
+        path: event.path,
+        name: event.name,
+        source: event.source,
+        sha256: event.sha256,
+        sizeBytes: event.sizeBytes
+      });
+      return dom;
+    case "validation.started":
+      dom.validations.push({
+        role: "validation",
+        id: event.validationId,
+        kind: event.kind,
+        targetId: event.targetId,
+        targetType: event.targetType,
+        status: "running",
+        evidenceIds: []
+      });
+      return dom;
+    case "validation.finished":
+      updateValidation(dom, event.validationId, {
+        status: event.status,
+        summary: event.summary,
+        evidenceIds: [...event.evidenceIds]
+      });
+      return dom;
+    case "evidence.created":
+      dom.evidence.push({
+        role: "evidence",
+        id: event.evidenceId,
+        kind: event.kind,
+        title: event.title,
+        summary: event.summary,
+        artifactId: event.artifactId,
+        path: event.path,
+        targets: []
+      });
+      return dom;
+    case "feedback.received":
+      dom.feedback.push({
+        role: "feedback",
+        id: event.feedbackId,
+        source: event.source,
+        targetId: event.targetId,
+        summary: event.summary,
+        severity: event.severity,
+        status: "received",
+        evidenceIds: [...event.evidenceIds]
+      });
+      return dom;
+    case "feedback.triaged":
+      updateFeedback(dom, event.feedbackId, {
+        category: event.category,
+        decision: event.decision,
+        reason: event.reason,
+        status: "triaged"
+      });
+      return dom;
+    case "feedback.regression_added":
+      updateFeedback(dom, event.feedbackId, {
+        regression: {
+          testName: event.testName,
+          file: event.file,
+          validationId: event.validationId,
+          evidenceIds: [...event.evidenceIds]
+        },
+        status: "regression_added"
+      });
+      return dom;
+    case "feedback.closed":
+      updateFeedback(dom, event.feedbackId, {
+        resolution: event.resolution,
+        fixCommitHash: event.fixCommitHash,
+        status: "closed"
       });
       return dom;
     case "obligation.created":
@@ -206,6 +369,27 @@ function updateObligation(dom: AgentDOM, id: string, patch: Partial<ObligationNo
   const node = dom.obligations.find((obligation) => obligation.id === id);
   if (!node) throw new Error(`Obligation not found: ${id}`);
   Object.assign(node, patch);
+}
+
+function updateValidation(dom: AgentDOM, id: string, patch: Partial<ValidationNode>): void {
+  const node = dom.validations.find((validation) => validation.id === id);
+  if (!node) throw new Error(`Validation not found: ${id}`);
+  Object.assign(node, patch);
+}
+
+function updateFeedback(dom: AgentDOM, id: string, patch: Partial<FeedbackNode>): void {
+  const node = dom.feedback.find((feedback) => feedback.id === id);
+  if (!node) throw new Error(`Feedback not found: ${id}`);
+  Object.assign(node, patch);
+}
+
+function ensureEvidence(dom: AgentDOM, id: string): EvidenceNode {
+  const existing = dom.evidence.find((evidence) => evidence.id === id);
+  if (existing) return existing;
+
+  const created: EvidenceNode = { role: "evidence", id, targets: [] };
+  dom.evidence.push(created);
+  return created;
 }
 
 function updateDecision(dom: AgentDOM, id: string, patch: Partial<DecisionNode>): void {

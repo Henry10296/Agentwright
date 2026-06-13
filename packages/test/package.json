@@ -1,6 +1,6 @@
 {
   "name": "@agentwright/test",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,9 +10,11 @@
   "dependencies": {
     "@agentwright/actions": "workspace:*",
     "@agentwright/adapters": "workspace:*",
+    "@agentwright/artifact": "workspace:*",
     "@agentwright/core": "workspace:*",
     "@agentwright/expect": "workspace:*",
-    "@agentwright/locator": "workspace:*"
+    "@agentwright/locator": "workspace:*",
+    "@agentwright/report": "workspace:*",
+    "@agentwright/validation": "workspace:*"
   }
 }
-

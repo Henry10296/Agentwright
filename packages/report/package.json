@@ -1,0 +1,13 @@
+{
+  "name": "@agentwright/report",
+  "version": "0.0.2",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@agentwright/core": "workspace:*"
+  }
+}

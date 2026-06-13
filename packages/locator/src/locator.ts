@@ -78,3 +78,19 @@ export function getByToolCall(snapshotProvider: AgentDOMSnapshotProvider, name: 
 export function getByDecision(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
   return getByRole(snapshotProvider, "decision", { name, run });
 }
+
+export function getByArtifact(snapshotProvider: AgentDOMSnapshotProvider, nameOrPath: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "artifact", { name: nameOrPath, run });
+}
+
+export function getByValidation(snapshotProvider: AgentDOMSnapshotProvider, kindOrName: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "validation", { name: kindOrName, run });
+}
+
+export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleOrKind: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "evidence", { name: titleOrKind, run });
+}
+
+export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "feedback", { name: textOrCategory, run });
+}

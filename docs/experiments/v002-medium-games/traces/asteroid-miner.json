@@ -1,0 +1,1532 @@
+{
+  "schemaVersion": "0.0.2",
+  "runId": "run_1",
+  "agent": {
+    "name": "medium-game-generator-asteroid-miner",
+    "adapter": "medium-game-generator-asteroid-miner"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_1",
+      "runId": "run_1",
+      "task": "Create a medium Canvas game: Asteroid Miner",
+      "timestamp": 1781330791677
+    },
+    {
+      "type": "message.sent",
+      "id": "event_2",
+      "runId": "run_1",
+      "messageId": "message_user_prompt_1",
+      "role": "user",
+      "content": "Create a medium Canvas game: Asteroid Miner",
+      "timestamp": 1781330791678
+    },
+    {
+      "type": "tool_call.requested",
+      "id": "event_3",
+      "runId": "run_1",
+      "toolCallId": "tool_generate_asteroid-miner",
+      "tool": "medium-game-generator.generate",
+      "input": {
+        "id": "asteroid-miner",
+        "title": "Asteroid Miner",
+        "genre": "resource navigation"
+      },
+      "timestamp": 1781330791678
+    },
+    {
+      "type": "tool_call.approved",
+      "id": "event_5",
+      "runId": "run_1",
+      "toolCallId": "tool_generate_asteroid-miner",
+      "tool": "medium-game-generator.generate",
+      "timestamp": 1781330791679
+    },
+    {
+      "type": "tool_call.completed",
+      "id": "event_6",
+      "runId": "run_1",
+      "toolCallId": "tool_generate_asteroid-miner",
+      "tool": "medium-game-generator.generate",
+      "output": {
+        "htmlBytes": 7869,
+        "title": "Asteroid Miner"
+      },
+      "timestamp": 1781330791679
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_7",
+      "runId": "run_1",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.html",
+      "name": "asteroid-miner.html",
+      "source": "model",
+      "sha256": "ff9a115753e142b8624d23d1de10831441b7f16baa09c93500e8ff99e59a8ef9",
+      "sizeBytes": 7869,
+      "timestamp": 1781330791679
+    },
+    {
+      "type": "validation.started",
+      "id": "event_8",
+      "runId": "run_1",
+      "validationId": "validation_draft_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_9",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_10",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_syntax",
+      "targetId": "validation_draft_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_11",
+      "runId": "run_1",
+      "validationId": "validation_draft_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_syntax"
+      ],
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.started",
+      "id": "event_12",
+      "runId": "run_1",
+      "validationId": "validation_draft_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_13",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_14",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_canvas",
+      "targetId": "validation_draft_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_15",
+      "runId": "run_1",
+      "validationId": "validation_draft_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_canvas"
+      ],
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.started",
+      "id": "event_16",
+      "runId": "run_1",
+      "validationId": "validation_draft_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_17",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_18",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_script",
+      "targetId": "validation_draft_script",
+      "targetType": "validation",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_19",
+      "runId": "run_1",
+      "validationId": "validation_draft_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_script"
+      ],
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_20",
+      "runId": "run_1",
+      "evidenceId": "evidence_asteroid-miner_feedback",
+      "kind": "manual_note",
+      "title": "Asteroid Miner playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "feedback.received",
+      "id": "event_21",
+      "runId": "run_1",
+      "feedbackId": "feedback_asteroid-miner_hud",
+      "source": "tester",
+      "targetId": "artifact_asteroid-miner_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "evidenceIds": [
+        "evidence_asteroid-miner_feedback"
+      ],
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_22",
+      "runId": "run_1",
+      "evidenceId": "evidence_asteroid-miner_feedback",
+      "targetId": "feedback_asteroid-miner_hud",
+      "targetType": "feedback",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "feedback.triaged",
+      "id": "event_23",
+      "runId": "run_1",
+      "feedbackId": "feedback_asteroid-miner_hud",
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_24",
+      "runId": "run_1",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.fixed.html",
+      "name": "asteroid-miner.fixed.html",
+      "source": "manual_fix",
+      "sha256": "bb9e66fca74b58c917c5989fbd61425feae9850a66c882519f04c2f5d7b7f139",
+      "sizeBytes": 8022,
+      "timestamp": 1781330791681
+    },
+    {
+      "type": "validation.started",
+      "id": "event_25",
+      "runId": "run_1",
+      "validationId": "validation_fixed_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_26",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_27",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax",
+      "targetId": "validation_fixed_syntax",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_28",
+      "runId": "run_1",
+      "validationId": "validation_fixed_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_29",
+      "runId": "run_1",
+      "validationId": "validation_fixed_canvas",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_30",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_31",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas",
+      "targetId": "validation_fixed_canvas",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_32",
+      "runId": "run_1",
+      "validationId": "validation_fixed_canvas",
+      "status": "passed",
+      "summary": "HTML contains a canvas element.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_33",
+      "runId": "run_1",
+      "validationId": "validation_fixed_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_34",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_35",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_script",
+      "targetId": "validation_fixed_script",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_36",
+      "runId": "run_1",
+      "validationId": "validation_fixed_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_script"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_37",
+      "runId": "run_1",
+      "validationId": "validation_fixed_controls",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_38",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_39",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls",
+      "targetId": "validation_fixed_controls",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_40",
+      "runId": "run_1",
+      "validationId": "validation_fixed_controls",
+      "status": "passed",
+      "summary": "HTML exposes goal or controls text.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_41",
+      "runId": "run_1",
+      "validationId": "validation_fixed_medium_loop",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_42",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_43",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop",
+      "targetId": "validation_fixed_medium_loop",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_44",
+      "runId": "run_1",
+      "validationId": "validation_fixed_medium_loop",
+      "status": "passed",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_45",
+      "runId": "run_1",
+      "validationId": "validation_fixed_win_loss",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_46",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_47",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss",
+      "targetId": "validation_fixed_win_loss",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_48",
+      "runId": "run_1",
+      "validationId": "validation_fixed_win_loss",
+      "status": "passed",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_49",
+      "runId": "run_1",
+      "validationId": "validation_fixed_progression",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_50",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_51",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression",
+      "targetId": "validation_fixed_progression",
+      "targetType": "validation",
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_52",
+      "runId": "run_1",
+      "validationId": "validation_fixed_progression",
+      "status": "passed",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression"
+      ],
+      "timestamp": 1781330791683
+    },
+    {
+      "type": "validation.started",
+      "id": "event_53",
+      "runId": "run_1",
+      "validationId": "validation_fixed_unique_gameplay",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_54",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_55",
+      "runId": "run_1",
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay",
+      "targetId": "validation_fixed_unique_gameplay",
+      "targetType": "validation",
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_56",
+      "runId": "run_1",
+      "validationId": "validation_fixed_unique_gameplay",
+      "status": "passed",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay"
+      ],
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "feedback.regression_added",
+      "id": "event_57",
+      "runId": "run_1",
+      "feedbackId": "feedback_asteroid-miner_hud",
+      "testName": "Asteroid Miner exposes objective and controls",
+      "file": "scripts/run-v002-medium-games.mjs",
+      "validationId": "validation_fixed_controls",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+      ],
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "feedback.closed",
+      "id": "event_58",
+      "runId": "run_1",
+      "feedbackId": "feedback_asteroid-miner_hud",
+      "resolution": "Fixed artifact exposes objective and controls in HUD text.",
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_59",
+      "runId": "run_1",
+      "decisionId": "decision_asteroid-miner_final",
+      "kind": "final_answer",
+      "payload": {
+        "game": "asteroid-miner",
+        "artifactId": "artifact_asteroid-miner_fixed",
+        "feedbackId": "feedback_asteroid-miner_hud"
+      },
+      "timestamp": 1781330791684
+    },
+    {
+      "type": "decision.committed",
+      "id": "event_61",
+      "runId": "run_1",
+      "decisionId": "decision_asteroid-miner_final",
+      "timestamp": 1781330791688
+    },
+    {
+      "type": "run.finished",
+      "id": "event_62",
+      "runId": "run_1",
+      "status": "passed",
+      "timestamp": 1781330791688
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_1",
+      "task": "Create a medium Canvas game: Asteroid Miner",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_user_prompt_1",
+          "actor": "user",
+          "content": "Create a medium Canvas game: Asteroid Miner"
+        }
+      ],
+      "toolCalls": [
+        {
+          "role": "tool_call",
+          "id": "tool_generate_asteroid-miner",
+          "name": "medium-game-generator.generate",
+          "input": {
+            "id": "asteroid-miner",
+            "title": "Asteroid Miner",
+            "genre": "resource navigation"
+          },
+          "status": "completed"
+        }
+      ],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_draft_validation_draft_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_asteroid-miner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_draft_validation_draft_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_asteroid-miner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_draft_validation_draft_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_asteroid-miner_draft",
+          "targets": [
+            {
+              "targetId": "validation_draft_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_asteroid-miner_feedback",
+          "kind": "manual_note",
+          "title": "Asteroid Miner playtest note",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "targets": [
+            {
+              "targetId": "feedback_asteroid-miner_hud",
+              "targetType": "feedback"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas",
+          "kind": "validation_result",
+          "title": "html.contains_canvas",
+          "summary": "HTML contains a canvas element.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_canvas",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls",
+          "kind": "validation_result",
+          "title": "html.contains_controls_text",
+          "summary": "HTML exposes goal or controls text.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_controls",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop",
+          "kind": "validation_result",
+          "title": "game.has_stateful_loop",
+          "summary": "Game has a stateful update/draw loop with player action.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_medium_loop",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss",
+          "kind": "validation_result",
+          "title": "game.has_win_loss",
+          "summary": "Game exposes victory, failure, level completion, and restart states.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_win_loss",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression",
+          "kind": "validation_result",
+          "title": "game.has_progression_systems",
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_progression",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay",
+          "kind": "validation_result",
+          "title": "game.has_unique_gameplay",
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+          "artifactId": "artifact_asteroid-miner_fixed",
+          "targets": [
+            {
+              "targetId": "validation_fixed_unique_gameplay",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_asteroid-miner_draft",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.html",
+          "name": "asteroid-miner.html",
+          "source": "model",
+          "sha256": "ff9a115753e142b8624d23d1de10831441b7f16baa09c93500e8ff99e59a8ef9",
+          "sizeBytes": 7869
+        },
+        {
+          "role": "artifact",
+          "id": "artifact_asteroid-miner_fixed",
+          "kind": "html",
+          "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.fixed.html",
+          "name": "asteroid-miner.fixed.html",
+          "source": "manual_fix",
+          "sha256": "bb9e66fca74b58c917c5989fbd61425feae9850a66c882519f04c2f5d7b7f139",
+          "sizeBytes": 8022
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_draft_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_asteroid-miner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_draft_validation_draft_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_asteroid-miner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_draft_validation_draft_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_draft_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_asteroid-miner_draft",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_draft_validation_draft_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_canvas",
+          "kind": "html.contains_canvas",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas"
+          ],
+          "summary": "HTML contains a canvas element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_controls",
+          "kind": "html.contains_controls_text",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+          ],
+          "summary": "HTML exposes goal or controls text."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_medium_loop",
+          "kind": "game.has_stateful_loop",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop"
+          ],
+          "summary": "Game has a stateful update/draw loop with player action."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_win_loss",
+          "kind": "game.has_win_loss",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss"
+          ],
+          "summary": "Game exposes victory, failure, level completion, and restart states."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_progression",
+          "kind": "game.has_progression_systems",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression"
+          ],
+          "summary": "Game includes level, health, energy, cargo, timer, and objective progression."
+        },
+        {
+          "role": "validation",
+          "id": "validation_fixed_unique_gameplay",
+          "kind": "game.has_unique_gameplay",
+          "targetId": "artifact_asteroid-miner_fixed",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay"
+          ],
+          "summary": "Game has a distinct gameplay signature instead of sharing only a themed template."
+        }
+      ],
+      "feedback": [
+        {
+          "role": "feedback",
+          "id": "feedback_asteroid-miner_hud",
+          "source": "tester",
+          "targetId": "artifact_asteroid-miner_draft",
+          "summary": "HUD needs explicit objective and controls text before release.",
+          "severity": "major",
+          "status": "closed",
+          "evidenceIds": [
+            "evidence_asteroid-miner_feedback"
+          ],
+          "category": "ux",
+          "decision": "fix_now",
+          "reason": "A medium game must expose objective and controls directly in the artifact.",
+          "regression": {
+            "testName": "Asteroid Miner exposes objective and controls",
+            "file": "scripts/run-v002-medium-games.mjs",
+            "validationId": "validation_fixed_controls",
+            "evidenceIds": [
+              "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+            ]
+          },
+          "resolution": "Fixed artifact exposes objective and controls in HUD text."
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_asteroid-miner_final",
+          "name": "final_answer",
+          "payload": {
+            "game": "asteroid-miner",
+            "artifactId": "artifact_asteroid-miner_fixed",
+            "feedbackId": "feedback_asteroid-miner_hud"
+          },
+          "status": "committed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_asteroid-miner_draft",
+      "runId": "run_1",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.html",
+      "name": "asteroid-miner.html",
+      "source": "model",
+      "sha256": "ff9a115753e142b8624d23d1de10831441b7f16baa09c93500e8ff99e59a8ef9",
+      "sizeBytes": 7869,
+      "createdAt": 1781330791679
+    },
+    {
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "runId": "run_1",
+      "kind": "html",
+      "path": "docs\\experiments\\v002-medium-games\\artifacts\\asteroid-miner.fixed.html",
+      "name": "asteroid-miner.fixed.html",
+      "source": "manual_fix",
+      "sha256": "bb9e66fca74b58c917c5989fbd61425feae9850a66c882519f04c2f5d7b7f139",
+      "sizeBytes": 8022,
+      "createdAt": 1781330791681
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_draft_syntax",
+      "runId": "run_1",
+      "kind": "html.syntax",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_syntax"
+      ],
+      "startedAt": 1781330791681,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791681
+    },
+    {
+      "validationId": "validation_draft_canvas",
+      "runId": "run_1",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_canvas"
+      ],
+      "startedAt": 1781330791681,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791681
+    },
+    {
+      "validationId": "validation_draft_script",
+      "runId": "run_1",
+      "kind": "html.contains_script",
+      "targetId": "artifact_asteroid-miner_draft",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_draft_validation_draft_script"
+      ],
+      "startedAt": 1781330791681,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791681
+    },
+    {
+      "validationId": "validation_fixed_syntax",
+      "runId": "run_1",
+      "kind": "html.syntax",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_canvas",
+      "runId": "run_1",
+      "kind": "html.contains_canvas",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "HTML contains a canvas element.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_script",
+      "runId": "run_1",
+      "kind": "html.contains_script",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_script"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_controls",
+      "runId": "run_1",
+      "kind": "html.contains_controls_text",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "HTML exposes goal or controls text.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_medium_loop",
+      "runId": "run_1",
+      "kind": "game.has_stateful_loop",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_win_loss",
+      "runId": "run_1",
+      "kind": "game.has_win_loss",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_progression",
+      "runId": "run_1",
+      "kind": "game.has_progression_systems",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression"
+      ],
+      "startedAt": 1781330791683,
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "finishedAt": 1781330791683
+    },
+    {
+      "validationId": "validation_fixed_unique_gameplay",
+      "runId": "run_1",
+      "kind": "game.has_unique_gameplay",
+      "targetId": "artifact_asteroid-miner_fixed",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay"
+      ],
+      "startedAt": 1781330791684,
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "finishedAt": 1781330791684
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_syntax",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791681
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_canvas",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791681
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_draft_validation_draft_script",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_asteroid-miner_draft",
+      "targets": [
+        {
+          "targetId": "validation_draft_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791681
+    },
+    {
+      "evidenceId": "evidence_asteroid-miner_feedback",
+      "runId": "run_1",
+      "kind": "manual_note",
+      "title": "Asteroid Miner playtest note",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "targets": [
+        {
+          "targetId": "feedback_asteroid-miner_hud",
+          "targetType": "feedback"
+        }
+      ],
+      "createdAt": 1781330791681
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_syntax",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_canvas",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.contains_canvas",
+      "summary": "HTML contains a canvas element.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_canvas",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_script",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "html.contains_controls_text",
+      "summary": "HTML exposes goal or controls text.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_controls",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_medium_loop",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "game.has_stateful_loop",
+      "summary": "Game has a stateful update/draw loop with player action.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_medium_loop",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_win_loss",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "game.has_win_loss",
+      "summary": "Game exposes victory, failure, level completion, and restart states.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_win_loss",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_progression",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "game.has_progression_systems",
+      "summary": "Game includes level, health, energy, cargo, timer, and objective progression.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_progression",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791683
+    },
+    {
+      "evidenceId": "evidence_artifact_asteroid-miner_fixed_validation_fixed_unique_gameplay",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "game.has_unique_gameplay",
+      "summary": "Game has a distinct gameplay signature instead of sharing only a themed template.",
+      "artifactId": "artifact_asteroid-miner_fixed",
+      "targets": [
+        {
+          "targetId": "validation_fixed_unique_gameplay",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781330791684
+    }
+  ],
+  "feedback": [
+    {
+      "feedbackId": "feedback_asteroid-miner_hud",
+      "runId": "run_1",
+      "source": "tester",
+      "targetId": "artifact_asteroid-miner_draft",
+      "summary": "HUD needs explicit objective and controls text before release.",
+      "severity": "major",
+      "status": "closed",
+      "evidenceIds": [
+        "evidence_asteroid-miner_feedback"
+      ],
+      "createdAt": 1781330791681,
+      "updatedAt": 1781330791684,
+      "category": "ux",
+      "decision": "fix_now",
+      "reason": "A medium game must expose objective and controls directly in the artifact.",
+      "regression": {
+        "testName": "Asteroid Miner exposes objective and controls",
+        "file": "scripts/run-v002-medium-games.mjs",
+        "validationId": "validation_fixed_controls",
+        "evidenceIds": [
+          "evidence_artifact_asteroid-miner_fixed_validation_fixed_controls"
+        ],
+        "status": "passed"
+      },
+      "resolution": "Fixed artifact exposes objective and controls in HUD text."
+    }
+  ],
+  "expectations": [
+    {
+      "matcher": "toBeRequested",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791679
+    },
+    {
+      "matcher": "toBeApproved",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791679
+    },
+    {
+      "matcher": "toAppear",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791682
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791682
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791682
+    },
+    {
+      "matcher": "toHaveEvidenceBundle",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791682
+    },
+    {
+      "matcher": "toHavePassed",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791685
+    },
+    {
+      "matcher": "toBeTriaged",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791685
+    },
+    {
+      "matcher": "toHaveRegression",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791686
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791686
+    },
+    {
+      "matcher": "toBeCommitable",
+      "status": "passed",
+      "attempts": 1,
+      "timestamp": 1781330791687
+    },
+    {
+      "matcher": "toBeCommitted",
+      "status": "passed",
+      "attempts": 2,
+      "timestamp": 1781330791688
+    }
+  ],
+  "actions": [
+    {
+      "action": "approve",
+      "status": "requested",
+      "targetId": "tool_generate_asteroid-miner",
+      "timestamp": 1781330791679
+    },
+    {
+      "action": "approve",
+      "status": "confirmed",
+      "targetId": "tool_generate_asteroid-miner",
+      "timestamp": 1781330791679
+    },
+    {
+      "action": "commit",
+      "status": "requested",
+      "targetId": "decision_asteroid-miner_final",
+      "timestamp": 1781330791687
+    },
+    {
+      "action": "commit",
+      "status": "confirmed",
+      "targetId": "decision_asteroid-miner_final",
+      "timestamp": 1781330791688
+    }
+  ],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

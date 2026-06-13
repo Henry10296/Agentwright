@@ -1,0 +1,175 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Sous Chef</title>
+<style>
+body { margin: 0; font-family: system-ui, sans-serif; background: #162016; color: #f0fff1; }
+main { max-width: 1080px; margin: 0 auto; padding: 18px; }
+canvas { width: 100%; max-width: 960px; height: auto; border: 2px solid #95d5b2; background: #0b130b; display: block; outline: none; }
+.hud { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.hud span, .help, .mission { border: 1px solid #95d5b2; padding: 8px; background: #223522; min-height: 38px; }
+.mission { margin-bottom: 10px; line-height: 1.35; }
+.help { line-height: 1.35; }
+@media (max-width: 760px) { .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body data-gameplay="neon-sous-chef">
+<main>
+<h1>Neon Sous Chef</h1>
+<div class="hud">
+<span id="level">Level: 1/3</span>
+<span id="health">Health: 100</span>
+<span id="energy">Energy: 100</span>
+<span id="cargo">Cargo: 0</span>
+<span id="timer">Time: 150</span>
+</div>
+<div class="mission" id="mission">Mission: Prepare matching orders before they slide off the neon counter.</div>
+<canvas id="game" width="960" height="540" tabindex="0"></canvas>
+<div class="hud">
+<span>Genre: timing</span>
+<span>Core: station selection, order timer, combo score</span>
+<span id="score">Score: 0</span>
+<span id="status">Status: ready</span>
+<span id="phase">Phase: playing</span>
+</div>
+<p class="help">Goal: Prepare matching orders before they slide off the neon counter. Controls: Arrow keys choose station, Space cooks, R restarts</p>
+</main>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const ui = {
+  level: document.getElementById("level"),
+  health: document.getElementById("health"),
+  energy: document.getElementById("energy"),
+  cargo: document.getElementById("cargo"),
+  timer: document.getElementById("timer"),
+  mission: document.getElementById("mission"),
+  score: document.getElementById("score"),
+  status: document.getElementById("status"),
+  phase: document.getElementById("phase")
+};
+const keys = new Set();
+const pointer = { x: 480, y: 270, down: false };
+const state = {
+  mode: "playing",
+  level: 1,
+  maxLevel: 3,
+  health: 100,
+  energy: 100,
+  cargo: 0,
+  score: 0,
+  timeLeft: 150,
+  objectives: [],
+  t: 0,
+  message: "ready"
+};
+addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  keys.add(key);
+  if (key === "r") restartGame();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+});
+addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+canvas.addEventListener("pointermove", (event) => setPointer(event));
+canvas.addEventListener("pointerdown", (event) => { setPointer(event); pointer.down = true; performAction(pointer.x, pointer.y); });
+canvas.addEventListener("pointerup", () => { pointer.down = false; });
+function setPointer(event) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = (event.clientX - rect.left) * canvas.width / rect.width;
+  pointer.y = (event.clientY - rect.top) * canvas.height / rect.height;
+}
+function setStatus(text) {
+  state.message = text;
+  ui.status.textContent = "Status: " + text;
+}
+function updateHud() {
+  ui.level.textContent = "Level: " + state.level + "/" + state.maxLevel;
+  ui.health.textContent = "Health: " + Math.max(0, Math.round(state.health));
+  ui.energy.textContent = "Energy: " + Math.max(0, Math.round(state.energy));
+  ui.cargo.textContent = "Cargo: " + state.cargo;
+  ui.timer.textContent = "Time: " + Math.max(0, Math.ceil(state.timeLeft));
+  ui.score.textContent = "Score: " + state.score;
+  ui.phase.textContent = "Phase: " + state.mode;
+}
+function completeLevel() {
+  if (state.level >= state.maxLevel) {
+    state.mode = "victory";
+    setStatus("Victory");
+  } else {
+    state.level += 1;
+    state.score += 100;
+    state.health = Math.min(100, state.health + 15);
+    setupLevel();
+    setStatus("Level " + state.level);
+  }
+}
+function failRun(reason) {
+  if (state.mode === "playing") {
+    state.mode = "gameover";
+    setStatus("Game Over: " + reason);
+  }
+}
+function restartGame() {
+  state.mode = "playing";
+  state.level = 1;
+  state.health = 100;
+  state.energy = 100;
+  state.cargo = 0;
+  state.score = 0;
+  state.timeLeft = 150;
+  state.objectives = [];
+  setupLevel();
+  setStatus("restarted");
+}
+function overlay(title, subtitle) {
+  ctx.fillStyle = "rgba(0,0,0,0.72)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f0fff1";
+  ctx.font = "44px system-ui";
+  ctx.fillText(title, 350, 250);
+  ctx.font = "18px system-ui";
+  ctx.fillText(subtitle, 318, 292);
+}
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+let station, orderBelt, stations;
+function setupLevel() {
+  station = 0; stations = ["rice", "grill", "sauce", "plate"]; state.cargo = 0;
+  orderBelt = Array.from({ length: 5 + state.level }, (_, i) => ({ x: 980 + i * 150, need: i % 4, cooked: false, timer: 420 - i * 8 }));
+}
+function cookStation() { const order = orderBelt.find((o) => Math.abs(o.x - 360) < 85 && !o.cooked); if (order && order.need === station) { order.cooked = true; state.score += 28; state.cargo += 1; setStatus("order plated"); } else state.health -= 5; }
+function performAction() { cookStation(); }
+function update() {
+  if (keys.has("arrowleft") || keys.has("a")) station = (station + 3) % 4, keys.clear();
+  if (keys.has("arrowright") || keys.has("d")) station = (station + 1) % 4, keys.clear();
+  if (keys.has(" ")) performAction(), keys.delete(" ");
+  for (const o of orderBelt) { o.x -= 1.3 + state.level * 0.3; o.timer -= 1; if (o.x < 140 && !o.cooked) { o.cooked = true; state.health -= 14; } }
+  if (orderBelt.every((o) => o.cooked)) completeLevel();
+  if (state.health <= 0) failRun("service failed");
+}
+function draw() {
+  ctx.fillStyle = "#121018"; ctx.fillRect(0, 0, 960, 540); ctx.fillStyle = "#251b35"; ctx.fillRect(90, 225, 780, 90);
+  for (let i = 0; i < stations.length; i++) { ctx.fillStyle = i === station ? "#ffdd57" : "#223522"; ctx.fillRect(140 + i * 180, 390, 130, 70); ctx.fillStyle = "#f0fff1"; ctx.fillText(stations[i], 175 + i * 180, 430); }
+  for (const o of orderBelt) { if (o.x < -50) continue; ctx.fillStyle = o.cooked ? "#b7e4c7" : "#e76f51"; ctx.fillRect(o.x - 35, 245, 70, 50); ctx.fillStyle = "#fff"; ctx.fillText(stations[o.need], o.x - 24, 275); }
+  ctx.strokeStyle = "#95d5b2"; ctx.strokeRect(275, 232, 170, 76);
+}
+setupLevel();
+function loop() {
+  if (state.mode === "playing") {
+    state.t += 1;
+    state.timeLeft -= 1 / 60;
+    if (state.timeLeft <= 0) failRun("timer");
+    update();
+  }
+  draw();
+  updateHud();
+  if (state.mode === "victory") overlay("Victory", "Press R to replay.");
+  if (state.mode === "gameover") overlay("Game Over", "Press R to restart.");
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

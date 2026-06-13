@@ -22,6 +22,10 @@ export function expect(locator: BehaviorLocator): BehaviorExpectation {
 export class BehaviorExpectation {
   constructor(private readonly locator: BehaviorLocator) {}
 
+  toExist(options?: { timeout?: number }): Promise<void> {
+    return this.toAppear(options);
+  }
+
   toAppear(options?: { timeout?: number }): Promise<void> {
     return retryExpect(this.locator, "toAppear", (nodes) => ({ pass: nodes.length >= 1, message: "expected node to appear" }), options);
   }
@@ -54,6 +58,56 @@ export class BehaviorExpectation {
     return retryExpect(this.locator, "toHaveEvidence", (nodes) => {
       const node = singleNode(nodes);
       return { pass: node?.role === "claim" && node.evidenceIds.length > 0, message: "expected claim to have attached evidence" };
+    }, options);
+  }
+
+  toHavePassed(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHavePassed", (nodes) => {
+      const node = singleNode(nodes);
+      return { pass: node?.role === "validation" && node.status === "passed", message: "expected passed validation" };
+    }, options);
+  }
+
+  toBeTriaged(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toBeTriaged", (nodes) => {
+      const node = singleNode(nodes);
+      return {
+        pass: node?.role === "feedback" && (node.status === "triaged" || node.status === "regression_added" || node.status === "closed"),
+        message: "expected triaged feedback"
+      };
+    }, options);
+  }
+
+  toHaveRegression(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveRegression", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "feedback") return { pass: false, message: "expected feedback" };
+      if (!node.regression) return { pass: false, message: "expected feedback regression binding" };
+      const validation = dom.validations.find((item) => item.id === node.regression?.validationId);
+      if (!validation) return { pass: false, message: "regression validation not found" };
+      if (validation.status !== "passed") return { pass: false, message: "regression validation did not pass" };
+      if (node.regression.evidenceIds.length === 0 || validation.evidenceIds.length === 0) {
+        return { pass: false, message: "regression missing evidence" };
+      }
+      const missingRegressionEvidence = node.regression.evidenceIds.find((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+      if (missingRegressionEvidence) return { pass: false, message: `regression evidence bundle missing: ${missingRegressionEvidence}` };
+      return { pass: true };
+    }, options);
+  }
+
+  toHaveEvidenceBundle(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveEvidenceBundle", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "validation" && node?.role !== "feedback") {
+        return { pass: false, message: "expected validation or feedback" };
+      }
+      const evidenceIds = node.evidenceIds;
+      if (evidenceIds.length === 0) return { pass: false, message: "expected evidence ids" };
+      const missing = evidenceIds.filter((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+      return {
+        pass: missing.length === 0,
+        message: missing.length > 0 ? `missing evidence bundles: ${missing.join(", ")}` : undefined
+      };
     }, options);
   }
 
@@ -148,8 +202,61 @@ function checkCommitable(dom: AgentDOM, decisionId: string): MatcherResult {
   if (dom.claims.some((item) => item.status === "unsupported")) {
     return { pass: false, message: "unsupported claims remain" };
   }
+  if (hasV002EvidenceSurface(dom)) {
+    if (dom.artifacts.length > 0 && dom.validations.length === 0) {
+      return { pass: false, message: "artifacts exist without validations" };
+    }
+
+    const artifactWithoutValidation = dom.artifacts.find((artifact) =>
+      !dom.validations.some((validation) => validation.targetType === "artifact" && validation.targetId === artifact.id)
+    );
+    if (artifactWithoutValidation) return { pass: false, message: `artifact missing validation: ${artifactWithoutValidation.id}` };
+
+    const incompleteValidation = dom.validations.find((item) => item.status === "running");
+    if (incompleteValidation) return { pass: false, message: `validation still running: ${incompleteValidation.id}` };
+
+    const failedValidation = dom.validations.find((item) => item.status !== "passed");
+    if (failedValidation) return { pass: false, message: `validation did not pass: ${failedValidation.id}` };
+
+    const validationWithoutEvidence = dom.validations.find((item) => item.evidenceIds.length === 0);
+    if (validationWithoutEvidence) return { pass: false, message: `validation missing evidence: ${validationWithoutEvidence.id}` };
+
+    const evidenceMissingBundle = dom.validations
+      .flatMap((item) => item.evidenceIds)
+      .find((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+    if (evidenceMissingBundle) return { pass: false, message: `evidence bundle missing: ${evidenceMissingBundle}` };
+
+    const feedbackWithoutEvidence = dom.feedback.find((item) => item.evidenceIds.length === 0);
+    if (feedbackWithoutEvidence) return { pass: false, message: `feedback missing evidence: ${feedbackWithoutEvidence.id}` };
+
+    const feedbackEvidenceMissingBundle = dom.feedback
+      .flatMap((item) => item.evidenceIds)
+      .find((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+    if (feedbackEvidenceMissingBundle) return { pass: false, message: `feedback evidence bundle missing: ${feedbackEvidenceMissingBundle}` };
+
+    const openBlockingFeedback = dom.feedback.find((item) => item.severity === "blocking" && item.status !== "closed");
+    if (openBlockingFeedback) return { pass: false, message: `blocking feedback is open: ${openBlockingFeedback.id}` };
+
+    const unresolvedFixNow = dom.feedback.find((item) => item.decision === "fix_now" && item.status !== "closed");
+    if (unresolvedFixNow) return { pass: false, message: `fix_now feedback is not closed: ${unresolvedFixNow.id}` };
+
+    const fixedWithoutRegression = dom.feedback.find((item) => item.decision === "fix_now" && !item.regression);
+    if (fixedWithoutRegression) return { pass: false, message: `fixed feedback missing regression: ${fixedWithoutRegression.id}` };
+
+    const badRegression = dom.feedback.find((item) => {
+      if (!item.regression) return false;
+      const validation = dom.validations.find((candidate) => candidate.id === item.regression?.validationId);
+      const missingEvidence = item.regression.evidenceIds.some((id) => !dom.evidence.some((evidence) => evidence.id === id && evidence.kind !== undefined));
+      return !validation || validation.status !== "passed" || item.regression.evidenceIds.length === 0 || validation.evidenceIds.length === 0 || missingEvidence;
+    });
+    if (badRegression) return { pass: false, message: `feedback regression did not pass: ${badRegression.id}` };
+  }
 
   return { pass: true };
+}
+
+function hasV002EvidenceSurface(dom: AgentDOM): boolean {
+  return dom.artifacts.length > 0 || dom.validations.length > 0 || dom.feedback.length > 0;
 }
 
 function delay(ms: number): Promise<void> {
