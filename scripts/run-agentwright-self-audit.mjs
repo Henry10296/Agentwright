@@ -12,6 +12,7 @@ const files = {
   packageJson: await readFile("package.json", "utf8"),
   validation: await readFile("packages/validation/src/index.ts", "utf8"),
   agentEvent: await readFile("packages/core/src/agent-event.ts", "utf8"),
+  expect: await readFile("packages/expect/src/index.ts", "utf8"),
   traceRecorder: await readFile("packages/core/src/trace-recorder.ts", "utf8"),
   report: await readFile("packages/report/src/index.ts", "utf8"),
   mediumScript: await readFile("scripts/run-v002-medium-games.mjs", "utf8"),
@@ -75,8 +76,8 @@ function evaluateAgentWright(input) {
   const results = JSON.parse(input.mediumResults);
   const packageJson = JSON.parse(input.packageJson);
   const fixedGameplayCount = new Set([...input.gallery.matchAll(/artifacts\/[a-z-]+\.fixed\.html/g)].map((match) => match[0])).size;
-  const validationHasBrowserRuntime =
-    /playwright|puppeteer|screenshot|browser|canvas-pixel|computed style|console error/i.test(input.validation);
+  const hasAgentSemanticPolicyGate =
+    /intent|policy|plan|goal_understanding|semantic|trajectory quality|action quality/i.test(`${input.validation}\n${input.expect}`);
   const testRunsMediumGames = /run-v002-medium-games/.test(packageJson.scripts?.test ?? "") || /run-v002-medium-games/.test(input.packageJson);
   const validationAllowsArbitraryKinds = /BuiltInValidationKind \| \(string & \{\}\)/.test(input.agentEvent);
   const traceDefinesBlockerIds = /blockerIds\?: string\[\]/.test(input.traceRecorder);
@@ -96,12 +97,12 @@ function evaluateAgentWright(input) {
       }.`
     },
     {
-      id: "aw.core_lacks_browser_runtime_validation",
-      kind: "aw.core_lacks_browser_runtime_validation",
-      status: validationHasBrowserRuntime ? "passed" : "failed",
+      id: "aw.agent_behavior_semantics_not_strict",
+      kind: "aw.agent_behavior_semantics_not_strict",
+      status: hasAgentSemanticPolicyGate ? "passed" : "failed",
       severity: "blocking",
       summary:
-        "packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI."
+        "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory."
     },
     {
       id: "aw.medium_games_not_in_default_test_gate",
@@ -219,7 +220,7 @@ function emitFeedback(controller, runId, finding) {
     id: createEventId(),
     runId,
     feedbackId,
-    category: finding.id.includes("browser") ? "validation" : "scope",
+    category: finding.id.includes("semantics") ? "validation" : "scope",
     decision: "fix_now",
     reason: "Self-audit finding blocks reliable release claims until explicitly addressed.",
     timestamp: Date.now()

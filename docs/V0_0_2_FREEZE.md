@@ -14,7 +14,7 @@ This freeze means:
 - remaining product-quality gaps move to v0.0.3;
 - v0.0.2 claims are limited to trace schema, artifact validation, evidence bundles, feedback lifecycle, regression binding, and Markdown reporting.
 
-It does not mean AgentWright is a reliable visual or semantic quality judge yet.
+It does not mean AgentWright can fully judge agent intent, action quality, or trajectory quality beyond the explicit event/evidence contract.
 
 ## Branch Freeze
 
@@ -66,11 +66,12 @@ Primary artifacts:
 
 These are accepted as out of v0.0.2 scope and must not be hidden:
 
-- `packages/validation` does not run a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.
+- AgentWright does not yet define a first-class policy for judging agent intent understanding, action quality, or trajectory quality.
 - The medium-games experiment is not part of the default `pnpm test` gate.
 - `ValidationKind` accepts arbitrary custom strings without a registry, owner, severity, or required evidence schema.
 - `AgentTraceV002.result.blockerIds` is defined but not populated by `TraceRecorder`.
 - `evidence.attached` still mixes legacy claim evidence and v0.0.2 target evidence under the same event type.
+- Browser, screenshot, or canvas-pixel checks are optional artifact-specific evidence adapters, not AW core.
 
 ## Final Boundary
 
@@ -83,16 +84,17 @@ From trace to evidence.
 v0.0.2 is not valid as:
 
 ```plain text
-Automatic visual QA, semantic artifact judge, or browser-runtime verifier.
+Automatic agent-intent judge, universal action-quality judge, or autonomous trajectory evaluator.
 ```
 
 ## Next Version Candidates
 
 v0.0.3 should focus on:
 
-- browser-runtime validation;
-- screenshot or canvas-pixel evidence;
+- agent behavior policy checks;
+- trajectory and action-quality evidence;
 - validation registry and evidence requirements;
 - structured blocker IDs in trace results;
 - cleanup of legacy and v0.0.2 evidence attachment semantics;
+- optional browser-runtime evidence adapters for browser artifacts;
 - optional CI gate for showcase experiments.

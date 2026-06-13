@@ -1,7 +1,7 @@
 # AgentWright Self-Audit Input
 
 - aw.medium_games_have_unique_gameplay_gate: passed; Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.
-- aw.core_lacks_browser_runtime_validation: failed; packages/validation only checks HTML syntax/presence/text. It does not execute the artifact in a browser, inspect canvas pixels, catch runtime console errors, or verify visible UI.
+- aw.agent_behavior_semantics_not_strict: failed; AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.
 - aw.medium_games_not_in_default_test_gate: failed; The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.
 - aw.validation_kind_has_no_registry: failed; ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.
 - aw.trace_blocker_ids_not_populated: failed; AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.
