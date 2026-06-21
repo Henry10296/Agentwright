@@ -26,10 +26,10 @@ v0.0.4 fixes this by adding a first-class `AgentContract` and a first-class CLI 
 
 ## CLI First Surface
 
-The main external entrypoint is:
+The main external entrypoint follows the Playwright-style runner shape:
 
 ```bash
-agentwright test <trace.json>
+agentwright test [trace-or-dir...]
 ```
 
 Required behavior:
@@ -37,6 +37,10 @@ Required behavior:
 - Exit `0` when the trace passes the meta-test.
 - Exit `2` when the trace is valid but the agent behavior failed the meta-test.
 - Exit `1` for usage, parse, or file errors.
+- Discover trace files from directories.
+- Support `agentwright.config.json`.
+- Support line and JSON reporters.
+- Write `test-results/agentwright/results.json`.
 - Print blockers in a stable human-readable format.
 - Print reflection hints from contract violations, especially `reason`, `suggestedFix`, and `targetEventIds`.
 - Support `--json` for another agent or harness.
@@ -45,8 +49,10 @@ Required behavior:
 Secondary commands:
 
 ```bash
+agentwright init [--config agentwright.config.json]
 agentwright inspect <trace.json>
 agentwright report <trace.json> --out <report.md>
+agentwright show-report [test-results/agentwright/results.json]
 ```
 
 `inspect` is a human debugging view. `report` is an output format. Neither is the primary product surface.
@@ -266,12 +272,15 @@ v0.0.4 is not done until these tests pass:
 - Static trace replay can reconstruct contract status without running the adapter.
 - `agentwright test <trace.json>` returns exit `0` for passing traces and exit `2` for blocked traces.
 - `agentwright test <trace.json> --json` exposes blockers and reflection hints to another agent.
+- `agentwright test <dir>` discovers multiple trace files and writes `results.json`.
+- `agentwright init` writes a starter config.
 - The demo report shows contract, checkpoints, gates, violations, and final pass/fail.
 
 ## Demo Shape
 
 ```bash
-pnpm run demo:v004:contract-gates
+corepack pnpm run demo:v004:contract-gates
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates
 ```
 
 Expected demo:
@@ -310,12 +319,18 @@ Implemented in this workspace as v0.0.4:
 - expectations for satisfied contracts/checkpoints and passed gates
 - commit blocking with contract id, gate id, violation id, target event ids, reason, and suggested fix
 - Markdown report sections for contract replay
+- Playwright-style CLI runner:
+  - `agentwright test [trace-or-dir...]`
+  - `agentwright init`
+  - `agentwright inspect`
+  - `agentwright report`
+  - `agentwright show-report`
 - CLI commands:
 
 ```powershell
-corepack pnpm run cli -- report docs/experiments/v004-contract-gates/trace.json --out docs/experiments/v004-contract-gates/TRACE_REPORT.md
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --reporter json
+corepack pnpm run cli -- init --config agentwright.config.json
 ```
 
 Verification used:

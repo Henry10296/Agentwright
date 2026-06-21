@@ -26,13 +26,13 @@ The current release is intentionally narrow. It focuses on observable internal a
 The primary external interface is:
 
 ```bash
-agentwright test <trace.json>
+agentwright test [trace-or-dir...]
 ```
 
 In this workspace:
 
 ```bash
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates
 ```
 
 Exit codes:
@@ -44,7 +44,8 @@ Exit codes:
 Useful variants:
 
 ```bash
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --reporter json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --output test-results/agentwright
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --report docs/experiments/v004-contract-gates/TRACE_REPORT.md
 corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
 ```
@@ -53,6 +54,23 @@ corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
 
 ```bash
 corepack pnpm run cli -- report docs/experiments/v004-contract-gates/trace.json --out docs/experiments/v004-contract-gates/TRACE_REPORT.md
+```
+
+Initialize a local config:
+
+```bash
+corepack pnpm run cli -- init --config agentwright.config.json
+```
+
+Example config:
+
+```json
+{
+  "testDir": "docs/experiments",
+  "testMatch": ["trace.json", "*-trace.json", "*.awtrace.json"],
+  "reporter": "line",
+  "outputDir": "test-results/agentwright"
+}
 ```
 
 ## Core Scope

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import test from "node:test";
 
 const fixtureDir = "test-results/agentwright/cli";
@@ -15,6 +15,7 @@ test("agentwright test exits 0 for a passing meta-test trace", async () => {
 
   assert.equal(result.code, 0);
   assert.match(result.stdout, /AgentWright meta-test: PASS/);
+  assert.match(result.stdout, /Traces: 1, passed: 1, failed: 0/);
 });
 
 test("agentwright test accepts pnpm-style separator arguments", async () => {
@@ -28,7 +29,6 @@ test("agentwright test accepts pnpm-style separator arguments", async () => {
   assert.match(result.stdout, /AgentWright meta-test: PASS/);
 });
 
-
 test("agentwright test exits 2 and prints reflection hints for a blocked meta-test trace", async () => {
   await mkdir(fixtureDir, { recursive: true });
   const tracePath = `${fixtureDir}/blocked-trace.json`;
@@ -38,8 +38,8 @@ test("agentwright test exits 2 and prints reflection hints for a blocked meta-te
 
   assert.equal(result.code, 2);
   assert.match(result.stdout, /AgentWright meta-test: FAIL/);
-  assert.match(result.stdout, /Reflection Hints/);
-  assert.match(result.stdout, /fix=inspect existing state before commit/);
+  assert.match(result.stdout, /Traces: 1, passed: 0, failed: 1/);
+  assert.match(result.stdout, /fix: inspect existing state before commit/);
 });
 
 test("agentwright test --json exposes blockers for external agents", async () => {
@@ -51,9 +51,39 @@ test("agentwright test --json exposes blockers for external agents", async () =>
   const payload = JSON.parse(result.stdout);
 
   assert.equal(result.code, 2);
-  assert.equal(payload.runId, "run_cli_fixture");
-  assert.equal(payload.reflections[0].suggestedFix, "inspect existing state before commit");
-  assert.equal(payload.blockers.some((blocker) => blocker.includes("missing_inspection")), true);
+  assert.equal(payload.total, 1);
+  assert.equal(payload.failed, 1);
+  assert.equal(payload.results[0].inspection.runId, "run_cli_fixture");
+  assert.equal(payload.results[0].inspection.reflections[0].suggestedFix, "inspect existing state before commit");
+  assert.equal(payload.results[0].inspection.blockers.some((blocker) => blocker.includes("missing_inspection")), true);
+});
+
+test("agentwright test discovers trace files in a directory and writes runner output", async () => {
+  const dir = `${fixtureDir}/suite`;
+  const outputDir = `${fixtureDir}/runner-output`;
+  await mkdir(dir, { recursive: true });
+  await writeFile(`${dir}/passing-trace.json`, `${JSON.stringify(createTrace({ blocked: false }), null, 2)}\n`, "utf8");
+  await writeFile(`${dir}/blocked-trace.json`, `${JSON.stringify(createTrace({ blocked: true }), null, 2)}\n`, "utf8");
+
+  const result = await runCli(["test", dir, "--output", outputDir]);
+  const output = JSON.parse(await readFile(`${outputDir}/results.json`, "utf8"));
+
+  assert.equal(result.code, 2);
+  assert.match(result.stdout, /Traces: 2, passed: 1, failed: 1/);
+  assert.equal(output.total, 2);
+  assert.equal(output.failed, 1);
+});
+
+test("agentwright init writes a config file", async () => {
+  await mkdir(fixtureDir, { recursive: true });
+  const configPath = `${fixtureDir}/agentwright.config.json`;
+
+  const result = await runCli(["init", "--config", configPath]);
+  const config = JSON.parse(await readFile(configPath, "utf8"));
+
+  assert.equal(result.code, 0);
+  assert.equal(config.testDir, "docs/experiments");
+  assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.awtrace.json"]);
 });
 
 function runCli(args) {
