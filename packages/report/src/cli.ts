@@ -4,18 +4,21 @@ import { dirname } from "node:path";
 import { generateMarkdownReport } from "./index.js";
 import type { AgentTrace } from "@agentwright/core";
 
-const args = process.argv.slice(2).filter((arg, index) => !(index === 0 && arg === "--"));
-const command = args[0] === "report" || args[0] === "inspect" ? args[0] : "report";
+const args = process.argv.slice(2).filter((arg) => arg !== "--");
+const command = args[0] === "report" || args[0] === "inspect" || args[0] === "test" ? args[0] : "report";
 const commandArgs = command === args[0] ? args.slice(1) : args;
 const input = commandArgs[0];
 const outIndex = commandArgs.indexOf("--out");
 const output = outIndex >= 0 ? commandArgs[outIndex + 1] : undefined;
+const reportIndex = commandArgs.indexOf("--report");
+const reportOutput = reportIndex >= 0 ? commandArgs[reportIndex + 1] : undefined;
 const json = commandArgs.includes("--json");
 
-if (!input || (command === "report" && !output)) {
+if (!input || (command === "report" && !output) || (command === "test" && reportIndex >= 0 && !reportOutput)) {
   console.error(
     [
       "Usage:",
+      "  agentwright test <trace.json> [--json] [--report <report.md>]",
       "  agentwright report <trace.json> --out <report.md>",
       "  agentwright inspect <trace.json> [--json]",
       "  agentwright-report <trace.json> --out <report.md>"
@@ -29,12 +32,25 @@ if (!input || (command === "report" && !output)) {
     await mkdir(dirname(output!), { recursive: true });
     await writeFile(output!, `${report}\n`, "utf8");
     console.log(`Wrote ${output}`);
-  } else {
+  } else if (command === "inspect") {
     const inspection = inspectTrace(trace);
     if (json) {
       console.log(JSON.stringify(inspection, null, 2));
     } else {
       console.log(formatInspection(inspection));
+    }
+    process.exitCode = inspection.blockers.length > 0 ? 2 : 0;
+  } else {
+    const inspection = inspectTrace(trace);
+    if (reportOutput) {
+      const report = generateMarkdownReport(trace);
+      await mkdir(dirname(reportOutput), { recursive: true });
+      await writeFile(reportOutput, `${report}\n`, "utf8");
+    }
+    if (json) {
+      console.log(JSON.stringify(inspection, null, 2));
+    } else {
+      console.log(formatTestResult(inspection, reportOutput));
     }
     process.exitCode = inspection.blockers.length > 0 ? 2 : 0;
   }
@@ -46,6 +62,7 @@ type TraceInspection = {
   status: string;
   contracts: Array<{ id: string; status: string }>;
   gates: Array<{ id: string; before: string; status: string; violations: string[] }>;
+  reflections: Array<{ id: string; severity: string; reason: string; suggestedFix: string; targetEventIds: string[] }>;
   blockers: string[];
 };
 
@@ -57,6 +74,7 @@ function inspectTrace(trace: AgentTrace): TraceInspection {
     status,
     contracts: [],
     gates: [],
+    reflections: [],
     blockers: []
   };
 
@@ -68,6 +86,13 @@ function inspectTrace(trace: AgentTrace): TraceInspection {
     before: gate.before,
     status: gate.status,
     violations: [...gate.violationIds]
+  }));
+  inspection.reflections = trace.contractViolations.map((violation) => ({
+    id: violation.violationId,
+    severity: violation.severity,
+    reason: violation.reason,
+    suggestedFix: violation.suggestedFix,
+    targetEventIds: [...violation.targetEventIds]
   }));
 
   for (const contract of trace.contracts) {
@@ -104,6 +129,30 @@ function formatInspection(inspection: TraceInspection): string {
     "Blockers:",
     ...listOrNone(inspection.blockers.map((blocker) => `- ${blocker}`))
   ].join("\n");
+}
+
+function formatTestResult(inspection: TraceInspection, reportOutput?: string): string {
+  const passed = inspection.blockers.length === 0;
+  return [
+    passed ? "AgentWright meta-test: PASS" : "AgentWright meta-test: FAIL",
+    `Run: ${inspection.runId}`,
+    `Schema: ${inspection.schemaVersion}`,
+    `Status: ${inspection.status}`,
+    reportOutput ? `Report: ${reportOutput}` : undefined,
+    "",
+    "Blockers:",
+    ...listOrNone(inspection.blockers.map((blocker) => `- ${blocker}`)),
+    "",
+    "Reflection Hints:",
+    ...listOrNone(
+      inspection.reflections.map((reflection) => {
+        const targets = reflection.targetEventIds.length > 0 ? ` targetEvents=${reflection.targetEventIds.join(",")}` : "";
+        return `- ${reflection.id} [${reflection.severity}] ${reflection.reason}; fix=${reflection.suggestedFix}${targets}`;
+      })
+    )
+  ]
+    .filter((line): line is string => line !== undefined)
+    .join("\n");
 }
 
 function listOrNone(items: string[]): string[] {

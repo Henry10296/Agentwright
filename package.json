@@ -2,7 +2,7 @@
   "name": "agentwright",
   "version": "0.0.4",
   "private": true,
-  "description": "Internal testing runtime for instrumented agent behavior and trajectory quality.",
+  "description": "Meta-test runner for agents to inspect, reflect on, and correct their own behavior.",
   "type": "module",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
@@ -11,6 +11,7 @@
     "check": "node scripts/check-workspace.mjs",
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
     "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
+    "aw:test": "node packages/report/dist/cli.js test",
     "report": "node packages/report/dist/cli.js report",
     "cli": "node packages/report/dist/cli.js"
   },

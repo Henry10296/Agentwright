@@ -1,8 +1,10 @@
 # AgentWright
 
-Internal tests for Agent Runs.
+Meta-tests for Agent Runs.
 
-AgentWright is not a web app tester, a general eval platform, or an artifact generator. Its core job is to test an agent from the inside: intent capture, constraints, plan, tool path, evidence, trajectory findings, and final commit actability.
+AgentWright is a validation environment for agents that need to inspect their own behavior, reflect on failures, and correct themselves before committing an answer. Its CLI is the external test entrypoint: another agent, CI job, or harness can feed AgentWright a trace and receive a pass/fail result plus reflection hints.
+
+AgentWright is not a web app tester, a general eval platform, or an artifact generator. Its core job is to test an agent from the inside: intent capture, constraints, plan, tool path, evidence, trajectory findings, contract violations, reflection hints, and final commit actability.
 
 The public mental model is:
 
@@ -19,6 +21,40 @@ AgentRun -> AgentEvent[] -> AgentDOM -> Locator -> Action / Expect -> Trajectory
 
 The current release is intentionally narrow. It focuses on observable internal agent behavior, not claims about model cognition.
 
+## CLI Test Runner
+
+The primary external interface is:
+
+```bash
+agentwright test <trace.json>
+```
+
+In this workspace:
+
+```bash
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json
+```
+
+Exit codes:
+
+- `0`: the agent behavior passed the meta-test.
+- `2`: AgentWright found blockers and printed reflection hints.
+- `1`: CLI usage or trace loading failed.
+
+Useful variants:
+
+```bash
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --report docs/experiments/v004-contract-gates/TRACE_REPORT.md
+corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
+```
+
+`report` remains available, but it is an output format, not the main product surface:
+
+```bash
+corepack pnpm run cli -- report docs/experiments/v004-contract-gates/trace.json --out docs/experiments/v004-contract-gates/TRACE_REPORT.md
+```
+
 ## Core Scope
 
 - `@agentwright/core`: AgentEvent, EventStore, AgentDOM projection, AgentRun, AgentContext, command queue, TraceRecorder
@@ -34,10 +70,10 @@ v0.0.3 adds first-class internal behavior surfaces:
 Intent -> Constraints -> Success Criteria -> Plan -> Trajectory -> Findings -> Quality Gate -> Commit
 ```
 
-The next design target is v0.0.4 contract gates:
+v0.0.4 adds the external meta-test gate:
 
 ```plain text
-User Intent -> AgentContract -> Checkpoints -> Gates -> Contract Violations -> Commit Block
+Trace JSON -> agentwright test -> Contract Violations -> Reflection Hints -> Pass / Fail
 ```
 
 See `docs/V0_0_4_DESIGN.md`.

@@ -2,13 +2,15 @@
 
 ## Positioning
 
-v0.0.4 is the contract layer for agent-internal testing.
+v0.0.4 is the externally callable meta-test layer for agent-internal testing.
 
-v0.0.3 can observe and review an agent trajectory. v0.0.4 must make that review testable before the run is allowed to finish. The version is not a game benchmark, not artifact generation, and not a broad model leaderboard.
+AgentWright is the environment an agent can use to learn from its own trace: inspect what it did, reflect on why it failed, and correct itself before committing. The CLI is therefore a first-class product surface, not a report afterthought. Another agent, CI job, or harness must be able to call `agentwright test <trace.json>` and receive a stable pass/fail result plus reflection hints.
+
+v0.0.3 can observe and review an agent trajectory. v0.0.4 must expose that review as an external test runner and make contract failures actionable before the run is allowed to finish. The version is not a game benchmark, not artifact generation, and not a broad model leaderboard.
 
 ```plain text
 v0.0.3: record and review the trajectory.
-v0.0.4: declare the required internal contract, then fail the run when the agent violates it.
+v0.0.4: expose a CLI meta-test gate, then fail the run when the agent violates its contract.
 ```
 
 ## Core Problem
@@ -20,7 +22,34 @@ AgentWright still has a gap between user intent and enforceable test behavior:
 - A trajectory reviewer can find drift after the fact, but the test author cannot yet declare required phases and gate transitions in a compact API.
 - A commit gate can block obvious failures, but it does not yet explain the violated contract in a stable, replayable format.
 
-v0.0.4 fixes this by adding a first-class `AgentContract`.
+v0.0.4 fixes this by adding a first-class `AgentContract` and a first-class CLI test runner.
+
+## CLI First Surface
+
+The main external entrypoint is:
+
+```bash
+agentwright test <trace.json>
+```
+
+Required behavior:
+
+- Exit `0` when the trace passes the meta-test.
+- Exit `2` when the trace is valid but the agent behavior failed the meta-test.
+- Exit `1` for usage, parse, or file errors.
+- Print blockers in a stable human-readable format.
+- Print reflection hints from contract violations, especially `reason`, `suggestedFix`, and `targetEventIds`.
+- Support `--json` for another agent or harness.
+- Support `--report <report.md>` as an optional artifact.
+
+Secondary commands:
+
+```bash
+agentwright inspect <trace.json>
+agentwright report <trace.json> --out <report.md>
+```
+
+`inspect` is a human debugging view. `report` is an output format. Neither is the primary product surface.
 
 ## Non-Goals
 
@@ -223,6 +252,8 @@ Markdown reports must add:
 
 Each failed gate must include the exact target event ids and the reason. A reviewer should be able to answer "why was this commit blocked?" without reading the full trace.
 
+The CLI test output must additionally answer "what should the agent fix next?" without reading the full report.
+
 ## Acceptance Tests
 
 v0.0.4 is not done until these tests pass:
@@ -233,6 +264,8 @@ v0.0.4 is not done until these tests pass:
 - A run that makes an unsupported claim raises a claim evidence violation.
 - `final.commit()` throws `ActabilityError` with contract id, gate id, violation id, and target event ids.
 - Static trace replay can reconstruct contract status without running the adapter.
+- `agentwright test <trace.json>` returns exit `0` for passing traces and exit `2` for blocked traces.
+- `agentwright test <trace.json> --json` exposes blockers and reflection hints to another agent.
 - The demo report shows contract, checkpoints, gates, violations, and final pass/fail.
 
 ## Demo Shape
@@ -281,7 +314,8 @@ Implemented in this workspace as v0.0.4:
 
 ```powershell
 corepack pnpm run cli -- report docs/experiments/v004-contract-gates/trace.json --out docs/experiments/v004-contract-gates/TRACE_REPORT.md
-corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json
+corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --json
 ```
 
 Verification used:
