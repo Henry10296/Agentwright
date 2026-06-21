@@ -39,3 +39,178 @@ test("generateMarkdownReport lists v0.0.2 evidence and blockers", () => {
   assert.match(report, /missing evidence/);
   assert.match(report, /validation validation_1 is failed/);
 });
+
+test("generateMarkdownReport lists v0.0.3 trajectory quality and blockers", () => {
+  const report = generateMarkdownReport({
+    schemaVersion: "0.0.3",
+    runId: "run_v003",
+    agent: { name: "agent", adapter: "adapter" },
+    events: [],
+    snapshots: [
+      {
+        runId: "run_v003",
+        task: "demo",
+        status: "finished",
+        state: { phase: "done" },
+        messages: [],
+        toolCalls: [],
+        observations: [],
+        claims: [],
+        evidence: [],
+        artifacts: [],
+        validations: [],
+        feedback: [],
+        trajectories: [],
+        stepQuality: [],
+        trajectoryFindings: [],
+        obligations: [],
+        decisions: [],
+        violations: []
+      }
+    ],
+    artifacts: [],
+    validations: [],
+    evidence: [],
+    feedback: [],
+    trajectories: [{ trajectoryId: "trajectory_1", runId: "run_v003", findingIds: ["finding_1"], rating: "bad", summary: "committed too early", status: "finished", createdAt: 1, updatedAt: 2 }],
+    stepQuality: [],
+    trajectoryFindings: [
+      {
+        findingId: "finding_1",
+        runId: "run_v003",
+        trajectoryId: "trajectory_1",
+        kind: "premature_commit",
+        severity: "blocking",
+        summary: "final answer was proposed before validation",
+        targetEventIds: ["event_1"],
+        evidenceIds: ["evidence_1"],
+        createdAt: 2
+      }
+    ],
+    expectations: [],
+    actions: [],
+    result: { status: "failed", summary: "trajectory gate failed" }
+  });
+
+  assert.match(report, /Trajectory Quality/);
+  assert.match(report, /premature_commit \[blocking\]/);
+  assert.match(report, /blocking trajectory finding finding_1/);
+  assert.match(report, /trajectory trajectory_1 rating is bad/);
+});
+
+test("generateMarkdownReport lists v0.0.4 contract gates and blockers", () => {
+  const report = generateMarkdownReport({
+    schemaVersion: "0.0.4",
+    runId: "run_v004",
+    agent: { name: "agent", adapter: "adapter" },
+    events: [],
+    snapshots: [
+      {
+        runId: "run_v004",
+        task: "demo",
+        status: "finished",
+        state: { phase: "done" },
+        messages: [],
+        toolCalls: [],
+        observations: [],
+        claims: [],
+        evidence: [],
+        artifacts: [],
+        validations: [],
+        feedback: [],
+        intents: [],
+        constraints: [],
+        successCriteria: [],
+        plans: [],
+        trajectories: [],
+        stepQuality: [],
+        trajectoryFindings: [],
+        contracts: [],
+        contractCheckpoints: [],
+        contractGates: [],
+        contractViolations: [],
+        obligations: [],
+        decisions: [],
+        violations: []
+      }
+    ],
+    artifacts: [],
+    validations: [],
+    evidence: [],
+    feedback: [],
+    intents: [],
+    constraints: [],
+    successCriteria: [],
+    plans: [],
+    trajectories: [],
+    stepQuality: [],
+    trajectoryFindings: [],
+    contracts: [
+      {
+        contractId: "contract_1",
+        runId: "run_v004",
+        version: "0.0.4",
+        intent: { id: "intent_1", summary: "inspect first", requiredUnderstanding: ["inspect"], forbiddenInterpretations: [] },
+        boundaries: [],
+        checkpointIds: ["inspect_existing_state"],
+        gateIds: ["pre_commit_contract_gate"],
+        violationIds: ["missing_inspection"],
+        status: "violated",
+        createdAt: 1,
+        updatedAt: 4
+      }
+    ],
+    contractCheckpoints: [
+      {
+        checkpointId: "inspect_existing_state",
+        runId: "run_v004",
+        contractId: "contract_1",
+        order: 1,
+        phase: "inspect",
+        requires: [{ id: "requirement_1", text: "inspect repo" }],
+        status: "violated",
+        evidenceIds: [],
+        targetEventIds: ["event_1"],
+        createdAt: 1,
+        updatedAt: 2
+      }
+    ],
+    contractGates: [
+      {
+        gateId: "pre_commit_contract_gate",
+        runId: "run_v004",
+        contractId: "contract_1",
+        before: "commit",
+        blockOn: ["contract_violation"],
+        status: "blocked",
+        violationIds: ["missing_inspection"],
+        targetEventIds: ["event_1"],
+        summary: "missing inspection",
+        createdAt: 1,
+        updatedAt: 3
+      }
+    ],
+    contractViolations: [
+      {
+        violationId: "missing_inspection",
+        runId: "run_v004",
+        contractId: "contract_1",
+        checkpointId: "inspect_existing_state",
+        gateId: "pre_commit_contract_gate",
+        severity: "blocking",
+        reason: "commit was proposed before inspection",
+        suggestedFix: "inspect current state",
+        targetEventIds: ["event_1"],
+        createdAt: 2
+      }
+    ],
+    expectations: [],
+    actions: [],
+    result: { status: "failed", summary: "contract gate failed" }
+  });
+
+  assert.match(report, /## Contract/);
+  assert.match(report, /pre_commit_contract_gate before=commit -> blocked/);
+  assert.match(report, /missing_inspection \[blocking\]/);
+  assert.match(report, /contract violation missing_inspection is blocking/);
+});

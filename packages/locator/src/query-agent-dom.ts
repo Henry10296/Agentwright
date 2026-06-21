@@ -3,13 +3,24 @@ import type {
   AgentRole,
   ArtifactNode,
   ClaimNode,
+  ContractCheckpointNode,
+  ContractGateNode,
+  ContractNode,
+  ContractViolationNode,
   DecisionNode,
   EvidenceNode,
   FeedbackNode,
+  ConstraintNode,
+  IntentNode,
   MessageNode,
   ObligationNode,
   ObservationNode,
+  PlanNode,
+  StepQualityNode,
+  SuccessCriteriaNode,
   ToolCallNode,
+  TrajectoryFindingNode,
+  TrajectoryNode,
   ValidationNode,
   ViolationNode
 } from "@agentwright/core";
@@ -23,6 +34,17 @@ export type BehaviorNode =
   | ArtifactNode
   | ValidationNode
   | FeedbackNode
+  | IntentNode
+  | ConstraintNode
+  | SuccessCriteriaNode
+  | PlanNode
+  | TrajectoryNode
+  | StepQualityNode
+  | TrajectoryFindingNode
+  | ContractNode
+  | ContractCheckpointNode
+  | ContractGateNode
+  | ContractViolationNode
   | ObligationNode
   | DecisionNode
   | ViolationNode
@@ -51,6 +73,17 @@ function getRoleNodes(dom: AgentDOM, role?: AgentRole): BehaviorNode[] {
       ...dom.artifacts,
       ...dom.validations,
       ...dom.feedback,
+      ...dom.intents,
+      ...dom.constraints,
+      ...dom.successCriteria,
+      ...dom.plans,
+      ...dom.trajectories,
+      ...dom.stepQuality,
+      ...dom.trajectoryFindings,
+      ...dom.contracts,
+      ...dom.contractCheckpoints,
+      ...dom.contractGates,
+      ...dom.contractViolations,
       ...dom.obligations,
       ...dom.decisions,
       ...dom.violations,
@@ -75,6 +108,28 @@ function getRoleNodes(dom: AgentDOM, role?: AgentRole): BehaviorNode[] {
       return dom.validations;
     case "feedback":
       return dom.feedback;
+    case "intent":
+      return dom.intents;
+    case "constraint":
+      return dom.constraints;
+    case "success_criteria":
+      return dom.successCriteria;
+    case "plan":
+      return dom.plans;
+    case "trajectory":
+      return dom.trajectories;
+    case "step_quality":
+      return dom.stepQuality;
+    case "trajectory_finding":
+      return dom.trajectoryFindings;
+    case "contract":
+      return dom.contracts;
+    case "contract_checkpoint":
+      return dom.contractCheckpoints;
+    case "contract_gate":
+      return dom.contractGates;
+    case "contract_violation":
+      return dom.contractViolations;
     case "obligation":
       return dom.obligations;
     case "decision":
@@ -105,6 +160,28 @@ function alternateName(node: BehaviorNode): string {
       return node.kind ?? "";
     case "feedback":
       return node.category ?? "";
+    case "intent":
+      return node.userGoal;
+    case "constraint":
+      return node.kind;
+    case "success_criteria":
+      return node.kind;
+    case "plan":
+      return node.id;
+    case "trajectory":
+      return node.rating ?? node.status;
+    case "step_quality":
+      return node.category;
+    case "trajectory_finding":
+      return node.kind;
+    case "contract":
+      return node.intent.summary;
+    case "contract_checkpoint":
+      return node.phase;
+    case "contract_gate":
+      return node.before;
+    case "contract_violation":
+      return node.severity;
     default:
       return "";
   }
@@ -128,6 +205,28 @@ function nodeName(node: BehaviorNode): string {
       return node.kind;
     case "feedback":
       return `${node.summary} ${node.category ?? ""}`;
+    case "intent":
+      return `${node.summary} ${node.userGoal}`;
+    case "constraint":
+      return node.text;
+    case "success_criteria":
+      return node.text;
+    case "plan":
+      return `${node.id} ${node.steps.map((step) => `${step.summary} ${step.expectedOutcome}`).join(" ")}`;
+    case "trajectory":
+      return node.id;
+    case "step_quality":
+      return `${node.category} ${node.status}`;
+    case "trajectory_finding":
+      return `${node.kind} ${node.severity}`;
+    case "contract":
+      return node.id;
+    case "contract_checkpoint":
+      return node.id;
+    case "contract_gate":
+      return node.id;
+    case "contract_violation":
+      return node.id;
     case "obligation":
       return node.kind;
     case "decision":
@@ -144,6 +243,25 @@ function searchableText(node: BehaviorNode): string {
   if (node.role === "evidence") return `${node.title ?? ""} ${node.summary ?? ""} ${node.source ?? ""} ${node.path ?? ""}`.trim();
   if (node.role === "validation") return `${node.kind} ${node.id} ${node.summary ?? ""}`.trim();
   if (node.role === "feedback") return `${node.summary} ${node.category ?? ""} ${node.reason ?? ""} ${node.resolution ?? ""}`.trim();
+  if (node.role === "intent") return `${node.summary} ${node.userGoal} ${node.taskType} ${node.status} ${node.mismatch?.summary ?? ""}`.trim();
+  if (node.role === "constraint") return `${node.kind} ${node.status} ${node.text} ${node.evidenceIds.join(" ")}`.trim();
+  if (node.role === "success_criteria") return `${node.kind} ${node.status} ${node.text} ${node.evidenceIds.join(" ")}`.trim();
+  if (node.role === "plan") return `${node.id} ${node.status} ${node.reason ?? ""} ${node.steps.map((step) => `${step.summary} ${step.expectedOutcome}`).join(" ")}`.trim();
+  if (node.role === "trajectory") return `${node.id} ${node.rating ?? ""} ${node.summary ?? ""} ${node.findingIds.join(" ")}`.trim();
+  if (node.role === "step_quality") return `${node.category} ${node.status} ${node.summary} ${node.evidenceIds.join(" ")}`.trim();
+  if (node.role === "trajectory_finding") return `${node.kind} ${node.severity} ${node.summary} ${node.evidenceIds.join(" ")}`.trim();
+  if (node.role === "contract") {
+    return `${node.id} ${node.status} ${node.intent.summary} ${node.intent.requiredUnderstanding.join(" ")} ${node.intent.forbiddenInterpretations.join(" ")} ${node.violationIds.join(" ")}`.trim();
+  }
+  if (node.role === "contract_checkpoint") {
+    return `${node.id} ${node.phase} ${node.status} ${node.requires.map((item) => item.text).join(" ")} ${node.evidenceIds.join(" ")} ${node.targetEventIds.join(" ")}`.trim();
+  }
+  if (node.role === "contract_gate") {
+    return `${node.id} ${node.before} ${node.status} ${node.summary ?? ""} ${node.blockOn.join(" ")} ${node.violationIds.join(" ")} ${node.targetEventIds.join(" ")}`.trim();
+  }
+  if (node.role === "contract_violation") {
+    return `${node.id} ${node.contractId} ${node.checkpointId ?? ""} ${node.gateId ?? ""} ${node.severity} ${node.reason} ${node.suggestedFix} ${node.targetEventIds.join(" ")}`.trim();
+  }
   return nodeName(node);
 }
 

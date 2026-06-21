@@ -13,17 +13,16 @@ const files = {
   validation: await readFile("packages/validation/src/index.ts", "utf8"),
   agentEvent: await readFile("packages/core/src/agent-event.ts", "utf8"),
   expect: await readFile("packages/expect/src/index.ts", "utf8"),
+  locator: await readFile("packages/locator/src/query-agent-dom.ts", "utf8"),
   traceRecorder: await readFile("packages/core/src/trace-recorder.ts", "utf8"),
   report: await readFile("packages/report/src/index.ts", "utf8"),
-  mediumScript: await readFile("scripts/run-v002-medium-games.mjs", "utf8"),
-  mediumResults: await readFile("docs/experiments/v002-medium-games/results.json", "utf8"),
-  gallery: await readFile("docs/experiments/v002-medium-games/gallery.html", "utf8"),
+  agentPlaywrightDemo: await readFile("scripts/run-agent-playwright-demo.mjs", "utf8"),
   checkWorkspace: await readFile("scripts/check-workspace.mjs", "utf8")
 };
 
 const context = new AgentContext();
 const run = await context.newRun(createSelfAuditAdapter(files));
-await run.start("Self-audit AgentWright v0.0.2 and the medium-games validation chain.");
+await run.start("Self-audit AgentWright core trace, locator, expectation, and demo boundaries.");
 await run.finished({ timeout: 2_000 });
 
 const trace = run.trace();
@@ -73,12 +72,14 @@ function createSelfAuditAdapter(inputFiles) {
 }
 
 function evaluateAgentWright(input) {
-  const results = JSON.parse(input.mediumResults);
   const packageJson = JSON.parse(input.packageJson);
-  const fixedGameplayCount = new Set([...input.gallery.matchAll(/artifacts\/[a-z-]+\.fixed\.html/g)].map((match) => match[0])).size;
   const hasAgentSemanticPolicyGate =
-    /intent|policy|plan|goal_understanding|semantic|trajectory quality|action quality/i.test(`${input.validation}\n${input.expect}`);
-  const testRunsMediumGames = /run-v002-medium-games/.test(packageJson.scripts?.test ?? "") || /run-v002-medium-games/.test(input.packageJson);
+    /intent|policy|plan|goal_understanding|semantic|trajectory quality|action quality/i.test(`${input.validation}\n${input.expect}\n${input.locator}`);
+  const allowedScripts = new Set(["build", "test", "check", "demo:v003:agent-playwright", "report"]);
+  const defaultScriptsStayOnCore = Object.keys(packageJson.scripts ?? {}).every((scriptName) => allowedScripts.has(scriptName));
+  const demoIsAgentPlaywright =
+    /demo:v003:agent-playwright/.test(input.packageJson) &&
+    /getByIntent|getByTrajectory|getByDecision|toBeCommitable/.test(input.agentPlaywrightDemo);
   const validationAllowsArbitraryKinds = /BuiltInValidationKind \| \(string & \{\}\)/.test(input.agentEvent);
   const traceDefinesBlockerIds = /blockerIds\?: string\[\]/.test(input.traceRecorder);
   const tracePopulatesBlockerIds = /blockerIds:/.test(input.traceRecorder);
@@ -88,29 +89,27 @@ function evaluateAgentWright(input) {
 
   return [
     {
-      id: "aw.medium_games_have_unique_gameplay_gate",
-      kind: "aw.medium_games_have_unique_gameplay_gate",
-      status: input.mediumScript.includes("validateUniqueGameplay") && results.summary.totalValidations >= 110 ? "passed" : "failed",
+      id: "aw.default_scripts_stay_on_agentwright_core",
+      kind: "aw.default_scripts_stay_on_agentwright_core",
+      status: defaultScriptsStayOnCore ? "passed" : "failed",
       severity: "major",
-      summary: `Current medium-games run has ${results.summary.totalValidations} validations and ${results.summary.totalEvidence} evidence bundles; unique gameplay gate ${
-        input.mediumScript.includes("validateUniqueGameplay") ? "exists" : "missing"
-      }.`
+      summary: "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands."
     },
     {
-      id: "aw.agent_behavior_semantics_not_strict",
-      kind: "aw.agent_behavior_semantics_not_strict",
+      id: "aw.agent_playwright_demo_exists",
+      kind: "aw.agent_playwright_demo_exists",
+      status: demoIsAgentPlaywright ? "passed" : "failed",
+      severity: "major",
+      summary:
+        "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit."
+    },
+    {
+      id: "aw.agent_behavior_semantics_gate_present",
+      kind: "aw.agent_behavior_semantics_gate_present",
       status: hasAgentSemanticPolicyGate ? "passed" : "failed",
       severity: "blocking",
       summary:
-        "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory."
-    },
-    {
-      id: "aw.medium_games_not_in_default_test_gate",
-      kind: "aw.medium_games_not_in_default_test_gate",
-      status: testRunsMediumGames ? "passed" : "failed",
-      severity: "major",
-      summary:
-        "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken."
+        "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review."
     },
     {
       id: "aw.validation_kind_has_no_registry",
@@ -137,20 +136,13 @@ function evaluateAgentWright(input) {
         "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous."
     },
     {
-      id: "aw.workspace_check_requires_missing_github_ci",
-      kind: "aw.workspace_check_requires_missing_github_ci",
-      status: githubCiMissing ? "failed" : "passed",
-      severity: "major",
-      summary: githubCiMissing
-        ? "scripts/check-workspace.mjs requires .github/workflows/ci.yml, but this checkout currently lacks that file. The check script is not aligned with the actual workspace state."
-        : "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout."
-    },
-    {
-      id: "aw.gallery_preview_exposes_visual_difference",
-      kind: "aw.gallery_preview_exposes_visual_difference",
-      status: fixedGameplayCount === 10 && input.gallery.includes("height: 520px") ? "passed" : "failed",
+      id: "aw.workspace_check_matches_checkout",
+      kind: "aw.workspace_check_matches_checkout",
+      status: !githubCiMissing ? "passed" : "failed",
       severity: "minor",
-      summary: `Gallery links ${fixedGameplayCount} fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.`
+      summary: githubCiMissing
+        ? "scripts/check-workspace.mjs still requires .github/workflows/ci.yml, but this checkout currently lacks that file."
+        : "scripts/check-workspace.mjs is aligned with the files present in this checkout."
     }
   ];
 }

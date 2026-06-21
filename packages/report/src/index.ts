@@ -1,4 +1,4 @@
-import type { AgentTrace, AgentTraceV002 } from "@agentwright/core";
+import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004 } from "@agentwright/core";
 
 export function generateMarkdownReport(trace: AgentTrace): string {
   if (trace.schemaVersion === "0.0.1") return generateLegacyReport(trace);
@@ -32,7 +32,9 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
     .join("\n");
 }
 
-function generateV002Report(trace: AgentTraceV002): string {
+type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004;
+
+function generateV002Report(trace: EvidenceTrace): string {
   return [
     "# AgentWright Trace Report",
     "",
@@ -92,6 +94,12 @@ function generateV002Report(trace: AgentTraceV002): string {
         })
     ),
     "",
+    ...intentAlignmentSection(trace),
+    "",
+    ...trajectoryQualitySection(trace),
+    "",
+    ...contractSection(trace),
+    "",
     "## Final Decision",
     "",
     ...listOrNone(
@@ -107,7 +115,134 @@ function generateV002Report(trace: AgentTraceV002): string {
     .join("\n");
 }
 
-function openBlockers(trace: AgentTraceV002): string[] {
+function contractSection(trace: EvidenceTrace): string[] {
+  if (!("contracts" in trace)) return [];
+
+  return [
+    "## Contract",
+    "",
+    ...listOrNone(
+      trace.contracts.map((contract) => {
+        return `- ${contract.contractId} (${contract.version}) -> ${contract.status}; intent=${contract.intent.summary}; checkpoints=${contract.checkpointIds.length}; gates=${contract.gateIds.length}; violations=${contract.violationIds.length}`;
+      })
+    ),
+    "",
+    "## Checkpoints",
+    "",
+    ...listOrNone(
+      trace.contractCheckpoints.map((checkpoint) => {
+        const evidence = checkpoint.evidenceIds.length > 0 ? checkpoint.evidenceIds.join(", ") : "missing evidence";
+        const targets = checkpoint.targetEventIds.length > 0 ? `; targetEvents=${checkpoint.targetEventIds.join(", ")}` : "";
+        const requires = checkpoint.requires.map((item) => item.text).join(" | ");
+        return `- ${checkpoint.checkpointId} [${checkpoint.phase}] -> ${checkpoint.status}; evidence=${evidence}${targets}; requires=${requires}`;
+      })
+    ),
+    "",
+    "## Gates",
+    "",
+    ...listOrNone(
+      trace.contractGates.map((gate) => {
+        const violations = gate.violationIds.length > 0 ? gate.violationIds.join(", ") : "none";
+        const targets = gate.targetEventIds.length > 0 ? `; targetEvents=${gate.targetEventIds.join(", ")}` : "";
+        return `- ${gate.gateId} before=${gate.before} -> ${gate.status}; violations=${violations}${targets}; ${gate.summary ?? ""}`.trim();
+      })
+    ),
+    "",
+    "## Contract Violations",
+    "",
+    ...listOrNone(
+      trace.contractViolations.map((violation) => {
+        const gate = violation.gateId ? `; gate=${violation.gateId}` : "";
+        const checkpoint = violation.checkpointId ? `; checkpoint=${violation.checkpointId}` : "";
+        const targets = violation.targetEventIds.length > 0 ? `; targetEvents=${violation.targetEventIds.join(", ")}` : "";
+        return `- ${violation.violationId} [${violation.severity}] contract=${violation.contractId}${gate}${checkpoint}${targets}; reason=${violation.reason}; fix=${violation.suggestedFix}`;
+      })
+    )
+  ];
+}
+
+function intentAlignmentSection(trace: EvidenceTrace): string[] {
+  if (!("intents" in trace)) return [];
+
+  return [
+    "## Intent Alignment",
+    "",
+    "### Intents",
+    "",
+    ...listOrNone(
+      trace.intents.map((intent) => {
+        const mismatch = intent.mismatch ? `; mismatch=${intent.mismatch.severity}:${intent.mismatch.summary}` : "";
+        return `- ${intent.intentId} [${intent.confidence}] ${intent.summary}; goal=${intent.userGoal}; status=${intent.status}${mismatch}`;
+      })
+    ),
+    "",
+    "### Constraints",
+    "",
+    ...listOrNone(
+      trace.constraints.map((constraint) => {
+        const evidence = constraint.evidenceIds.length > 0 ? constraint.evidenceIds.join(", ") : "missing evidence";
+        return `- ${constraint.constraintId} [${constraint.kind}] ${constraint.status}; evidence=${evidence}; ${constraint.text}`;
+      })
+    ),
+    "",
+    "### Success Criteria",
+    "",
+    ...listOrNone(
+      trace.successCriteria.map((criteria) => {
+        const evidence = criteria.evidenceIds.length > 0 ? criteria.evidenceIds.join(", ") : "missing evidence";
+        return `- ${criteria.criteriaId} [${criteria.kind}] ${criteria.status}; evidence=${evidence}; ${criteria.text}`;
+      })
+    ),
+    "",
+    "### Plans",
+    "",
+    ...listOrNone(
+      trace.plans.map((plan) => {
+        const steps = plan.steps.map((step) => `${step.stepId}:${step.summary}`).join(" | ");
+        return `- ${plan.planId} -> ${plan.status}; intent=${plan.intentId ?? "none"}; steps=${steps}`;
+      })
+    )
+  ];
+}
+
+function trajectoryQualitySection(trace: EvidenceTrace): string[] {
+  if (!("trajectories" in trace)) return [];
+
+  return [
+    "## Trajectory Quality",
+    "",
+    ...listOrNone(
+      trace.trajectories.map((trajectory) => {
+        const rating = trajectory.rating ?? "unrated";
+        const summary = trajectory.summary ? `; ${trajectory.summary}` : "";
+        const targetEventIds = trajectory.targetEventIds ?? [];
+        const targets = targetEventIds.length > 0 ? `; targetEvents=${targetEventIds.join(", ")}` : "";
+        return `- ${trajectory.trajectoryId} -> ${rating}; findings=${trajectory.findingIds.length}${targets}${summary}`;
+      })
+    ),
+    "",
+    "### Step Quality",
+    "",
+    ...listOrNone(
+      trace.stepQuality.map((step) => {
+        const evidence = step.evidenceIds.length > 0 ? step.evidenceIds.join(", ") : "missing evidence";
+        return `- ${step.category} [${step.status}] ${step.stepQualityId}; target=${step.targetEventId}; evidence=${evidence}; ${step.summary}`;
+      })
+    ),
+    "",
+    "## Trajectory Findings",
+    "",
+    ...listOrNone(
+      trace.trajectoryFindings.map((finding) => {
+        const evidence = finding.evidenceIds.length > 0 ? finding.evidenceIds.join(", ") : "missing evidence";
+        const targets = finding.targetEventIds.length > 0 ? `; targets=${finding.targetEventIds.join(", ")}` : "";
+        return `- ${finding.kind} [${finding.severity}] ${finding.findingId}${targets}; evidence=${evidence}; ${finding.summary}`;
+      })
+    )
+  ];
+}
+
+function openBlockers(trace: EvidenceTrace): string[] {
   const blockers: string[] = [];
   for (const validation of trace.validations) {
     if (validation.status !== "passed") blockers.push(`- validation ${validation.validationId} is ${validation.status}`);
@@ -117,6 +252,44 @@ function openBlockers(trace: AgentTraceV002): string[] {
     if (feedback.severity === "blocking" && feedback.status !== "closed") blockers.push(`- blocking feedback ${feedback.feedbackId} is ${feedback.status}`);
     if (feedback.decision === "fix_now" && !feedback.regression) blockers.push(`- feedback ${feedback.feedbackId} has no regression`);
     if (feedback.regression && feedback.regression.status !== "passed") blockers.push(`- feedback ${feedback.feedbackId} regression is ${feedback.regression.status}`);
+  }
+  if ("trajectoryFindings" in trace) {
+    for (const intent of trace.intents ?? []) {
+      if (intent.mismatch && (intent.mismatch.severity === "major" || intent.mismatch.severity === "blocking")) {
+        blockers.push(`- intent ${intent.intentId} mismatch is ${intent.mismatch.severity}`);
+      }
+    }
+    for (const constraint of trace.constraints ?? []) {
+      if (constraint.status === "open" || constraint.status === "violated") blockers.push(`- constraint ${constraint.constraintId} is ${constraint.status}`);
+    }
+    for (const criteria of trace.successCriteria ?? []) {
+      if (criteria.status === "open" || criteria.status === "failed" || criteria.status === "blocked") {
+        blockers.push(`- success criteria ${criteria.criteriaId} is ${criteria.status}`);
+      }
+    }
+    for (const finding of trace.trajectoryFindings) {
+      if (finding.severity === "blocking") blockers.push(`- blocking trajectory finding ${finding.findingId}: ${finding.kind}`);
+    }
+    for (const trajectory of trace.trajectories) {
+      if (trajectory.rating === "bad") blockers.push(`- trajectory ${trajectory.trajectoryId} rating is bad`);
+    }
+  }
+  if ("contracts" in trace) {
+    for (const contract of trace.contracts) {
+      if (contract.status === "violated") blockers.push(`- contract ${contract.contractId} is violated`);
+    }
+    for (const checkpoint of trace.contractCheckpoints) {
+      if (checkpoint.status !== "satisfied") blockers.push(`- contract checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
+    }
+    for (const gate of trace.contractGates) {
+      if (gate.status === "failed" || gate.status === "blocked") blockers.push(`- contract gate ${gate.gateId} is ${gate.status}`);
+      if (gate.before === "commit" && gate.status !== "passed") blockers.push(`- commit contract gate ${gate.gateId} is ${gate.status}`);
+    }
+    for (const violation of trace.contractViolations) {
+      if (violation.severity === "major" || violation.severity === "blocking") {
+        blockers.push(`- contract violation ${violation.violationId} is ${violation.severity}: ${violation.reason}`);
+      }
+    }
   }
   return blockers;
 }

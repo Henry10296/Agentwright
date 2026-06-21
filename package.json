@@ -1,15 +1,18 @@
 {
   "name": "agentwright",
-  "version": "0.0.2",
+  "version": "0.0.4",
   "private": true,
-  "description": "Playwright-style testing runtime for instrumented AgentRuns.",
+  "description": "Internal testing runtime for instrumented agent behavior and trajectory quality.",
   "type": "module",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "build": "tsc -b",
     "test": "tsc -b && node --test packages/*/test/*.test.mjs",
     "check": "node scripts/check-workspace.mjs",
-    "report": "node packages/report/dist/cli.js"
+    "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
+    "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
+    "report": "node packages/report/dist/cli.js report",
+    "cli": "node packages/report/dist/cli.js"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",

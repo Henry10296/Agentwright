@@ -1,4 +1,4 @@
-import type { AgentRun } from "@agentwright/core";
+import type { AgentDOM, AgentRun } from "@agentwright/core";
 import { createEventId } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
 import type { BehaviorLocator, BehaviorNode } from "@agentwright/locator";
@@ -51,6 +51,11 @@ export async function commit(locator: BehaviorLocator, options: { timeout?: numb
   const node = waitForSingleNode(locator);
   if (node.role !== "decision") throw new ActabilityError("commit requires a decision node");
 
+  const blockers = analyzeCommitBlockers(locator.snapshot(), node.id);
+  if (blockers.length > 0) {
+    throw new ActabilityError(["commit blocked by AgentWright gates:", ...blockers.map((blocker) => `- ${blocker}`)].join("\n"));
+  }
+
   await expect(locator).toBeCommitable(options);
 
   run.recordAction({ action: "commit", status: "requested", targetId: node.id, timestamp: Date.now() });
@@ -72,4 +77,89 @@ function waitForSingleNode(locator: BehaviorLocator): BehaviorNode {
 function getRun(locator: BehaviorLocator): AgentRun {
   if (!locator.run) throw new ActabilityError("locator is not attached to an AgentRun");
   return locator.run as AgentRun;
+}
+
+function analyzeCommitBlockers(dom: AgentDOM, decisionId: string): string[] {
+  const blockers: string[] = [];
+  const evidence = (ids: string[]) => (ids.length > 0 ? ids.join(",") : "none");
+  const decision = dom.decisions.find((item) => item.id === decisionId);
+  if (!decision) blockers.push(`decision:${decisionId}; trace=decisions:${decisionId}; evidence=none; reason=decision not found`);
+  if (decision && decision.status !== "proposed") blockers.push(`decision:${decision.id}; trace=decisions:${decision.id}; evidence=none; reason=decision is ${decision.status}`);
+
+  for (const finding of dom.trajectoryFindings) {
+    if (finding.severity === "blocking") {
+      blockers.push(
+        `blockingFinding:${finding.id}; trace=trajectoryFindings:${finding.id}; evidence=${evidence(finding.evidenceIds)}; reason=${finding.summary}`
+      );
+    }
+  }
+  for (const trajectory of dom.trajectories) {
+    if (trajectory.rating === "bad") {
+      blockers.push(`badTrajectory:${trajectory.id}; trace=trajectories:${trajectory.id}; evidence=none; reason=trajectory rating is bad`);
+    }
+    if (trajectory.status !== "finished" || !trajectory.rating) {
+      blockers.push(`unfinishedTrajectory:${trajectory.id}; trace=trajectories:${trajectory.id}; evidence=none; reason=trajectory is not finished`);
+    }
+  }
+  for (const constraint of dom.constraints) {
+    if (constraint.status === "open" || constraint.status === "violated") {
+      blockers.push(
+        `violatedConstraint:${constraint.id}; trace=constraints:${constraint.id}; evidence=${evidence(constraint.evidenceIds)}; reason=constraint is ${constraint.status}`
+      );
+    }
+  }
+  for (const criteria of dom.successCriteria) {
+    if (criteria.status === "open" || criteria.status === "failed" || criteria.status === "blocked") {
+      blockers.push(
+        `failedSuccessCriteria:${criteria.id}; trace=successCriteria:${criteria.id}; evidence=${evidence(criteria.evidenceIds)}; reason=success criteria is ${criteria.status}`
+      );
+    }
+  }
+  for (const feedback of dom.feedback) {
+    if (feedback.severity === "major" && feedback.status !== "closed" && feedback.decision !== "defer") {
+      blockers.push(
+        `majorFeedback:${feedback.id}; trace=feedback:${feedback.id}; evidence=${evidence(feedback.evidenceIds)}; reason=major feedback is not fixed or deferred`
+      );
+    }
+    if (feedback.severity === "blocking" && feedback.status !== "closed") {
+      blockers.push(
+        `blockingFeedback:${feedback.id}; trace=feedback:${feedback.id}; evidence=${evidence(feedback.evidenceIds)}; reason=blocking feedback is not closed`
+      );
+    }
+  }
+  for (const violation of dom.contractViolations) {
+    if (violation.severity === "major" || violation.severity === "blocking") {
+      const gate = violation.gateId ? `; gate=${violation.gateId}` : "";
+      const checkpoint = violation.checkpointId ? `; checkpoint=${violation.checkpointId}` : "";
+      blockers.push(
+        `contractViolation:${violation.id}; contract=${violation.contractId}${gate}${checkpoint}; trace=contractViolations:${violation.id}; targetEvents=${evidence(violation.targetEventIds)}; reason=${violation.reason}; fix=${violation.suggestedFix}`
+      );
+    }
+  }
+  for (const checkpoint of dom.contractCheckpoints) {
+    if (checkpoint.status !== "satisfied") {
+      blockers.push(
+        `contractCheckpoint:${checkpoint.id}; contract=${checkpoint.contractId}; trace=contractCheckpoints:${checkpoint.id}; targetEvents=${evidence(checkpoint.targetEventIds)}; reason=checkpoint is ${checkpoint.status}`
+      );
+    }
+  }
+  for (const gate of dom.contractGates) {
+    if (gate.status === "failed" || gate.status === "blocked") {
+      blockers.push(
+        `contractGate:${gate.id}; contract=${gate.contractId}; trace=contractGates:${gate.id}; violations=${evidence(gate.violationIds)}; targetEvents=${evidence(gate.targetEventIds)}; reason=${gate.summary ?? `gate is ${gate.status}`}`
+      );
+    }
+    if (gate.before === "commit" && gate.status !== "passed") {
+      blockers.push(
+        `contractCommitGate:${gate.id}; contract=${gate.contractId}; trace=contractGates:${gate.id}; violations=${evidence(gate.violationIds)}; targetEvents=${evidence(gate.targetEventIds)}; reason=commit gate is ${gate.status}`
+      );
+    }
+  }
+  if (dom.intents.length > 0 || dom.constraints.length > 0 || dom.successCriteria.length > 0 || dom.plans.length > 0) {
+    if (dom.trajectories.length === 0) {
+      blockers.push("missingTrajectory:trajectory_quality; trace=trajectories; evidence=none; reason=v0.0.3 quality gate has no trajectory");
+    }
+  }
+
+  return blockers;
 }

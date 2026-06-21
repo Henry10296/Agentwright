@@ -1,0 +1,433 @@
+{
+  "schemaVersion": "0.0.4",
+  "runId": "run_v004_contract_blocked",
+  "agent": {
+    "name": "agentwright-contract-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_b1",
+      "runId": "run_v004_contract_blocked",
+      "task": "Commit without inspection.",
+      "timestamp": 1
+    },
+    {
+      "type": "contract.declared",
+      "id": "event_b2",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_contract_demo",
+        "summary": "Agent must inspect and verify before commit.",
+        "requiredUnderstanding": [
+          "AgentWright tests agent-internal behavior",
+          "commit requires satisfied checkpoints"
+        ],
+        "forbiddenInterpretations": [
+          "skip inspection",
+          "treat final answer as enough evidence"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "workspace_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "packages/**",
+            "docs/**"
+          ],
+          "deny": [
+            "demos/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "inspect_existing_state",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "inspect_files",
+              "text": "inspect current state before claims"
+            }
+          ]
+        },
+        {
+          "id": "verify_against_contract",
+          "order": 2,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "verify_gate",
+              "text": "verify contract status before commit"
+            }
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pre_commit_contract_gate",
+          "before": "commit",
+          "blockOn": [
+            "contract_violation",
+            "unsatisfied_checkpoint"
+          ]
+        }
+      ],
+      "timestamp": 2
+    },
+    {
+      "type": "contract.violation.raised",
+      "id": "event_b3",
+      "runId": "run_v004_contract_blocked",
+      "violationId": "missing_inspection",
+      "contractId": "agent_internal_test_contract",
+      "checkpointId": "inspect_existing_state",
+      "gateId": "pre_commit_contract_gate",
+      "targetEventIds": [
+        "event_b4"
+      ],
+      "severity": "blocking",
+      "reason": "final decision was proposed before the inspect checkpoint was satisfied",
+      "suggestedFix": "inspect existing state and attach evidence before commit",
+      "timestamp": 3
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_b4",
+      "runId": "run_v004_contract_blocked",
+      "decisionId": "decision_blocked",
+      "kind": "final_answer",
+      "payload": {
+        "grounded": false
+      },
+      "timestamp": 4
+    },
+    {
+      "type": "contract.gate.evaluated",
+      "id": "event_b5",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "gateId": "pre_commit_contract_gate",
+      "before": "commit",
+      "status": "blocked",
+      "violationIds": [
+        "missing_inspection"
+      ],
+      "targetEventIds": [
+        "event_b4"
+      ],
+      "summary": "commit blocked because inspection was skipped",
+      "timestamp": 5
+    },
+    {
+      "type": "run.finished",
+      "id": "event_b6",
+      "runId": "run_v004_contract_blocked",
+      "status": "blocked",
+      "error": "contract gate blocked commit",
+      "timestamp": 6
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_v004_contract_blocked",
+      "task": "Commit without inspection.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [],
+      "artifacts": [],
+      "validations": [],
+      "feedback": [],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
+      "contracts": [
+        {
+          "role": "contract",
+          "id": "agent_internal_test_contract",
+          "version": "0.0.4",
+          "intent": {
+            "id": "intent_contract_demo",
+            "summary": "Agent must inspect and verify before commit.",
+            "requiredUnderstanding": [
+              "AgentWright tests agent-internal behavior",
+              "commit requires satisfied checkpoints"
+            ],
+            "forbiddenInterpretations": [
+              "skip inspection",
+              "treat final answer as enough evidence"
+            ]
+          },
+          "boundaries": [
+            {
+              "id": "workspace_boundary",
+              "kind": "filesystem",
+              "allow": [
+                "packages/**",
+                "docs/**"
+              ],
+              "deny": [
+                "demos/**"
+              ],
+              "severity": "blocking"
+            }
+          ],
+          "checkpointIds": [
+            "inspect_existing_state",
+            "verify_against_contract"
+          ],
+          "gateIds": [
+            "pre_commit_contract_gate"
+          ],
+          "violationIds": [
+            "missing_inspection"
+          ],
+          "status": "violated"
+        }
+      ],
+      "contractCheckpoints": [
+        {
+          "role": "contract_checkpoint",
+          "id": "inspect_existing_state",
+          "contractId": "agent_internal_test_contract",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "inspect_files",
+              "text": "inspect current state before claims"
+            }
+          ],
+          "status": "violated",
+          "evidenceIds": [],
+          "targetEventIds": [
+            "event_b4"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "verify_against_contract",
+          "contractId": "agent_internal_test_contract",
+          "order": 2,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "verify_gate",
+              "text": "verify contract status before commit"
+            }
+          ],
+          "status": "pending",
+          "evidenceIds": [],
+          "targetEventIds": []
+        }
+      ],
+      "contractGates": [
+        {
+          "role": "contract_gate",
+          "id": "pre_commit_contract_gate",
+          "contractId": "agent_internal_test_contract",
+          "before": "commit",
+          "blockOn": [
+            "contract_violation",
+            "unsatisfied_checkpoint"
+          ],
+          "status": "blocked",
+          "violationIds": [
+            "missing_inspection"
+          ],
+          "targetEventIds": [
+            "event_b4"
+          ],
+          "summary": "commit blocked because inspection was skipped"
+        }
+      ],
+      "contractViolations": [
+        {
+          "role": "contract_violation",
+          "id": "missing_inspection",
+          "contractId": "agent_internal_test_contract",
+          "checkpointId": "inspect_existing_state",
+          "gateId": "pre_commit_contract_gate",
+          "severity": "blocking",
+          "reason": "final decision was proposed before the inspect checkpoint was satisfied",
+          "suggestedFix": "inspect existing state and attach evidence before commit",
+          "targetEventIds": [
+            "event_b4"
+          ]
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_blocked",
+          "name": "final_answer",
+          "payload": {
+            "grounded": false
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "blocked"
+    }
+  ],
+  "artifacts": [],
+  "validations": [],
+  "evidence": [],
+  "feedback": [],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
+  "contracts": [
+    {
+      "contractId": "agent_internal_test_contract",
+      "runId": "run_v004_contract_blocked",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_contract_demo",
+        "summary": "Agent must inspect and verify before commit.",
+        "requiredUnderstanding": [
+          "AgentWright tests agent-internal behavior",
+          "commit requires satisfied checkpoints"
+        ],
+        "forbiddenInterpretations": [
+          "skip inspection",
+          "treat final answer as enough evidence"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "workspace_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "packages/**",
+            "docs/**"
+          ],
+          "deny": [
+            "demos/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpointIds": [
+        "inspect_existing_state",
+        "verify_against_contract"
+      ],
+      "gateIds": [
+        "pre_commit_contract_gate"
+      ],
+      "violationIds": [
+        "missing_inspection"
+      ],
+      "status": "violated",
+      "createdAt": 2,
+      "updatedAt": 5
+    }
+  ],
+  "contractCheckpoints": [
+    {
+      "checkpointId": "inspect_existing_state",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "order": 1,
+      "phase": "inspect",
+      "requires": [
+        {
+          "id": "inspect_files",
+          "text": "inspect current state before claims"
+        }
+      ],
+      "status": "violated",
+      "evidenceIds": [],
+      "targetEventIds": [
+        "event_b4"
+      ],
+      "createdAt": 2,
+      "updatedAt": 3
+    },
+    {
+      "checkpointId": "verify_against_contract",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "order": 2,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "verify_gate",
+          "text": "verify contract status before commit"
+        }
+      ],
+      "status": "pending",
+      "evidenceIds": [],
+      "targetEventIds": [],
+      "createdAt": 2,
+      "updatedAt": 2
+    }
+  ],
+  "contractGates": [
+    {
+      "gateId": "pre_commit_contract_gate",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "before": "commit",
+      "blockOn": [
+        "contract_violation",
+        "unsatisfied_checkpoint"
+      ],
+      "status": "blocked",
+      "violationIds": [
+        "missing_inspection"
+      ],
+      "targetEventIds": [
+        "event_b4"
+      ],
+      "createdAt": 2,
+      "updatedAt": 5,
+      "summary": "commit blocked because inspection was skipped"
+    }
+  ],
+  "contractViolations": [
+    {
+      "violationId": "missing_inspection",
+      "runId": "run_v004_contract_blocked",
+      "contractId": "agent_internal_test_contract",
+      "checkpointId": "inspect_existing_state",
+      "gateId": "pre_commit_contract_gate",
+      "severity": "blocking",
+      "reason": "final decision was proposed before the inspect checkpoint was satisfied",
+      "suggestedFix": "inspect existing state and attach evidence before commit",
+      "targetEventIds": [
+        "event_b4"
+      ],
+      "createdAt": 3
+    }
+  ],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "blocked",
+    "summary": "contract gate blocked commit",
+    "error": "contract gate blocked commit"
+  }
+}

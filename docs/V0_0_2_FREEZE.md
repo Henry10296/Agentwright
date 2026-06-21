@@ -42,22 +42,16 @@ Branch policy:
 - HTML artifact persistence and deterministic validators added.
 - Markdown report generator added.
 - v0.0.1 legacy report compatibility retained.
-- `artifact-validation-space-orbs` test records evidence-backed validation.
-- Medium-games experiment records 10 generated artifacts with unique gameplay checks.
+- `artifact-validation-html-report` test records evidence-backed validation.
 - AgentWright self-audit records its own remaining blockers as trace evidence.
 
 ## Evidence
 
 - `corepack pnpm test`: 69/69 passed.
-- Medium games experiment: 10/10 passed.
-- Medium games totals: 110 validations, 120 evidence bundles, 10 feedback records.
 - AgentWright self-audit: blocked, 8 validations, 5 failed findings, 5 feedback records.
 
 Primary artifacts:
 
-- `docs/experiments/v002-medium-games/gallery.html`
-- `docs/experiments/v002-medium-games/REPORT.md`
-- `docs/experiments/v002-medium-games/results.json`
 - `docs/experiments/agentwright-self-audit/REVIEW.md`
 - `docs/experiments/agentwright-self-audit/TRACE_REPORT.md`
 - `docs/experiments/agentwright-self-audit/trace.json`
@@ -67,11 +61,10 @@ Primary artifacts:
 These are accepted as out of v0.0.2 scope and must not be hidden:
 
 - AgentWright does not yet define a first-class policy for judging agent intent understanding, action quality, or trajectory quality.
-- The medium-games experiment is not part of the default `pnpm test` gate.
 - `ValidationKind` accepts arbitrary custom strings without a registry, owner, severity, or required evidence schema.
 - `AgentTraceV002.result.blockerIds` is defined but not populated by `TraceRecorder`.
 - `evidence.attached` still mixes legacy claim evidence and v0.0.2 target evidence under the same event type.
-- Browser, screenshot, or canvas-pixel checks are optional artifact-specific evidence adapters, not AW core.
+- Browser, screenshot, or pixel checks are optional artifact-specific evidence adapters, not AW core.
 
 ## Final Boundary
 

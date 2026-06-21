@@ -1,9 +1,13 @@
 {
   "name": "@agentwright/report",
-  "version": "0.0.2",
+  "version": "0.0.4",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "agentwright": "./dist/cli.js",
+    "agentwright-report": "./dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -b"
   },

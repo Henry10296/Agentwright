@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import nodeTest from "node:test";
 import { approve, block, commit } from "@agentwright/actions";
 import { MockResearcherAdapter, OllamaAdapter } from "@agentwright/adapters";
-import { AgentContext, type AgentAdapter, type AgentContextOptions, type AgentRun } from "@agentwright/core";
+import { AgentContext, createAgentContract, createEventId, type AgentAdapter, type AgentContextOptions, type AgentContract, type AgentContractInput, type AgentRun } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
 import {
   BehaviorLocator,
@@ -11,9 +11,19 @@ import {
   type LocatorQuery,
   type BehaviorNode,
   getByArtifact as baseGetByArtifact,
+  getByCheckpoint as baseGetByCheckpoint,
+  getByContract as baseGetByContract,
+  getByContractViolation as baseGetByContractViolation,
   getByEvidence as baseGetByEvidence,
   getByFeedback as baseGetByFeedback,
+  getByGate as baseGetByGate,
+  getByConstraint as baseGetByConstraint,
+  getByIntent as baseGetByIntent,
+  getByPlan as baseGetByPlan,
   getByRole as baseGetByRole,
+  getBySuccessCriteria as baseGetBySuccessCriteria,
+  getByTrajectory as baseGetByTrajectory,
+  getByTrajectoryFinding as baseGetByTrajectoryFinding,
   getByValidation as baseGetByValidation
 } from "@agentwright/locator";
 import type { AgentRole } from "@agentwright/core";
@@ -37,6 +47,10 @@ export function test(name: string, fn: (fixtures: TestFixtures) => Promise<void>
 
 export class AgentWright {
   private readonly contexts: TestAgentContext[] = [];
+
+  contract(input: AgentContractInput): AgentContract {
+    return createAgentContract(input);
+  }
 
   async newContext(options: AgentContextOptions = {}): Promise<TestAgentContext> {
     const context = new TestAgentContext(new AgentContext(options));
@@ -128,6 +142,61 @@ export class TestAgentRun {
     return this.getByRole("feedback", { name: textOrCategory });
   }
 
+  getByIntent(text: string | RegExp): ActionableLocator {
+    return this.getByRole("intent", { name: text });
+  }
+
+  getByConstraint(text: string | RegExp): ActionableLocator {
+    return this.getByRole("constraint", { name: text });
+  }
+
+  getBySuccessCriteria(text: string | RegExp): ActionableLocator {
+    return this.getByRole("success_criteria", { name: text });
+  }
+
+  getByPlan(text: string | RegExp): ActionableLocator {
+    return this.getByRole("plan", { name: text });
+  }
+
+  getByTrajectory(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("trajectory", { name });
+  }
+
+  getByTrajectoryFinding(kind: string | RegExp): ActionableLocator {
+    return this.getByRole("trajectory_finding", { name: kind });
+  }
+
+  getByContract(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("contract", { name });
+  }
+
+  getByCheckpoint(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_checkpoint", { name });
+  }
+
+  getByGate(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_gate", { name });
+  }
+
+  getByContractViolation(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_violation", { name });
+  }
+
+  declareContract(contract: AgentContract): void {
+    this.inner.controller.emit({
+      type: "contract.declared",
+      id: createEventId(),
+      runId: this.inner.id,
+      contractId: contract.contractId,
+      version: contract.version,
+      intent: contract.intent,
+      boundaries: contract.boundaries,
+      checkpoints: contract.checkpoints,
+      gates: contract.gates,
+      timestamp: Date.now()
+    });
+  }
+
   private async writeTrace(): Promise<void> {
     const tracePath = join(this.traceDir, `${this.inner.id}.json`);
     await mkdir(dirname(tracePath), { recursive: true });
@@ -198,6 +267,46 @@ export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleO
 
 export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
   return baseGetByFeedback(snapshotProvider, textOrCategory, run);
+}
+
+export function getByIntent(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByIntent(snapshotProvider, text, run);
+}
+
+export function getByConstraint(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByConstraint(snapshotProvider, text, run);
+}
+
+export function getBySuccessCriteria(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetBySuccessCriteria(snapshotProvider, text, run);
+}
+
+export function getByPlan(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByPlan(snapshotProvider, text, run);
+}
+
+export function getByTrajectory(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByTrajectory(snapshotProvider, name, run);
+}
+
+export function getByTrajectoryFinding(snapshotProvider: AgentDOMSnapshotProvider, kind: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByTrajectoryFinding(snapshotProvider, kind, run);
+}
+
+export function getByContract(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByContract(snapshotProvider, name, run);
+}
+
+export function getByCheckpoint(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByCheckpoint(snapshotProvider, name, run);
+}
+
+export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByGate(snapshotProvider, name, run);
+}
+
+export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByContractViolation(snapshotProvider, name, run);
 }
 
 export type { BehaviorNode };

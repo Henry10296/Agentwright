@@ -94,3 +94,43 @@ export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleO
 export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
   return getByRole(snapshotProvider, "feedback", { name: textOrCategory, run });
 }
+
+export function getByIntent(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "intent", { name: text, run });
+}
+
+export function getByConstraint(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "constraint", { name: text, run });
+}
+
+export function getBySuccessCriteria(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "success_criteria", { name: text, run });
+}
+
+export function getByPlan(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "plan", { name: text, run });
+}
+
+export function getByTrajectory(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "trajectory", { name, run });
+}
+
+export function getByTrajectoryFinding(snapshotProvider: AgentDOMSnapshotProvider, kind: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "trajectory_finding", { name: kind, run });
+}
+
+export function getByContract(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract", { name, run });
+}
+
+export function getByCheckpoint(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_checkpoint", { name, run });
+}
+
+export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_gate", { name, run });
+}
+
+export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_violation", { name, run });
+}

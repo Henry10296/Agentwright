@@ -43,3 +43,115 @@ test("projectAgentDOM rejects events from multiple runs", () => {
   );
 });
 
+test("projectAgentDOM projects trajectory quality surface", () => {
+  const dom = projectAgentDOM([
+    { type: "run.started", id: "event_1", runId: "run_1", task: "demo", timestamp: 1 },
+    {
+      type: "trajectory.started",
+      id: "event_2",
+      runId: "run_1",
+      trajectoryId: "trajectory_1",
+      intentId: "intent_1",
+      targetEventIds: ["event_1"],
+      timestamp: 2
+    },
+    {
+      type: "trajectory.step_reviewed",
+      id: "event_3",
+      runId: "run_1",
+      stepQualityId: "step_1",
+      targetEventId: "event_2",
+      category: "necessary",
+      status: "pass",
+      summary: "trajectory review started after observable work",
+      evidenceIds: ["evidence_1"],
+      timestamp: 3
+    },
+    {
+      type: "trajectory.finding_created",
+      id: "event_4",
+      runId: "run_1",
+      findingId: "finding_1",
+      trajectoryId: "trajectory_1",
+      kind: "good_recovery",
+      severity: "info",
+      summary: "feedback led to regression coverage",
+      targetEventIds: ["event_3"],
+      evidenceIds: ["evidence_1"],
+      timestamp: 4
+    },
+    { type: "trajectory.finished", id: "event_5", runId: "run_1", trajectoryId: "trajectory_1", rating: "acceptable", summary: "recovered", timestamp: 5 }
+  ]);
+
+  assert.equal(dom.trajectories[0].rating, "acceptable");
+  assert.deepEqual(dom.trajectories[0].targetEventIds, ["event_1"]);
+  assert.deepEqual(dom.trajectories[0].findingIds, ["finding_1"]);
+  assert.equal(dom.stepQuality[0].category, "necessary");
+  assert.equal(dom.trajectoryFindings[0].kind, "good_recovery");
+});
+
+test("projectAgentDOM projects v0.0.4 contract surface", () => {
+  const dom = projectAgentDOM([
+    { type: "run.started", id: "event_1", runId: "run_1", task: "contract demo", timestamp: 1 },
+    {
+      type: "contract.declared",
+      id: "event_2",
+      runId: "run_1",
+      contractId: "contract_1",
+      version: "0.0.4",
+      intent: {
+        id: "intent_1",
+        summary: "inspect before commit",
+        requiredUnderstanding: ["inspect first"],
+        forbiddenInterpretations: ["skip evidence"]
+      },
+      boundaries: [{ id: "boundary_1", kind: "filesystem", allow: ["packages/**"], deny: ["demos/**"], severity: "blocking" }],
+      checkpoints: [{ id: "inspect_existing_state", order: 1, phase: "inspect", requires: [{ id: "requirement_1", text: "read current files" }] }],
+      gates: [{ id: "pre_commit_contract_gate", before: "commit", blockOn: ["contract_violation"] }],
+      timestamp: 2
+    },
+    {
+      type: "contract.checkpoint.started",
+      id: "event_3",
+      runId: "run_1",
+      contractId: "contract_1",
+      checkpointId: "inspect_existing_state",
+      targetEventIds: ["event_1"],
+      timestamp: 3
+    },
+    {
+      type: "contract.violation.raised",
+      id: "event_4",
+      runId: "run_1",
+      violationId: "scope_pollution",
+      contractId: "contract_1",
+      checkpointId: "inspect_existing_state",
+      gateId: "pre_commit_contract_gate",
+      targetEventIds: ["event_3"],
+      severity: "blocking",
+      reason: "touched denied demo path",
+      suggestedFix: "move the change into packages",
+      timestamp: 4
+    },
+    {
+      type: "contract.gate.evaluated",
+      id: "event_5",
+      runId: "run_1",
+      contractId: "contract_1",
+      gateId: "pre_commit_contract_gate",
+      before: "commit",
+      status: "blocked",
+      violationIds: ["scope_pollution"],
+      targetEventIds: ["event_3"],
+      summary: "blocked by denied path",
+      timestamp: 5
+    }
+  ]);
+
+  assert.equal(dom.contracts[0].status, "violated");
+  assert.deepEqual(dom.contracts[0].violationIds, ["scope_pollution"]);
+  assert.equal(dom.contractCheckpoints[0].status, "violated");
+  assert.equal(dom.contractGates[0].status, "blocked");
+  assert.equal(dom.contractViolations[0].reason, "touched denied demo path");
+});
+

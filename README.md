@@ -1,29 +1,46 @@
 # AgentWright
 
-Playwright for Agent Runs.
+Internal tests for Agent Runs.
 
-AgentWright v0.0.1 validates this core loop:
+AgentWright is not a web app tester, a general eval platform, or an artifact generator. Its core job is to test an agent from the inside: intent capture, constraints, plan, tool path, evidence, trajectory findings, and final commit actability.
+
+The public mental model is:
 
 ```plain text
-AgentEvent -> AgentDOM -> Locator -> Action / Expect -> Trace JSON -> Demo
+Playwright tests UI behavior.
+AgentWright tests agent-internal behavior.
 ```
 
-The first release is intentionally narrow. Replay, codegen, full CLI polish, GUI trace viewing, and broad framework adapters are deferred to v0.0.2 or later.
+AgentWright validates this core loop:
 
-## v0.0.1 Scope
+```plain text
+AgentRun -> AgentEvent[] -> AgentDOM -> Locator -> Action / Expect -> Trajectory Review -> Trace JSON -> Report
+```
+
+The current release is intentionally narrow. It focuses on observable internal agent behavior, not claims about model cognition.
+
+## Core Scope
 
 - `@agentwright/core`: AgentEvent, EventStore, AgentDOM projection, AgentRun, AgentContext, command queue, TraceRecorder
 - `@agentwright/locator`: BehaviorLocator and AgentDOM queries
 - `@agentwright/expect`: auto-retrying behavior expectations
 - `@agentwright/actions`: command-queue based approve, block, and commit
 - `@agentwright/adapters`: MockResearcherAdapter
-- `@agentwright/test`: test fixture API and researcher-basic demo
+- `@agentwright/test`: test fixture API for agent-internal behavior tests
 
-The demo writes trace JSON to:
+v0.0.3 adds first-class internal behavior surfaces:
 
 ```plain text
-.agentwright/traces/{runId}.json
+Intent -> Constraints -> Success Criteria -> Plan -> Trajectory -> Findings -> Quality Gate -> Commit
 ```
+
+The next design target is v0.0.4 contract gates:
+
+```plain text
+User Intent -> AgentContract -> Checkpoints -> Gates -> Contract Violations -> Commit Block
+```
+
+See `docs/V0_0_4_DESIGN.md`.
 
 ## Demo Shape
 
@@ -57,6 +74,19 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 });
 ```
 
+## v0.0.3 Demo
+
+```bash
+pnpm run demo:v003:agent-playwright
+```
+
+The demo writes:
+
+```plain text
+docs/experiments/v003-agent-playwright-demo/trace.json
+docs/experiments/v003-agent-playwright-demo/TRACE_REPORT.md
+```
+
 ## Local Checks
 
 ```bash
@@ -64,13 +94,4 @@ pnpm install
 pnpm build
 pnpm test
 ```
-
-## Experiment Records
-
-- `docs/OLLAMA_GAME_DEMO_REPORT.md`: local Ollama game-generation record, including prompt, model behavior, manual fixes, validation, and feedback.
-- `docs/experiments/ollama-game-15/MANUAL_REVIEW.md`: manual review of the 15-run Ollama benchmark, including blockers and product feedback.
-- `docs/experiments/ollama-adapter-15-game-cases/REPORT.md`: 15 deterministic OllamaAdapter mini-game cases that trace prompt, response, validation, feedback, and commit.
-- `demos/ollama-mini-games/index.html`: playable 15-game Canvas suite.
-- `docs/experiments/ollama-mini-games-real/REPORT.md`: per-game AgentWright trace report for the playable 15-game suite.
-- `demos/ollama-space-orbs/index.html`: playable single-file Canvas demo produced from that experiment.
 

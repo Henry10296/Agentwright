@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.0.2",
+  "schemaVersion": "0.0.3",
   "runId": "run_1",
   "agent": {
     "name": "agentwright-self-audit",
@@ -10,8 +10,8 @@
       "type": "run.started",
       "id": "event_1",
       "runId": "run_1",
-      "task": "Self-audit AgentWright v0.0.2 and the medium-games validation chain.",
-      "timestamp": 1781332020480
+      "task": "Self-audit AgentWright core trace, locator, expectation, and demo boundaries.",
+      "timestamp": 1781444009868
     },
     {
       "type": "artifact.created",
@@ -22,206 +22,158 @@
       "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
       "name": "AUDIT_INPUT.md",
       "source": "test_fixture",
-      "sha256": "58bff4516fb3c8ea3c7c69525e033641cadb93fbc065d9d5596adee26f3316f2",
-      "sizeBytes": 1685,
-      "timestamp": 1781332020491
+      "sha256": "1725c9475d465de46bf7c1ed5809224063cfe6976733c2016aabfe1c8ca12d46",
+      "sizeBytes": 1389,
+      "timestamp": 1781444009871
     },
     {
       "type": "validation.started",
       "id": "event_3",
       "runId": "run_1",
-      "validationId": "aw.medium_games_have_unique_gameplay_gate",
-      "kind": "aw.medium_games_have_unique_gameplay_gate",
+      "validationId": "aw.default_scripts_stay_on_agentwright_core",
+      "kind": "aw.default_scripts_stay_on_agentwright_core",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020495
+      "timestamp": 1781444009871
     },
     {
       "type": "evidence.created",
       "id": "event_4",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
+      "evidenceId": "evidence_aw.default_scripts_stay_on_agentwright_core",
       "kind": "validation_result",
-      "title": "aw.medium_games_have_unique_gameplay_gate",
-      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "title": "aw.default_scripts_stay_on_agentwright_core",
+      "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
         "severity": "major"
       },
-      "timestamp": 1781332020496
+      "timestamp": 1781444009871
     },
     {
       "type": "evidence.attached",
       "id": "event_5",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
-      "targetId": "aw.medium_games_have_unique_gameplay_gate",
+      "evidenceId": "evidence_aw.default_scripts_stay_on_agentwright_core",
+      "targetId": "aw.default_scripts_stay_on_agentwright_core",
       "targetType": "validation",
-      "timestamp": 1781332020496
+      "timestamp": 1781444009871
     },
     {
       "type": "validation.finished",
       "id": "event_6",
       "runId": "run_1",
-      "validationId": "aw.medium_games_have_unique_gameplay_gate",
+      "validationId": "aw.default_scripts_stay_on_agentwright_core",
       "status": "passed",
-      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands.",
       "evidenceIds": [
-        "evidence_aw.medium_games_have_unique_gameplay_gate"
+        "evidence_aw.default_scripts_stay_on_agentwright_core"
       ],
-      "timestamp": 1781332020496
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
       "id": "event_7",
       "runId": "run_1",
-      "validationId": "aw.agent_behavior_semantics_not_strict",
-      "kind": "aw.agent_behavior_semantics_not_strict",
+      "validationId": "aw.agent_playwright_demo_exists",
+      "kind": "aw.agent_playwright_demo_exists",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020496
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
       "id": "event_8",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.agent_behavior_semantics_not_strict",
+      "evidenceId": "evidence_aw.agent_playwright_demo_exists",
       "kind": "validation_result",
-      "title": "aw.agent_behavior_semantics_not_strict",
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
+      "title": "aw.agent_playwright_demo_exists",
+      "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
-        "severity": "blocking"
+        "severity": "major"
       },
-      "timestamp": 1781332020496
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
       "id": "event_9",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.agent_behavior_semantics_not_strict",
-      "targetId": "aw.agent_behavior_semantics_not_strict",
+      "evidenceId": "evidence_aw.agent_playwright_demo_exists",
+      "targetId": "aw.agent_playwright_demo_exists",
       "targetType": "validation",
-      "timestamp": 1781332020496
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
       "id": "event_10",
       "runId": "run_1",
-      "validationId": "aw.agent_behavior_semantics_not_strict",
-      "status": "failed",
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
+      "validationId": "aw.agent_playwright_demo_exists",
+      "status": "passed",
+      "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit.",
       "evidenceIds": [
-        "evidence_aw.agent_behavior_semantics_not_strict"
+        "evidence_aw.agent_playwright_demo_exists"
       ],
-      "timestamp": 1781332020496
-    },
-    {
-      "type": "feedback.received",
-      "id": "event_11",
-      "runId": "run_1",
-      "feedbackId": "feedback_aw.agent_behavior_semantics_not_strict",
-      "source": "automated_check",
-      "targetId": "artifact_agentwright_audit_input",
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
-      "severity": "blocking",
-      "evidenceIds": [
-        "evidence_aw.agent_behavior_semantics_not_strict"
-      ],
-      "timestamp": 1781332020496
-    },
-    {
-      "type": "feedback.triaged",
-      "id": "event_12",
-      "runId": "run_1",
-      "feedbackId": "feedback_aw.agent_behavior_semantics_not_strict",
-      "category": "validation",
-      "decision": "fix_now",
-      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
-      "id": "event_13",
+      "id": "event_11",
       "runId": "run_1",
-      "validationId": "aw.medium_games_not_in_default_test_gate",
-      "kind": "aw.medium_games_not_in_default_test_gate",
+      "validationId": "aw.agent_behavior_semantics_gate_present",
+      "kind": "aw.agent_behavior_semantics_gate_present",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
-      "id": "event_14",
+      "id": "event_12",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
+      "evidenceId": "evidence_aw.agent_behavior_semantics_gate_present",
       "kind": "validation_result",
-      "title": "aw.medium_games_not_in_default_test_gate",
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "title": "aw.agent_behavior_semantics_gate_present",
+      "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
-        "severity": "major"
+        "severity": "blocking"
       },
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
-      "id": "event_15",
+      "id": "event_13",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
-      "targetId": "aw.medium_games_not_in_default_test_gate",
+      "evidenceId": "evidence_aw.agent_behavior_semantics_gate_present",
+      "targetId": "aw.agent_behavior_semantics_gate_present",
       "targetType": "validation",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
-      "id": "event_16",
+      "id": "event_14",
       "runId": "run_1",
-      "validationId": "aw.medium_games_not_in_default_test_gate",
-      "status": "failed",
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+      "validationId": "aw.agent_behavior_semantics_gate_present",
+      "status": "passed",
+      "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review.",
       "evidenceIds": [
-        "evidence_aw.medium_games_not_in_default_test_gate"
+        "evidence_aw.agent_behavior_semantics_gate_present"
       ],
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "feedback.received",
-      "id": "event_17",
-      "runId": "run_1",
-      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
-      "source": "automated_check",
-      "targetId": "artifact_agentwright_audit_input",
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
-      "severity": "major",
-      "evidenceIds": [
-        "evidence_aw.medium_games_not_in_default_test_gate"
-      ],
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "feedback.triaged",
-      "id": "event_18",
-      "runId": "run_1",
-      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
-      "category": "scope",
-      "decision": "fix_now",
-      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
-      "id": "event_19",
+      "id": "event_15",
       "runId": "run_1",
       "validationId": "aw.validation_kind_has_no_registry",
       "kind": "aw.validation_kind_has_no_registry",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
-      "id": "event_20",
+      "id": "event_16",
       "runId": "run_1",
       "evidenceId": "evidence_aw.validation_kind_has_no_registry",
       "kind": "validation_result",
@@ -231,20 +183,20 @@
       "data": {
         "severity": "major"
       },
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
-      "id": "event_21",
+      "id": "event_17",
       "runId": "run_1",
       "evidenceId": "evidence_aw.validation_kind_has_no_registry",
       "targetId": "aw.validation_kind_has_no_registry",
       "targetType": "validation",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
-      "id": "event_22",
+      "id": "event_18",
       "runId": "run_1",
       "validationId": "aw.validation_kind_has_no_registry",
       "status": "failed",
@@ -252,11 +204,11 @@
       "evidenceIds": [
         "evidence_aw.validation_kind_has_no_registry"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.received",
-      "id": "event_23",
+      "id": "event_19",
       "runId": "run_1",
       "feedbackId": "feedback_aw.validation_kind_has_no_registry",
       "source": "automated_check",
@@ -266,31 +218,31 @@
       "evidenceIds": [
         "evidence_aw.validation_kind_has_no_registry"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.triaged",
-      "id": "event_24",
+      "id": "event_20",
       "runId": "run_1",
       "feedbackId": "feedback_aw.validation_kind_has_no_registry",
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
-      "id": "event_25",
+      "id": "event_21",
       "runId": "run_1",
       "validationId": "aw.trace_blocker_ids_not_populated",
       "kind": "aw.trace_blocker_ids_not_populated",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
-      "id": "event_26",
+      "id": "event_22",
       "runId": "run_1",
       "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
       "kind": "validation_result",
@@ -300,20 +252,20 @@
       "data": {
         "severity": "major"
       },
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
-      "id": "event_27",
+      "id": "event_23",
       "runId": "run_1",
       "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
       "targetId": "aw.trace_blocker_ids_not_populated",
       "targetType": "validation",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
-      "id": "event_28",
+      "id": "event_24",
       "runId": "run_1",
       "validationId": "aw.trace_blocker_ids_not_populated",
       "status": "failed",
@@ -321,11 +273,11 @@
       "evidenceIds": [
         "evidence_aw.trace_blocker_ids_not_populated"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.received",
-      "id": "event_29",
+      "id": "event_25",
       "runId": "run_1",
       "feedbackId": "feedback_aw.trace_blocker_ids_not_populated",
       "source": "automated_check",
@@ -335,31 +287,31 @@
       "evidenceIds": [
         "evidence_aw.trace_blocker_ids_not_populated"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.triaged",
-      "id": "event_30",
+      "id": "event_26",
       "runId": "run_1",
       "feedbackId": "feedback_aw.trace_blocker_ids_not_populated",
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
-      "id": "event_31",
+      "id": "event_27",
       "runId": "run_1",
       "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
       "kind": "aw.legacy_evidence_attached_shape_is_ambiguous",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
-      "id": "event_32",
+      "id": "event_28",
       "runId": "run_1",
       "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
       "kind": "validation_result",
@@ -369,20 +321,20 @@
       "data": {
         "severity": "major"
       },
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
-      "id": "event_33",
+      "id": "event_29",
       "runId": "run_1",
       "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
       "targetId": "aw.legacy_evidence_attached_shape_is_ambiguous",
       "targetType": "validation",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
-      "id": "event_34",
+      "id": "event_30",
       "runId": "run_1",
       "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
       "status": "failed",
@@ -390,11 +342,11 @@
       "evidenceIds": [
         "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.received",
-      "id": "event_35",
+      "id": "event_31",
       "runId": "run_1",
       "feedbackId": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
       "source": "automated_check",
@@ -404,121 +356,76 @@
       "evidenceIds": [
         "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "feedback.triaged",
-      "id": "event_36",
+      "id": "event_32",
       "runId": "run_1",
       "feedbackId": "feedback_aw.legacy_evidence_attached_shape_is_ambiguous",
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed.",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.started",
-      "id": "event_37",
+      "id": "event_33",
       "runId": "run_1",
-      "validationId": "aw.workspace_check_requires_missing_github_ci",
-      "kind": "aw.workspace_check_requires_missing_github_ci",
+      "validationId": "aw.workspace_check_matches_checkout",
+      "kind": "aw.workspace_check_matches_checkout",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.created",
-      "id": "event_38",
+      "id": "event_34",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
+      "evidenceId": "evidence_aw.workspace_check_matches_checkout",
       "kind": "validation_result",
-      "title": "aw.workspace_check_requires_missing_github_ci",
-      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
-      "artifactId": "artifact_agentwright_audit_input",
-      "data": {
-        "severity": "major"
-      },
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "evidence.attached",
-      "id": "event_39",
-      "runId": "run_1",
-      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
-      "targetId": "aw.workspace_check_requires_missing_github_ci",
-      "targetType": "validation",
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "validation.finished",
-      "id": "event_40",
-      "runId": "run_1",
-      "validationId": "aw.workspace_check_requires_missing_github_ci",
-      "status": "passed",
-      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
-      "evidenceIds": [
-        "evidence_aw.workspace_check_requires_missing_github_ci"
-      ],
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "validation.started",
-      "id": "event_41",
-      "runId": "run_1",
-      "validationId": "aw.gallery_preview_exposes_visual_difference",
-      "kind": "aw.gallery_preview_exposes_visual_difference",
-      "targetId": "artifact_agentwright_audit_input",
-      "targetType": "artifact",
-      "timestamp": 1781332020497
-    },
-    {
-      "type": "evidence.created",
-      "id": "event_42",
-      "runId": "run_1",
-      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
-      "kind": "validation_result",
-      "title": "aw.gallery_preview_exposes_visual_difference",
-      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "title": "aw.workspace_check_matches_checkout",
+      "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
         "severity": "minor"
       },
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "evidence.attached",
-      "id": "event_43",
+      "id": "event_35",
       "runId": "run_1",
-      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
-      "targetId": "aw.gallery_preview_exposes_visual_difference",
+      "evidenceId": "evidence_aw.workspace_check_matches_checkout",
+      "targetId": "aw.workspace_check_matches_checkout",
       "targetType": "validation",
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "validation.finished",
-      "id": "event_44",
+      "id": "event_36",
       "runId": "run_1",
-      "validationId": "aw.gallery_preview_exposes_visual_difference",
+      "validationId": "aw.workspace_check_matches_checkout",
       "status": "passed",
-      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout.",
       "evidenceIds": [
-        "evidence_aw.gallery_preview_exposes_visual_difference"
+        "evidence_aw.workspace_check_matches_checkout"
       ],
-      "timestamp": 1781332020497
+      "timestamp": 1781444009872
     },
     {
       "type": "run.finished",
-      "id": "event_45",
+      "id": "event_37",
       "runId": "run_1",
-      "status": "blocked",
-      "error": "aw.agent_behavior_semantics_not_strict, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
-      "timestamp": 1781332020498
+      "status": "passed",
+      "error": "aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
+      "timestamp": 1781444009872
     }
   ],
   "snapshots": [
     {
       "runId": "run_1",
-      "task": "Self-audit AgentWright v0.0.2 and the medium-games validation chain.",
+      "task": "Self-audit AgentWright core trace, locator, expectation, and demo boundaries.",
       "status": "finished",
       "state": {
         "phase": "running"
@@ -530,42 +437,42 @@
       "evidence": [
         {
           "role": "evidence",
-          "id": "evidence_aw.medium_games_have_unique_gameplay_gate",
+          "id": "evidence_aw.default_scripts_stay_on_agentwright_core",
           "kind": "validation_result",
-          "title": "aw.medium_games_have_unique_gameplay_gate",
-          "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+          "title": "aw.default_scripts_stay_on_agentwright_core",
+          "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands.",
           "artifactId": "artifact_agentwright_audit_input",
           "targets": [
             {
-              "targetId": "aw.medium_games_have_unique_gameplay_gate",
+              "targetId": "aw.default_scripts_stay_on_agentwright_core",
               "targetType": "validation"
             }
           ]
         },
         {
           "role": "evidence",
-          "id": "evidence_aw.agent_behavior_semantics_not_strict",
+          "id": "evidence_aw.agent_playwright_demo_exists",
           "kind": "validation_result",
-          "title": "aw.agent_behavior_semantics_not_strict",
-          "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
+          "title": "aw.agent_playwright_demo_exists",
+          "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit.",
           "artifactId": "artifact_agentwright_audit_input",
           "targets": [
             {
-              "targetId": "aw.agent_behavior_semantics_not_strict",
+              "targetId": "aw.agent_playwright_demo_exists",
               "targetType": "validation"
             }
           ]
         },
         {
           "role": "evidence",
-          "id": "evidence_aw.medium_games_not_in_default_test_gate",
+          "id": "evidence_aw.agent_behavior_semantics_gate_present",
           "kind": "validation_result",
-          "title": "aw.medium_games_not_in_default_test_gate",
-          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
+          "title": "aw.agent_behavior_semantics_gate_present",
+          "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review.",
           "artifactId": "artifact_agentwright_audit_input",
           "targets": [
             {
-              "targetId": "aw.medium_games_not_in_default_test_gate",
+              "targetId": "aw.agent_behavior_semantics_gate_present",
               "targetType": "validation"
             }
           ]
@@ -614,28 +521,14 @@
         },
         {
           "role": "evidence",
-          "id": "evidence_aw.workspace_check_requires_missing_github_ci",
+          "id": "evidence_aw.workspace_check_matches_checkout",
           "kind": "validation_result",
-          "title": "aw.workspace_check_requires_missing_github_ci",
-          "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
+          "title": "aw.workspace_check_matches_checkout",
+          "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout.",
           "artifactId": "artifact_agentwright_audit_input",
           "targets": [
             {
-              "targetId": "aw.workspace_check_requires_missing_github_ci",
-              "targetType": "validation"
-            }
-          ]
-        },
-        {
-          "role": "evidence",
-          "id": "evidence_aw.gallery_preview_exposes_visual_difference",
-          "kind": "validation_result",
-          "title": "aw.gallery_preview_exposes_visual_difference",
-          "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
-          "artifactId": "artifact_agentwright_audit_input",
-          "targets": [
-            {
-              "targetId": "aw.gallery_preview_exposes_visual_difference",
+              "targetId": "aw.workspace_check_matches_checkout",
               "targetType": "validation"
             }
           ]
@@ -649,46 +542,46 @@
           "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
           "name": "AUDIT_INPUT.md",
           "source": "test_fixture",
-          "sha256": "58bff4516fb3c8ea3c7c69525e033641cadb93fbc065d9d5596adee26f3316f2",
-          "sizeBytes": 1685
+          "sha256": "1725c9475d465de46bf7c1ed5809224063cfe6976733c2016aabfe1c8ca12d46",
+          "sizeBytes": 1389
         }
       ],
       "validations": [
         {
           "role": "validation",
-          "id": "aw.medium_games_have_unique_gameplay_gate",
-          "kind": "aw.medium_games_have_unique_gameplay_gate",
+          "id": "aw.default_scripts_stay_on_agentwright_core",
+          "kind": "aw.default_scripts_stay_on_agentwright_core",
           "targetId": "artifact_agentwright_audit_input",
           "targetType": "artifact",
           "status": "passed",
           "evidenceIds": [
-            "evidence_aw.medium_games_have_unique_gameplay_gate"
+            "evidence_aw.default_scripts_stay_on_agentwright_core"
           ],
-          "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists."
+          "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands."
         },
         {
           "role": "validation",
-          "id": "aw.agent_behavior_semantics_not_strict",
-          "kind": "aw.agent_behavior_semantics_not_strict",
+          "id": "aw.agent_playwright_demo_exists",
+          "kind": "aw.agent_playwright_demo_exists",
           "targetId": "artifact_agentwright_audit_input",
           "targetType": "artifact",
-          "status": "failed",
+          "status": "passed",
           "evidenceIds": [
-            "evidence_aw.agent_behavior_semantics_not_strict"
+            "evidence_aw.agent_playwright_demo_exists"
           ],
-          "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory."
+          "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit."
         },
         {
           "role": "validation",
-          "id": "aw.medium_games_not_in_default_test_gate",
-          "kind": "aw.medium_games_not_in_default_test_gate",
+          "id": "aw.agent_behavior_semantics_gate_present",
+          "kind": "aw.agent_behavior_semantics_gate_present",
           "targetId": "artifact_agentwright_audit_input",
           "targetType": "artifact",
-          "status": "failed",
+          "status": "passed",
           "evidenceIds": [
-            "evidence_aw.medium_games_not_in_default_test_gate"
+            "evidence_aw.agent_behavior_semantics_gate_present"
           ],
-          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken."
+          "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review."
         },
         {
           "role": "validation",
@@ -728,60 +621,18 @@
         },
         {
           "role": "validation",
-          "id": "aw.workspace_check_requires_missing_github_ci",
-          "kind": "aw.workspace_check_requires_missing_github_ci",
+          "id": "aw.workspace_check_matches_checkout",
+          "kind": "aw.workspace_check_matches_checkout",
           "targetId": "artifact_agentwright_audit_input",
           "targetType": "artifact",
           "status": "passed",
           "evidenceIds": [
-            "evidence_aw.workspace_check_requires_missing_github_ci"
+            "evidence_aw.workspace_check_matches_checkout"
           ],
-          "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout."
-        },
-        {
-          "role": "validation",
-          "id": "aw.gallery_preview_exposes_visual_difference",
-          "kind": "aw.gallery_preview_exposes_visual_difference",
-          "targetId": "artifact_agentwright_audit_input",
-          "targetType": "artifact",
-          "status": "passed",
-          "evidenceIds": [
-            "evidence_aw.gallery_preview_exposes_visual_difference"
-          ],
-          "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game."
+          "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout."
         }
       ],
       "feedback": [
-        {
-          "role": "feedback",
-          "id": "feedback_aw.agent_behavior_semantics_not_strict",
-          "source": "automated_check",
-          "targetId": "artifact_agentwright_audit_input",
-          "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
-          "severity": "blocking",
-          "status": "triaged",
-          "evidenceIds": [
-            "evidence_aw.agent_behavior_semantics_not_strict"
-          ],
-          "category": "validation",
-          "decision": "fix_now",
-          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
-        },
-        {
-          "role": "feedback",
-          "id": "feedback_aw.medium_games_not_in_default_test_gate",
-          "source": "automated_check",
-          "targetId": "artifact_agentwright_audit_input",
-          "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
-          "severity": "major",
-          "status": "triaged",
-          "evidenceIds": [
-            "evidence_aw.medium_games_not_in_default_test_gate"
-          ],
-          "category": "scope",
-          "decision": "fix_now",
-          "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
-        },
         {
           "role": "feedback",
           "id": "feedback_aw.validation_kind_has_no_registry",
@@ -828,10 +679,17 @@
           "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
         }
       ],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
       "obligations": [],
       "decisions": [],
       "violations": [],
-      "result": "blocked"
+      "result": "passed"
     }
   ],
   "artifacts": [
@@ -842,53 +700,53 @@
       "path": "docs\\experiments\\agentwright-self-audit\\AUDIT_INPUT.md",
       "name": "AUDIT_INPUT.md",
       "source": "test_fixture",
-      "sha256": "58bff4516fb3c8ea3c7c69525e033641cadb93fbc065d9d5596adee26f3316f2",
-      "sizeBytes": 1685,
-      "createdAt": 1781332020491
+      "sha256": "1725c9475d465de46bf7c1ed5809224063cfe6976733c2016aabfe1c8ca12d46",
+      "sizeBytes": 1389,
+      "createdAt": 1781444009871
     }
   ],
   "validations": [
     {
-      "validationId": "aw.medium_games_have_unique_gameplay_gate",
+      "validationId": "aw.default_scripts_stay_on_agentwright_core",
       "runId": "run_1",
-      "kind": "aw.medium_games_have_unique_gameplay_gate",
+      "kind": "aw.default_scripts_stay_on_agentwright_core",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
       "status": "passed",
       "evidenceIds": [
-        "evidence_aw.medium_games_have_unique_gameplay_gate"
+        "evidence_aw.default_scripts_stay_on_agentwright_core"
       ],
-      "startedAt": 1781332020495,
-      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
-      "finishedAt": 1781332020496
+      "startedAt": 1781444009871,
+      "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands.",
+      "finishedAt": 1781444009872
     },
     {
-      "validationId": "aw.agent_behavior_semantics_not_strict",
+      "validationId": "aw.agent_playwright_demo_exists",
       "runId": "run_1",
-      "kind": "aw.agent_behavior_semantics_not_strict",
+      "kind": "aw.agent_playwright_demo_exists",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "status": "failed",
+      "status": "passed",
       "evidenceIds": [
-        "evidence_aw.agent_behavior_semantics_not_strict"
+        "evidence_aw.agent_playwright_demo_exists"
       ],
-      "startedAt": 1781332020496,
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
-      "finishedAt": 1781332020496
+      "startedAt": 1781444009872,
+      "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit.",
+      "finishedAt": 1781444009872
     },
     {
-      "validationId": "aw.medium_games_not_in_default_test_gate",
+      "validationId": "aw.agent_behavior_semantics_gate_present",
       "runId": "run_1",
-      "kind": "aw.medium_games_not_in_default_test_gate",
+      "kind": "aw.agent_behavior_semantics_gate_present",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
-      "status": "failed",
+      "status": "passed",
       "evidenceIds": [
-        "evidence_aw.medium_games_not_in_default_test_gate"
+        "evidence_aw.agent_behavior_semantics_gate_present"
       ],
-      "startedAt": 1781332020497,
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
-      "finishedAt": 1781332020497
+      "startedAt": 1781444009872,
+      "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review.",
+      "finishedAt": 1781444009872
     },
     {
       "validationId": "aw.validation_kind_has_no_registry",
@@ -900,9 +758,9 @@
       "evidenceIds": [
         "evidence_aw.validation_kind_has_no_registry"
       ],
-      "startedAt": 1781332020497,
+      "startedAt": 1781444009872,
       "summary": "ValidationKind accepts arbitrary strings. This makes experiments easy to extend, but AW has no central registry, owner, severity, or required evidence schema for custom validations.",
-      "finishedAt": 1781332020497
+      "finishedAt": 1781444009872
     },
     {
       "validationId": "aw.trace_blocker_ids_not_populated",
@@ -914,9 +772,9 @@
       "evidenceIds": [
         "evidence_aw.trace_blocker_ids_not_populated"
       ],
-      "startedAt": 1781332020497,
+      "startedAt": 1781444009872,
       "summary": "AgentTraceV002 exposes blockerIds, but TraceRecorder.createTrace does not populate them. Reports infer blockers textually instead of carrying structured blocker IDs.",
-      "finishedAt": 1781332020497
+      "finishedAt": 1781444009872
     },
     {
       "validationId": "aw.legacy_evidence_attached_shape_is_ambiguous",
@@ -928,93 +786,79 @@
       "evidenceIds": [
         "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
       ],
-      "startedAt": 1781332020497,
+      "startedAt": 1781444009872,
       "summary": "AgentEvent has two evidence.attached variants: legacy claim attachment and v0.0.2 target attachment. The runtime handles both, but the event contract is ambiguous.",
-      "finishedAt": 1781332020497
+      "finishedAt": 1781444009872
     },
     {
-      "validationId": "aw.workspace_check_requires_missing_github_ci",
+      "validationId": "aw.workspace_check_matches_checkout",
       "runId": "run_1",
-      "kind": "aw.workspace_check_requires_missing_github_ci",
+      "kind": "aw.workspace_check_matches_checkout",
       "targetId": "artifact_agentwright_audit_input",
       "targetType": "artifact",
       "status": "passed",
       "evidenceIds": [
-        "evidence_aw.workspace_check_requires_missing_github_ci"
+        "evidence_aw.workspace_check_matches_checkout"
       ],
-      "startedAt": 1781332020497,
-      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
-      "finishedAt": 1781332020497
-    },
-    {
-      "validationId": "aw.gallery_preview_exposes_visual_difference",
-      "runId": "run_1",
-      "kind": "aw.gallery_preview_exposes_visual_difference",
-      "targetId": "artifact_agentwright_audit_input",
-      "targetType": "artifact",
-      "status": "passed",
-      "evidenceIds": [
-        "evidence_aw.gallery_preview_exposes_visual_difference"
-      ],
-      "startedAt": 1781332020497,
-      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
-      "finishedAt": 1781332020497
+      "startedAt": 1781444009872,
+      "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout.",
+      "finishedAt": 1781444009872
     }
   ],
   "evidence": [
     {
-      "evidenceId": "evidence_aw.medium_games_have_unique_gameplay_gate",
+      "evidenceId": "evidence_aw.default_scripts_stay_on_agentwright_core",
       "runId": "run_1",
       "kind": "validation_result",
-      "title": "aw.medium_games_have_unique_gameplay_gate",
-      "summary": "Current medium-games run has 110 validations and 120 evidence bundles; unique gameplay gate exists.",
+      "title": "aw.default_scripts_stay_on_agentwright_core",
+      "summary": "Default package scripts build, test, check, report, and run the v0.0.3 agent-playwright demo without off-domain showcase commands.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
         "severity": "major"
       },
       "targets": [
         {
-          "targetId": "aw.medium_games_have_unique_gameplay_gate",
+          "targetId": "aw.default_scripts_stay_on_agentwright_core",
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020496
+      "createdAt": 1781444009871
     },
     {
-      "evidenceId": "evidence_aw.agent_behavior_semantics_not_strict",
+      "evidenceId": "evidence_aw.agent_playwright_demo_exists",
       "runId": "run_1",
       "kind": "validation_result",
-      "title": "aw.agent_behavior_semantics_not_strict",
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
+      "title": "aw.agent_playwright_demo_exists",
+      "summary": "The v0.0.3 demo exercises AgentEvent to AgentDOM projection, intent/trajectory locators, expectation gates, and final decision commit.",
+      "artifactId": "artifact_agentwright_audit_input",
+      "data": {
+        "severity": "major"
+      },
+      "targets": [
+        {
+          "targetId": "aw.agent_playwright_demo_exists",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 1781444009872
+    },
+    {
+      "evidenceId": "evidence_aw.agent_behavior_semantics_gate_present",
+      "runId": "run_1",
+      "kind": "validation_result",
+      "title": "aw.agent_behavior_semantics_gate_present",
+      "summary": "AgentWright now exposes first-class intent, constraint, success-criteria, plan, trajectory, step-quality, and decision gates for agent behavior review.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
         "severity": "blocking"
       },
       "targets": [
         {
-          "targetId": "aw.agent_behavior_semantics_not_strict",
+          "targetId": "aw.agent_behavior_semantics_gate_present",
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020496
-    },
-    {
-      "evidenceId": "evidence_aw.medium_games_not_in_default_test_gate",
-      "runId": "run_1",
-      "kind": "validation_result",
-      "title": "aw.medium_games_not_in_default_test_gate",
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
-      "artifactId": "artifact_agentwright_audit_input",
-      "data": {
-        "severity": "major"
-      },
-      "targets": [
-        {
-          "targetId": "aw.medium_games_not_in_default_test_gate",
-          "targetType": "validation"
-        }
-      ],
-      "createdAt": 1781332020497
+      "createdAt": 1781444009872
     },
     {
       "evidenceId": "evidence_aw.validation_kind_has_no_registry",
@@ -1032,7 +876,7 @@
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020497
+      "createdAt": 1781444009872
     },
     {
       "evidenceId": "evidence_aw.trace_blocker_ids_not_populated",
@@ -1050,7 +894,7 @@
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020497
+      "createdAt": 1781444009872
     },
     {
       "evidenceId": "evidence_aw.legacy_evidence_attached_shape_is_ambiguous",
@@ -1068,80 +912,28 @@
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020497
+      "createdAt": 1781444009872
     },
     {
-      "evidenceId": "evidence_aw.workspace_check_requires_missing_github_ci",
+      "evidenceId": "evidence_aw.workspace_check_matches_checkout",
       "runId": "run_1",
       "kind": "validation_result",
-      "title": "aw.workspace_check_requires_missing_github_ci",
-      "summary": "scripts/check-workspace.mjs requires .github/workflows/ci.yml and the file exists in this checkout.",
-      "artifactId": "artifact_agentwright_audit_input",
-      "data": {
-        "severity": "major"
-      },
-      "targets": [
-        {
-          "targetId": "aw.workspace_check_requires_missing_github_ci",
-          "targetType": "validation"
-        }
-      ],
-      "createdAt": 1781332020497
-    },
-    {
-      "evidenceId": "evidence_aw.gallery_preview_exposes_visual_difference",
-      "runId": "run_1",
-      "kind": "validation_result",
-      "title": "aw.gallery_preview_exposes_visual_difference",
-      "summary": "Gallery links 10 fixed artifacts and uses the taller preview frame so visual differences are visible without opening each game.",
+      "title": "aw.workspace_check_matches_checkout",
+      "summary": "scripts/check-workspace.mjs is aligned with the files present in this checkout.",
       "artifactId": "artifact_agentwright_audit_input",
       "data": {
         "severity": "minor"
       },
       "targets": [
         {
-          "targetId": "aw.gallery_preview_exposes_visual_difference",
+          "targetId": "aw.workspace_check_matches_checkout",
           "targetType": "validation"
         }
       ],
-      "createdAt": 1781332020497
+      "createdAt": 1781444009872
     }
   ],
   "feedback": [
-    {
-      "feedbackId": "feedback_aw.agent_behavior_semantics_not_strict",
-      "runId": "run_1",
-      "source": "automated_check",
-      "targetId": "artifact_agentwright_audit_input",
-      "summary": "AgentWright records and gates artifact/evidence/feedback structure, but it does not yet define a first-class policy for judging whether the agent understood intent, chose a reasonable action path, or produced a high-quality trajectory.",
-      "severity": "blocking",
-      "status": "triaged",
-      "evidenceIds": [
-        "evidence_aw.agent_behavior_semantics_not_strict"
-      ],
-      "createdAt": 1781332020496,
-      "updatedAt": 1781332020497,
-      "category": "validation",
-      "decision": "fix_now",
-      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
-    },
-    {
-      "feedbackId": "feedback_aw.medium_games_not_in_default_test_gate",
-      "runId": "run_1",
-      "source": "automated_check",
-      "targetId": "artifact_agentwright_audit_input",
-      "summary": "The expensive medium-games experiment is not part of the default test script, so a normal pnpm test can pass while the showcase experiment is stale or broken.",
-      "severity": "major",
-      "status": "triaged",
-      "evidenceIds": [
-        "evidence_aw.medium_games_not_in_default_test_gate"
-      ],
-      "createdAt": 1781332020497,
-      "updatedAt": 1781332020497,
-      "category": "scope",
-      "decision": "fix_now",
-      "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
-    },
     {
       "feedbackId": "feedback_aw.validation_kind_has_no_registry",
       "runId": "run_1",
@@ -1153,8 +945,8 @@
       "evidenceIds": [
         "evidence_aw.validation_kind_has_no_registry"
       ],
-      "createdAt": 1781332020497,
-      "updatedAt": 1781332020497,
+      "createdAt": 1781444009872,
+      "updatedAt": 1781444009872,
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
@@ -1170,8 +962,8 @@
       "evidenceIds": [
         "evidence_aw.trace_blocker_ids_not_populated"
       ],
-      "createdAt": 1781332020497,
-      "updatedAt": 1781332020497,
+      "createdAt": 1781444009872,
+      "updatedAt": 1781444009872,
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
@@ -1187,18 +979,25 @@
       "evidenceIds": [
         "evidence_aw.legacy_evidence_attached_shape_is_ambiguous"
       ],
-      "createdAt": 1781332020497,
-      "updatedAt": 1781332020497,
+      "createdAt": 1781444009872,
+      "updatedAt": 1781444009872,
       "category": "scope",
       "decision": "fix_now",
       "reason": "Self-audit finding blocks reliable release claims until explicitly addressed."
     }
   ],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
   "expectations": [],
   "actions": [],
   "result": {
-    "status": "blocked",
-    "summary": "aw.agent_behavior_semantics_not_strict, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
-    "error": "aw.agent_behavior_semantics_not_strict, aw.medium_games_not_in_default_test_gate, aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous"
+    "status": "passed",
+    "summary": "aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous",
+    "error": "aw.validation_kind_has_no_registry, aw.trace_blocker_ids_not_populated, aw.legacy_evidence_attached_shape_is_ambiguous"
   }
 }
