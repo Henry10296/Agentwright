@@ -18,6 +18,27 @@ test("agentwright test exits 0 for a passing meta-test trace", async () => {
   assert.match(result.stdout, /Traces: 1, passed: 1, failed: 0/);
 });
 
+test("agentwright -h and command -h print shell help", async () => {
+  const defaultHelp = await runCli([]);
+  const globalHelp = await runCli(["-h"]);
+  const testHelp = await runCli(["test", "-h"]);
+
+  assert.equal(defaultHelp.code, 0);
+  assert.match(defaultHelp.stdout, /agentwright <command> \[options\]/);
+  assert.equal(globalHelp.code, 0);
+  assert.match(globalHelp.stdout, /agentwright <command> \[options\]/);
+  assert.equal(testHelp.code, 0);
+  assert.match(testHelp.stdout, /agentwright test \[trace-or-dir\.\.\.\]/);
+});
+
+test("agentwright rejects unknown commands with command help", async () => {
+  const result = await runCli(["click"]);
+
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /Unknown command: click/);
+  assert.match(result.stdout, /agentwright <command> \[options\]/);
+});
+
 test("agentwright test accepts pnpm-style separator arguments", async () => {
   await mkdir(fixtureDir, { recursive: true });
   const tracePath = `${fixtureDir}/separator-trace.json`;
@@ -83,7 +104,7 @@ test("agentwright init writes a config file", async () => {
 
   assert.equal(result.code, 0);
   assert.equal(config.testDir, "docs/experiments");
-  assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.awtrace.json"]);
+  assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"]);
 });
 
 function runCli(args) {

@@ -23,13 +23,58 @@ The current release is intentionally narrow. It focuses on observable internal a
 
 ## CLI Test Runner
 
-The primary external interface is:
+The primary external interface is a Playwright-style command surface:
+
+```bash
+agentwright
+```
+
+That prints the command index. Each subcommand is implemented as its own TypeScript command module behind the single `cli.ts` entrypoint.
+
+Current command surface:
+
+```plain text
+agentwright test         Run trace meta-tests
+agentwright inspect      Inspect one trace
+agentwright report       Generate a markdown trace report
+agentwright init         Create agentwright.config.json
+agentwright show-report  Print saved runner results
+```
+
+The main external test command is:
 
 ```bash
 agentwright test [trace-or-dir...]
 ```
 
 In this workspace:
+
+```powershell
+.\agentwright.cmd test docs/experiments/v004-five-websites
+```
+
+Windows PowerShell does not load executables from the current directory as bare commands. If PowerShell suggests `.\agentwright`, use the checked-in command shim explicitly:
+
+```powershell
+.\agentwright.cmd -h
+.\agentwright.cmd test -h
+.\agentwright.cmd test docs/experiments/v004-five-websites
+```
+
+The package-manager path is also available after installing workspace links:
+
+```powershell
+corepack pnpm exec agentwright -h
+corepack pnpm exec agentwright test docs/experiments/v004-five-websites
+```
+
+After package install/link, the command is the package bin:
+
+```bash
+agentwright test docs/experiments/v004-five-websites
+```
+
+The pnpm script remains available:
 
 ```bash
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates
@@ -131,7 +176,7 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 ## v0.0.3 Demo
 
 ```bash
-pnpm run demo:v003:agent-playwright
+corepack pnpm run demo:v003:agent-playwright
 ```
 
 The demo writes:
@@ -141,11 +186,21 @@ docs/experiments/v003-agent-playwright-demo/trace.json
 docs/experiments/v003-agent-playwright-demo/TRACE_REPORT.md
 ```
 
+## Five Website CLI Demo
+
+```bash
+corepack pnpm run demo:v004:five-websites
+corepack pnpm run aw:test -- docs/experiments/v004-five-websites --output test-results/agentwright-five-websites
+```
+
+This generates five static website artifacts, five AgentWright traces, and validates them through the external CLI runner.
+
 ## Local Checks
 
 ```bash
-pnpm install
-pnpm build
-pnpm test
+corepack enable
+corepack pnpm install
+corepack pnpm run build
+corepack pnpm test
 ```
 

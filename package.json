@@ -4,6 +4,9 @@
   "private": true,
   "description": "Meta-test runner for agents to inspect, reflect on, and correct their own behavior.",
   "type": "module",
+  "bin": {
+    "agentwright": "./packages/report/dist/cli.js"
+  },
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "build": "tsc -b",
@@ -11,9 +14,13 @@
     "check": "node scripts/check-workspace.mjs",
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
     "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
+    "demo:v004:five-websites": "tsc -b && node scripts/run-v004-five-websites.mjs",
     "aw:test": "node packages/report/dist/cli.js test",
     "report": "node packages/report/dist/cli.js report",
     "cli": "node packages/report/dist/cli.js"
+  },
+  "dependencies": {
+    "@agentwright/report": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",

@@ -26,14 +26,27 @@ v0.0.4 fixes this by adding a first-class `AgentContract` and a first-class CLI 
 
 ## CLI First Surface
 
-The main external entrypoint follows the Playwright-style runner shape:
+The external entrypoint follows the Playwright-style command shape:
 
 ```bash
+agentwright
 agentwright test [trace-or-dir...]
+```
+
+Typing `agentwright` with no subcommand prints the command index instead of running an implicit test. The CLI is a single `cli.ts` entrypoint that dispatches to one TypeScript module per command:
+
+```plain text
+packages/report/src/cli.ts
+packages/report/src/commands/test.ts
+packages/report/src/commands/inspect.ts
+packages/report/src/commands/report.ts
+packages/report/src/commands/init.ts
+packages/report/src/commands/show-report.ts
 ```
 
 Required behavior:
 
+- Print command help for `agentwright`, `agentwright -h`, and `agentwright <command> -h`.
 - Exit `0` when the trace passes the meta-test.
 - Exit `2` when the trace is valid but the agent behavior failed the meta-test.
 - Exit `1` for usage, parse, or file errors.
@@ -46,9 +59,10 @@ Required behavior:
 - Support `--json` for another agent or harness.
 - Support `--report <report.md>` as an optional artifact.
 
-Secondary commands:
+Command surface:
 
 ```bash
+agentwright test [trace-or-dir...]
 agentwright init [--config agentwright.config.json]
 agentwright inspect <trace.json>
 agentwright report <trace.json> --out <report.md>

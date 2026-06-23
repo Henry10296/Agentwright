@@ -1,0 +1,42 @@
+import type { AgentTrace } from "@agentwright/core";
+
+export type Reporter = "line" | "json";
+
+export type AgentWrightConfig = {
+  testDir?: string;
+  testMatch?: string[];
+  reporter?: Reporter;
+  outputDir?: string;
+  report?: string;
+};
+
+export type TraceInspection = {
+  runId: string;
+  schemaVersion: AgentTrace["schemaVersion"];
+  status: string;
+  contracts: Array<{ id: string; status: string }>;
+  gates: Array<{ id: string; before: string; status: string; violations: string[] }>;
+  reflections: Array<{ id: string; severity: string; reason: string; suggestedFix: string; targetEventIds: string[] }>;
+  blockers: string[];
+};
+
+export type TestCaseResult = {
+  file: string;
+  status: "passed" | "failed";
+  inspection: TraceInspection;
+};
+
+export type TestRunResult = {
+  status: "passed" | "failed";
+  total: number;
+  passed: number;
+  failed: number;
+  results: TestCaseResult[];
+};
+
+export type CliCommand = {
+  name: string;
+  summary: string;
+  help: string[];
+  run(args: string[]): Promise<void>;
+};
