@@ -358,10 +358,28 @@ function checkCommitable(dom: AgentDOM, decisionId: string): MatcherResult {
   }
 
   const blockingTrajectoryFinding = dom.trajectoryFindings.find((finding) => finding.severity === "blocking");
-  if (blockingTrajectoryFinding) return { pass: false, message: `blocking trajectory finding remains: ${blockingTrajectoryFinding.id}` };
+  if (blockingTrajectoryFinding && !hasResolvedReflection(dom, "trajectory_finding", blockingTrajectoryFinding.id)) {
+    return { pass: false, message: `blocking trajectory finding remains: ${blockingTrajectoryFinding.id}` };
+  }
+
+  const unresolvedMajorTrajectoryFinding = dom.trajectoryFindings.find(
+    (finding) => finding.severity === "major" && !hasResolvedReflection(dom, "trajectory_finding", finding.id)
+  );
+  if (unresolvedMajorTrajectoryFinding) {
+    return { pass: false, message: `major trajectory finding lacks resolved reflection: ${unresolvedMajorTrajectoryFinding.id}` };
+  }
 
   const badTrajectory = dom.trajectories.find((trajectory) => trajectory.rating === "bad");
   if (badTrajectory) return { pass: false, message: `trajectory rating is bad: ${badTrajectory.id}` };
+
+  const unresolvedReflection = dom.reflections.find((reflection) => reflection.status !== "resolved");
+  if (unresolvedReflection) return { pass: false, message: `reflection is not resolved: ${unresolvedReflection.id}` };
+
+  const reflectionWithoutCorrection = dom.reflections.find((reflection) => reflection.correctionIds.length === 0);
+  if (reflectionWithoutCorrection) return { pass: false, message: `reflection missing correction: ${reflectionWithoutCorrection.id}` };
+
+  const correctionWithoutEvidence = dom.corrections.find((correction) => correction.evidenceIds.length === 0);
+  if (correctionWithoutEvidence) return { pass: false, message: `correction missing evidence: ${correctionWithoutEvidence.id}` };
 
   if (hasV003IntentSurface(dom)) {
     if (dom.intents.length === 0) return { pass: false, message: "v0.0.3 intent surface missing intent" };
@@ -414,6 +432,12 @@ function hasV003IntentSurface(dom: AgentDOM): boolean {
 
 function hasV004ContractSurface(dom: AgentDOM): boolean {
   return dom.contracts.length > 0 || dom.contractCheckpoints.length > 0 || dom.contractGates.length > 0 || dom.contractViolations.length > 0;
+}
+
+function hasResolvedReflection(dom: AgentDOM, triggerType: string, triggerId: string): boolean {
+  const reflection = dom.reflections.find((item) => item.triggerType === triggerType && item.triggerId === triggerId);
+  if (!reflection || reflection.status !== "resolved" || reflection.evidenceIds.length === 0 || reflection.correctionIds.length === 0) return false;
+  return reflection.correctionIds.every((id) => dom.corrections.some((correction) => correction.id === id && correction.evidenceIds.length > 0));
 }
 
 function invalidConstraintStatus(status: ConstraintStatus): boolean {

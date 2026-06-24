@@ -126,15 +126,31 @@ test("agentwright fine-grained checks pass an evidence-backed self-correction tr
   await writeFile(tracePath, `${JSON.stringify(createSelfCorrectingTrace(), null, 2)}\n`, "utf8");
 
   const reflection = await runCli(["check-reflection", tracePath]);
+  const nestedReflection = await runCli(["check", "reflection", tracePath]);
   const correction = await runCli(["check-correction", tracePath]);
+  const nestedCorrection = await runCli(["check", "correction", tracePath]);
   const commit = await runCli(["check-commit", tracePath]);
+  const nestedCommit = await runCli(["check", "commit", tracePath]);
+  const traceList = await runCli(["trace", "list", tracePath]);
+  const traceShow = await runCli(["trace", "show", "reflection", "reflection_1", tracePath]);
 
   assert.equal(reflection.code, 0);
   assert.match(reflection.stdout, /AgentWright reflection check: PASS/);
+  assert.equal(nestedReflection.code, 0);
+  assert.match(nestedReflection.stdout, /AgentWright reflection check: PASS/);
   assert.equal(correction.code, 0);
   assert.match(correction.stdout, /AgentWright correction check: PASS/);
+  assert.equal(nestedCorrection.code, 0);
+  assert.match(nestedCorrection.stdout, /AgentWright correction check: PASS/);
   assert.equal(commit.code, 0);
   assert.match(commit.stdout, /AgentWright commit check: PASS/);
+  assert.equal(nestedCommit.code, 0);
+  assert.match(nestedCommit.stdout, /AgentWright commit check: PASS/);
+  assert.equal(traceList.code, 0);
+  assert.match(traceList.stdout, /reflection: 1/);
+  assert.match(traceList.stdout, /correction: 1/);
+  assert.equal(traceShow.code, 0);
+  assert.equal(JSON.parse(traceShow.stdout).reflectionId, "reflection_1");
 });
 
 function runCli(args) {

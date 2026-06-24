@@ -36,12 +36,14 @@ Current command surface:
 ```plain text
 agentwright test              Run trace meta-tests
 agentwright inspect           Inspect one trace
+agentwright check             Run one fine-grained behavior check
 agentwright check-intent      Check captured intent and criteria
 agentwright check-evidence    Check evidence-backed behavior
 agentwright check-trajectory  Check trajectory quality
 agentwright check-reflection  Check self-reflection coverage
 agentwright check-correction  Check correction closure
 agentwright check-commit      Check commit readiness gates
+agentwright trace             List or show trace records
 agentwright report            Generate a markdown trace report
 agentwright init              Create agentwright.config.json
 agentwright show-report       Print saved runner results
@@ -99,9 +101,11 @@ corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --reporter jso
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --output test-results/agentwright
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --report docs/experiments/v004-contract-gates/TRACE_REPORT.md
 corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
-corepack pnpm exec agentwright check-reflection test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright check-correction test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright check-commit test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright check reflection test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright check correction test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright check commit test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright trace list test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright trace show reflection reflection_1 test-results/agentwright/cli/self-correcting.trace.json
 ```
 
 `report` remains available, but it is an output format, not the main product surface:
@@ -153,7 +157,7 @@ See `docs/V0_0_4_DESIGN.md`.
 v0.0.5 adds explicit self-reflection and correction gates:
 
 ```plain text
-Behavior Blocker -> reflection.created -> correction.applied -> reflection.resolved -> agentwright check-commit
+Behavior Blocker -> reflection.created -> correction.applied -> reflection.resolved -> agentwright check commit
 ```
 
 See `docs/V0_0_5_DESIGN.md`.
@@ -216,8 +220,9 @@ This generates five static website artifacts, five AgentWright traces, and valid
 
 ```bash
 corepack pnpm run demo:v005:self-reflection
-corepack pnpm exec agentwright check-reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
-corepack pnpm exec agentwright check-commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+corepack pnpm exec agentwright check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
+corepack pnpm exec agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+corepack pnpm exec agentwright trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json
 ```
 
 This generates one failing trace with an unresolved behavior blocker and one passing trace with `reflection.created`, `correction.applied`, and `reflection.resolved`.

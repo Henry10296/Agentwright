@@ -175,8 +175,9 @@ export class OllamaAdapter implements AgentAdapter {
     });
 
     const validationResults = this.runValidations(generated.response, generationInput);
+    const validationEventIds = new Map<string, string>();
     for (const result of validationResults) {
-      emitNativeValidation(controller, {
+      const validationFinishedEventId = emitNativeValidation(controller, {
         runId,
         validationId: `validation_${safeId(result.id)}`,
         kind: result.id,
@@ -189,6 +190,7 @@ export class OllamaAdapter implements AgentAdapter {
         },
         timestamp
       });
+      validationEventIds.set(result.id, validationFinishedEventId);
 
       controller.emit({
         type: "observation.received",
@@ -312,6 +314,21 @@ export class OllamaAdapter implements AgentAdapter {
     });
 
     if (hardFailures.length > 0) {
+      for (const failure of hardFailures) {
+        controller.emit({
+          type: "reflection.created",
+          id: createEventId(),
+          runId,
+          reflectionId: `reflection_validation_${safeId(failure.id)}`,
+          triggerType: "validation_failure",
+          triggerId: `validation_${safeId(failure.id)}`,
+          summary: `Hard validation failed: ${failure.summary}`,
+          rootCause: "The generated response did not satisfy the adapter validation gate.",
+          correctionPlan: "Revise the response, rerun validation, attach evidence, and resolve this reflection before commit.",
+          targetEventIds: validationEventIds.get(failure.id) ? [validationEventIds.get(failure.id)!] : [],
+          timestamp: timestamp()
+        });
+      }
       controller.emit({
         type: "run.finished",
         id: createEventId(),
@@ -399,7 +416,7 @@ function emitNativeValidation(
     data: unknown;
     timestamp: () => number;
   }
-): void {
+): string {
   const evidenceId = `evidence_${input.validationId}`;
   controller.emit({
     type: "validation.started",
@@ -431,9 +448,10 @@ function emitNativeValidation(
     targetType: "validation",
     timestamp: input.timestamp()
   });
+  const validationFinishedEventId = createEventId();
   controller.emit({
     type: "validation.finished",
-    id: createEventId(),
+    id: validationFinishedEventId,
     runId: input.runId,
     validationId: input.validationId,
     status: input.status,
@@ -441,6 +459,7 @@ function emitNativeValidation(
     evidenceIds: [evidenceId],
     timestamp: input.timestamp()
   });
+  return validationFinishedEventId;
 }
 
 function safeId(value: string): string {

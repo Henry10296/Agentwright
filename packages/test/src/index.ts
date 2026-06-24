@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import nodeTest from "node:test";
 import { approve, block, commit } from "@agentwright/actions";
-import { MockResearcherAdapter, OllamaAdapter } from "@agentwright/adapters";
+import { MockResearcherAdapter, OllamaAdapter, ReflectiveSelfCorrectionAdapter } from "@agentwright/adapters";
 import { AgentContext, createAgentContract, createEventId, type AgentAdapter, type AgentContextOptions, type AgentContract, type AgentContractInput, type AgentRun } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
 import {
@@ -256,6 +256,7 @@ export class ActionableLocator extends BehaviorLocator {
 function resolveAdapter(agent: string): AgentAdapter {
   if (agent === "researcher" || agent === "mock-researcher") return new MockResearcherAdapter();
   if (agent === "ollama") return new OllamaAdapter();
+  if (agent === "reflective-self-correction") return new ReflectiveSelfCorrectionAdapter();
   throw new Error(`Unknown test agent: ${agent}`);
 }
 

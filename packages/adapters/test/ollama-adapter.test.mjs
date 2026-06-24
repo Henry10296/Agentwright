@@ -89,6 +89,16 @@ test("OllamaAdapter fails the run on hard validation failure", async () => {
   assert.equal(events.some((event) => event.type === "violation.raised" && event.rule === "requires_evidence" && event.severity === "hard"), true);
   assert.equal(events.some((event) => event.type === "validation.finished" && event.validationId === "validation_requires_evidence" && event.status === "failed"), true);
   assert.equal(events.some((event) => event.type === "feedback.received" && event.severity === "blocking"), true);
+  assert.equal(
+    events.some(
+      (event) =>
+        event.type === "reflection.created" &&
+        event.triggerType === "validation_failure" &&
+        event.triggerId === "validation_requires_evidence" &&
+        /response does not cite evidence/.test(event.summary)
+    ),
+    true
+  );
   assert.equal(events.some((event) => event.type === "decision.committed"), false);
   assert.equal(run.trace().result.status, "failed");
 });

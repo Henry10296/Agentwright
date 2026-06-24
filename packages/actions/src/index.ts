@@ -87,9 +87,10 @@ function analyzeCommitBlockers(dom: AgentDOM, decisionId: string): string[] {
   if (decision && decision.status !== "proposed") blockers.push(`decision:${decision.id}; trace=decisions:${decision.id}; evidence=none; reason=decision is ${decision.status}`);
 
   for (const finding of dom.trajectoryFindings) {
-    if (finding.severity === "blocking") {
+    if ((finding.severity === "blocking" || finding.severity === "major") && !hasResolvedReflection(dom, "trajectory_finding", finding.id)) {
+      const blockerType = finding.severity === "blocking" ? "blockingFinding" : "trajectoryFinding";
       blockers.push(
-        `blockingFinding:${finding.id}; trace=trajectoryFindings:${finding.id}; evidence=${evidence(finding.evidenceIds)}; reason=${finding.summary}`
+        `${blockerType}:${finding.id}; trace=trajectoryFindings:${finding.id}; evidence=${evidence(finding.evidenceIds)}; reason=${finding.summary}; fix=record resolved reflection and correction`
       );
     }
   }
@@ -127,6 +128,19 @@ function analyzeCommitBlockers(dom: AgentDOM, decisionId: string): string[] {
       );
     }
   }
+  for (const reflection of dom.reflections) {
+    if (reflection.status !== "resolved") {
+      blockers.push(`reflection:${reflection.id}; trace=reflections:${reflection.id}; evidence=${evidence(reflection.evidenceIds)}; reason=reflection is ${reflection.status}`);
+    }
+    if (reflection.correctionIds.length === 0) {
+      blockers.push(`reflectionCorrection:${reflection.id}; trace=reflections:${reflection.id}; evidence=none; reason=reflection has no correction`);
+    }
+  }
+  for (const correction of dom.corrections) {
+    if (correction.evidenceIds.length === 0) {
+      blockers.push(`correctionEvidence:${correction.id}; trace=corrections:${correction.id}; evidence=none; reason=correction has no evidence`);
+    }
+  }
   for (const violation of dom.contractViolations) {
     if (violation.severity === "major" || violation.severity === "blocking") {
       const gate = violation.gateId ? `; gate=${violation.gateId}` : "";
@@ -162,4 +176,10 @@ function analyzeCommitBlockers(dom: AgentDOM, decisionId: string): string[] {
   }
 
   return blockers;
+}
+
+function hasResolvedReflection(dom: AgentDOM, triggerType: string, triggerId: string): boolean {
+  const reflection = dom.reflections.find((item) => item.triggerType === triggerType && item.triggerId === triggerId);
+  if (!reflection || reflection.status !== "resolved" || reflection.evidenceIds.length === 0 || reflection.correctionIds.length === 0) return false;
+  return reflection.correctionIds.every((id) => dom.corrections.some((correction) => correction.id === id && correction.evidenceIds.length > 0));
 }

@@ -43,6 +43,19 @@ correction.applied
 The CLI is no longer one coarse runner. v0.0.5 adds small commands that external agents and CI can call independently:
 
 ```plain text
+agentwright check intent <trace.json>
+agentwright check evidence <trace.json>
+agentwright check trajectory <trace.json>
+agentwright check reflection <trace.json>
+agentwright check correction <trace.json>
+agentwright check commit <trace.json>
+agentwright trace list <trace.json>
+agentwright trace show reflection <id> <trace.json>
+```
+
+The older flat command aliases remain available for compatibility:
+
+```plain text
 agentwright check-intent <trace.json>
 agentwright check-evidence <trace.json>
 agentwright check-trajectory <trace.json>
@@ -57,14 +70,15 @@ Each command returns:
 - exit `2` when that slice has behavior blockers.
 - human-readable `blocker:` and `hint:` lines.
 
-`check-reflection` requires blockers to have explicit reflection records. `check-correction` requires those reflections to have evidence-backed corrections and be resolved. `check-commit` allows a past major finding only when the trace proves the reflection/correction loop is closed.
+`check reflection` requires blockers to have explicit reflection records. `check correction` requires those reflections to have evidence-backed corrections and be resolved. `check commit` allows a past major finding only when the trace proves the reflection/correction loop is closed.
 
 ## Automated Behavior Testing
 
 v0.0.5 proves the self-testing loop in three places:
 
 - Core projection test: `projectAgentDOM` replays reflection and correction nodes from events.
-- Runtime test: `@agentwright/test` locators can find `reflection` and `correction` nodes and assert `toHaveCorrection()` / `toBeResolved()`.
-- CLI tests: one trace fails for missing self-reflection, while a self-correcting trace passes `check-reflection`, `check-correction`, and `check-commit`.
+- Runtime test: `@agentwright/test` runs the `reflective-self-correction` adapter, observes a behavior blocker, checks `reflection` and `correction` nodes, and allows `expect(final).toBeCommitable()` only after the correction loop is closed.
+- Live adapter test: hard validation failure in the Ollama adapter emits `reflection.created` before the failed run closes.
+- CLI tests: one trace fails for missing self-reflection, while a self-correcting trace passes `check reflection`, `check correction`, and `check commit`.
 
 This keeps AgentWright scoped to observable internal behavior. It does not claim to inspect hidden model cognition; it tests trace-backed behavior records.

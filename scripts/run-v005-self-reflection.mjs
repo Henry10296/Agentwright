@@ -22,29 +22,33 @@ await writeFile(
 This demo proves the v0.0.5 loop:
 
 \`\`\`plain text
-behavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check-commit
+behavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit
 \`\`\`
 
 Files:
 
-- \`missing-reflection.trace.json\`: has a major trajectory finding and fails \`check-reflection\`.
-- \`self-correcting.trace.json\`: records reflection, correction, evidence, and passes \`check-reflection\`, \`check-correction\`, and \`check-commit\`.
+- \`missing-reflection.trace.json\`: has a major trajectory finding and fails \`check reflection\`.
+- \`self-correcting.trace.json\`: records reflection, correction, evidence, and passes \`check reflection\`, \`check correction\`, and \`check commit\`.
 
 Run:
 
 \`\`\`powershell
 corepack pnpm run demo:v005:self-reflection
-corepack pnpm exec agentwright check-reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
-corepack pnpm exec agentwright check-commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+corepack pnpm exec agentwright check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
+corepack pnpm exec agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+corepack pnpm exec agentwright trace list docs/experiments/v005-self-reflection/self-correcting.trace.json
+corepack pnpm exec agentwright trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json
 \`\`\`
 `,
   "utf8"
 );
 
-expectExit(2, ["check-reflection", join(outDir, "missing-reflection.trace.json")]);
-expectExit(0, ["check-reflection", join(outDir, "self-correcting.trace.json")]);
-expectExit(0, ["check-correction", join(outDir, "self-correcting.trace.json")]);
-expectExit(0, ["check-commit", join(outDir, "self-correcting.trace.json")]);
+expectExit(2, ["check", "reflection", join(outDir, "missing-reflection.trace.json")]);
+expectExit(0, ["check", "reflection", join(outDir, "self-correcting.trace.json")]);
+expectExit(0, ["check", "correction", join(outDir, "self-correcting.trace.json")]);
+expectExit(0, ["check", "commit", join(outDir, "self-correcting.trace.json")]);
+expectExit(0, ["trace", "list", join(outDir, "self-correcting.trace.json")]);
+expectExit(0, ["trace", "show", "reflection", "reflection_missing_validation", join(outDir, "self-correcting.trace.json")]);
 
 console.log(`v0.0.5 self-reflection demo passed: ${outDir}`);
 
