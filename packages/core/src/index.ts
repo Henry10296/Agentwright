@@ -8,3 +8,4 @@ export * from "./agent-run.js";
 export * from "./trace-recorder.js";
 export * from "./trajectory-reviewer.js";
 export * from "./agent-contract.js";
+export * from "./gate-engine.js";
