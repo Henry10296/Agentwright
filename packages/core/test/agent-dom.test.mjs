@@ -155,3 +155,48 @@ test("projectAgentDOM projects v0.0.4 contract surface", () => {
   assert.equal(dom.contractViolations[0].reason, "touched denied demo path");
 });
 
+test("projectAgentDOM projects v0.0.5 reflection and correction surface", () => {
+  const dom = projectAgentDOM([
+    { type: "run.started", id: "event_1", runId: "run_1", task: "self correct", timestamp: 1 },
+    {
+      type: "reflection.created",
+      id: "event_2",
+      runId: "run_1",
+      reflectionId: "reflection_1",
+      triggerType: "contract_violation",
+      triggerId: "violation_1",
+      summary: "agent committed before validation",
+      rootCause: "validation gate was skipped",
+      correctionPlan: "rerun validation and attach evidence",
+      targetEventIds: ["event_1"],
+      timestamp: 2
+    },
+    {
+      type: "correction.applied",
+      id: "event_3",
+      runId: "run_1",
+      correctionId: "correction_1",
+      reflectionId: "reflection_1",
+      targetType: "validation",
+      targetId: "validation_1",
+      summary: "added validation evidence",
+      evidenceIds: ["evidence_1"],
+      timestamp: 3
+    },
+    {
+      type: "reflection.resolved",
+      id: "event_4",
+      runId: "run_1",
+      reflectionId: "reflection_1",
+      resolution: "validation evidence is now attached",
+      evidenceIds: ["evidence_1"],
+      timestamp: 4
+    }
+  ]);
+
+  assert.equal(dom.reflections[0].status, "resolved");
+  assert.equal(dom.reflections[0].rootCause, "validation gate was skipped");
+  assert.deepEqual(dom.reflections[0].correctionIds, ["correction_1"]);
+  assert.equal(dom.corrections[0].targetType, "validation");
+});
+

@@ -1,4 +1,4 @@
-import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004 } from "@agentwright/core";
+import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005 } from "@agentwright/core";
 
 export function generateMarkdownReport(trace: AgentTrace): string {
   if (trace.schemaVersion === "0.0.1") return generateLegacyReport(trace);
@@ -32,7 +32,7 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
     .join("\n");
 }
 
-type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004;
+type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
 
 function generateV002Report(trace: EvidenceTrace): string {
   return [
@@ -100,6 +100,8 @@ function generateV002Report(trace: EvidenceTrace): string {
     "",
     ...contractSection(trace),
     "",
+    ...reflectionSection(trace),
+    "",
     "## Final Decision",
     "",
     ...listOrNone(
@@ -113,6 +115,34 @@ function generateV002Report(trace: EvidenceTrace): string {
   ]
     .filter((line): line is string => line !== undefined)
     .join("\n");
+}
+
+function reflectionSection(trace: EvidenceTrace): string[] {
+  if (!("reflections" in trace)) return [];
+
+  return [
+    "## Reflection And Correction",
+    "",
+    "### Reflections",
+    "",
+    ...listOrNone(
+      trace.reflections.map((reflection) => {
+        const evidence = reflection.evidenceIds.length > 0 ? reflection.evidenceIds.join(", ") : "missing evidence";
+        const corrections = reflection.correctionIds.length > 0 ? reflection.correctionIds.join(", ") : "none";
+        const targets = reflection.targetEventIds.length > 0 ? `; targetEvents=${reflection.targetEventIds.join(", ")}` : "";
+        return `- ${reflection.reflectionId} [${reflection.status}] trigger=${reflection.triggerType}:${reflection.triggerId}${targets}; rootCause=${reflection.rootCause}; plan=${reflection.correctionPlan}; corrections=${corrections}; evidence=${evidence}`;
+      })
+    ),
+    "",
+    "### Corrections",
+    "",
+    ...listOrNone(
+      trace.corrections.map((correction) => {
+        const evidence = correction.evidenceIds.length > 0 ? correction.evidenceIds.join(", ") : "missing evidence";
+        return `- ${correction.correctionId} reflection=${correction.reflectionId}; target=${correction.targetType}:${correction.targetId}; evidence=${evidence}; ${correction.summary}`;
+      })
+    )
+  ];
 }
 
 function contractSection(trace: EvidenceTrace): string[] {
@@ -289,6 +319,16 @@ function openBlockers(trace: EvidenceTrace): string[] {
       if (violation.severity === "major" || violation.severity === "blocking") {
         blockers.push(`- contract violation ${violation.violationId} is ${violation.severity}: ${violation.reason}`);
       }
+    }
+  }
+  if ("reflections" in trace) {
+    for (const reflection of trace.reflections) {
+      if (reflection.status !== "resolved") blockers.push(`- reflection ${reflection.reflectionId} is ${reflection.status}`);
+      if (reflection.correctionIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} has no correction`);
+      if (reflection.status === "resolved" && reflection.evidenceIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} resolved without evidence`);
+    }
+    for (const correction of trace.corrections) {
+      if (correction.evidenceIds.length === 0) blockers.push(`- correction ${correction.correctionId} has no evidence`);
     }
   }
   return blockers;

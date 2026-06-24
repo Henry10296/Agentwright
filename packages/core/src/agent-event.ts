@@ -92,6 +92,9 @@ export type ContractGate = {
   before: ContractGateBefore;
   blockOn: string[];
 };
+export type ReflectionTriggerType = "feedback" | "trajectory_finding" | "contract_violation" | "validation_failure" | "intent_mismatch";
+export type ReflectionStatus = "open" | "resolved";
+export type CorrectionTargetType = "artifact" | "validation" | "feedback" | "contract" | "trajectory" | "decision" | "run";
 
 export type AgentEvent =
   | { type: "run.started"; id: string; runId: string; task: string; timestamp: number }
@@ -369,6 +372,40 @@ export type AgentEvent =
       summary: string;
       timestamp: number;
     }
+  | {
+      type: "reflection.created";
+      id: string;
+      runId: string;
+      reflectionId: string;
+      triggerType: ReflectionTriggerType;
+      triggerId: string;
+      summary: string;
+      rootCause: string;
+      correctionPlan: string;
+      targetEventIds: string[];
+      timestamp: number;
+    }
+  | {
+      type: "reflection.resolved";
+      id: string;
+      runId: string;
+      reflectionId: string;
+      resolution: string;
+      evidenceIds: string[];
+      timestamp: number;
+    }
+  | {
+      type: "correction.applied";
+      id: string;
+      runId: string;
+      correctionId: string;
+      reflectionId: string;
+      targetType: CorrectionTargetType;
+      targetId: string;
+      summary: string;
+      evidenceIds: string[];
+      timestamp: number;
+    }
   | { type: "obligation.created"; id: string; runId: string; obligationId: string; kind: string; targetId: string; timestamp: number }
   | { type: "obligation.resolved"; id: string; runId: string; obligationId: string; timestamp: number }
   | { type: "decision.proposed"; id: string; runId: string; decisionId: string; kind: DecisionKind; payload: unknown; timestamp: number }
@@ -414,6 +451,9 @@ const eventTypes = new Set([
   "contract.checkpoint.satisfied",
   "contract.violation.raised",
   "contract.gate.evaluated",
+  "reflection.created",
+  "reflection.resolved",
+  "correction.applied",
   "obligation.created",
   "obligation.resolved",
   "decision.proposed",
@@ -597,6 +637,28 @@ function assertTargetIds(event: AgentEvent): void {
       assertRequired(event.summary, "summary");
       if (!Array.isArray(event.violationIds)) throw new Error("AgentEvent.violationIds must be an array");
       if (!Array.isArray(event.targetEventIds)) throw new Error("AgentEvent.targetEventIds must be an array");
+      return;
+    case "reflection.created":
+      assertRequired(event.reflectionId, "reflectionId");
+      assertRequired(event.triggerType, "triggerType");
+      assertRequired(event.triggerId, "triggerId");
+      assertRequired(event.summary, "summary");
+      assertRequired(event.rootCause, "rootCause");
+      assertRequired(event.correctionPlan, "correctionPlan");
+      if (!Array.isArray(event.targetEventIds)) throw new Error("AgentEvent.targetEventIds must be an array");
+      return;
+    case "reflection.resolved":
+      assertRequired(event.reflectionId, "reflectionId");
+      assertRequired(event.resolution, "resolution");
+      if (!Array.isArray(event.evidenceIds)) throw new Error("AgentEvent.evidenceIds must be an array");
+      return;
+    case "correction.applied":
+      assertRequired(event.correctionId, "correctionId");
+      assertRequired(event.reflectionId, "reflectionId");
+      assertRequired(event.targetType, "targetType");
+      assertRequired(event.targetId, "targetId");
+      assertRequired(event.summary, "summary");
+      if (!Array.isArray(event.evidenceIds)) throw new Error("AgentEvent.evidenceIds must be an array");
       return;
     case "obligation.created":
     case "obligation.resolved":

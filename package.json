@@ -1,6 +1,6 @@
 {
   "name": "agentwright",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "Meta-test runner for agents to inspect, reflect on, and correct their own behavior.",
   "type": "module",
@@ -15,6 +15,7 @@
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
     "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
     "demo:v004:five-websites": "tsc -b && node scripts/run-v004-five-websites.mjs",
+    "demo:v005:self-reflection": "tsc -b && node scripts/run-v005-self-reflection.mjs",
     "aw:test": "node packages/report/dist/cli.js test",
     "report": "node packages/report/dist/cli.js report",
     "cli": "node packages/report/dist/cli.js"

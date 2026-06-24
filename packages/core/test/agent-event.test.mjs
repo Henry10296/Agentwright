@@ -34,6 +34,41 @@ test("AgentEvent rejects invalid type and missing target ids", () => {
     () => assertAgentEvent({ type: "decision.proposed", id: "event_1", runId: "run_1", decisionId: "", kind: "final_answer", payload: {}, timestamp: 1 }),
     /decisionId is required/
   );
+
+  assert.throws(
+    () =>
+      assertAgentEvent({
+        type: "reflection.created",
+        id: "event_1",
+        runId: "run_1",
+        reflectionId: "",
+        triggerType: "contract_violation",
+        triggerId: "violation_1",
+        summary: "summary",
+        rootCause: "root cause",
+        correctionPlan: "plan",
+        targetEventIds: [],
+        timestamp: 1
+      }),
+    /reflectionId is required/
+  );
+
+  assert.throws(
+    () =>
+      assertAgentEvent({
+        type: "correction.applied",
+        id: "event_1",
+        runId: "run_1",
+        correctionId: "",
+        reflectionId: "reflection_1",
+        targetType: "validation",
+        targetId: "validation_1",
+        summary: "summary",
+        evidenceIds: [],
+        timestamp: 1
+      }),
+    /correctionId is required/
+  );
 });
 
 test("AgentEvent returns valid events", () => {

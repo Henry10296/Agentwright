@@ -72,7 +72,7 @@ function printMainHelp(): void {
     "  agentwright <command> [options]",
     "",
     "Commands:",
-    ...[...commands.values()].map((command) => `  ${command.name.padEnd(12)} ${command.summary}`),
+    ...[...commands.values()].map((command) => `  ${command.name.padEnd(16)} ${command.summary}`),
     "",
     "Run agentwright <command> -h for command-specific help.",
     "",

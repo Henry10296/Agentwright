@@ -16,7 +16,7 @@ AgentWright tests agent-internal behavior.
 AgentWright validates this core loop:
 
 ```plain text
-AgentRun -> AgentEvent[] -> AgentDOM -> Locator -> Action / Expect -> Trajectory Review -> Trace JSON -> Report
+AgentRun -> AgentEvent[] -> AgentDOM -> Locator -> Action / Expect -> Trajectory Review -> Reflection -> Correction -> Trace JSON -> CLI Gate
 ```
 
 The current release is intentionally narrow. It focuses on observable internal agent behavior, not claims about model cognition.
@@ -34,11 +34,17 @@ That prints the command index. Each subcommand is implemented as its own TypeScr
 Current command surface:
 
 ```plain text
-agentwright test         Run trace meta-tests
-agentwright inspect      Inspect one trace
-agentwright report       Generate a markdown trace report
-agentwright init         Create agentwright.config.json
-agentwright show-report  Print saved runner results
+agentwright test              Run trace meta-tests
+agentwright inspect           Inspect one trace
+agentwright check-intent      Check captured intent and criteria
+agentwright check-evidence    Check evidence-backed behavior
+agentwright check-trajectory  Check trajectory quality
+agentwright check-reflection  Check self-reflection coverage
+agentwright check-correction  Check correction closure
+agentwright check-commit      Check commit readiness gates
+agentwright report            Generate a markdown trace report
+agentwright init              Create agentwright.config.json
+agentwright show-report       Print saved runner results
 ```
 
 The main external test command is:
@@ -93,6 +99,9 @@ corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --reporter jso
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --output test-results/agentwright
 corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --report docs/experiments/v004-contract-gates/TRACE_REPORT.md
 corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
+corepack pnpm exec agentwright check-reflection test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright check-correction test-results/agentwright/cli/self-correcting.trace.json
+corepack pnpm exec agentwright check-commit test-results/agentwright/cli/self-correcting.trace.json
 ```
 
 `report` remains available, but it is an output format, not the main product surface:
@@ -112,7 +121,7 @@ Example config:
 ```json
 {
   "testDir": "docs/experiments",
-  "testMatch": ["trace.json", "*-trace.json", "*.awtrace.json"],
+  "testMatch": ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"],
   "reporter": "line",
   "outputDir": "test-results/agentwright"
 }
@@ -140,6 +149,14 @@ Trace JSON -> agentwright test -> Contract Violations -> Reflection Hints -> Pas
 ```
 
 See `docs/V0_0_4_DESIGN.md`.
+
+v0.0.5 adds explicit self-reflection and correction gates:
+
+```plain text
+Behavior Blocker -> reflection.created -> correction.applied -> reflection.resolved -> agentwright check-commit
+```
+
+See `docs/V0_0_5_DESIGN.md`.
 
 ## Demo Shape
 
@@ -194,6 +211,16 @@ corepack pnpm run aw:test -- docs/experiments/v004-five-websites --output test-r
 ```
 
 This generates five static website artifacts, five AgentWright traces, and validates them through the external CLI runner.
+
+## v0.0.5 Self-Reflection Demo
+
+```bash
+corepack pnpm run demo:v005:self-reflection
+corepack pnpm exec agentwright check-reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
+corepack pnpm exec agentwright check-commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+```
+
+This generates one failing trace with an unresolved behavior blocker and one passing trace with `reflection.created`, `correction.applied`, and `reflection.resolved`.
 
 ## Local Checks
 

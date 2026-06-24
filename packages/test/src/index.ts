@@ -14,12 +14,14 @@ import {
   getByCheckpoint as baseGetByCheckpoint,
   getByContract as baseGetByContract,
   getByContractViolation as baseGetByContractViolation,
+  getByCorrection as baseGetByCorrection,
   getByEvidence as baseGetByEvidence,
   getByFeedback as baseGetByFeedback,
   getByGate as baseGetByGate,
   getByConstraint as baseGetByConstraint,
   getByIntent as baseGetByIntent,
   getByPlan as baseGetByPlan,
+  getByReflection as baseGetByReflection,
   getByRole as baseGetByRole,
   getBySuccessCriteria as baseGetBySuccessCriteria,
   getByTrajectory as baseGetByTrajectory,
@@ -182,6 +184,14 @@ export class TestAgentRun {
     return this.getByRole("contract_violation", { name });
   }
 
+  getByReflection(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("reflection", { name });
+  }
+
+  getByCorrection(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("correction", { name });
+  }
+
   declareContract(contract: AgentContract): void {
     this.inner.controller.emit({
       type: "contract.declared",
@@ -307,6 +317,14 @@ export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: stri
 
 export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
   return baseGetByContractViolation(snapshotProvider, name, run);
+}
+
+export function getByReflection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByReflection(snapshotProvider, name, run);
+}
+
+export function getByCorrection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByCorrection(snapshotProvider, name, run);
 }
 
 export type { BehaviorNode };

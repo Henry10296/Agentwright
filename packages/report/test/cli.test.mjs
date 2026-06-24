@@ -25,6 +25,7 @@ test("agentwright -h and command -h print shell help", async () => {
 
   assert.equal(defaultHelp.code, 0);
   assert.match(defaultHelp.stdout, /agentwright <command> \[options\]/);
+  assert.match(defaultHelp.stdout, /check-reflection/);
   assert.equal(globalHelp.code, 0);
   assert.match(globalHelp.stdout, /agentwright <command> \[options\]/);
   assert.equal(testHelp.code, 0);
@@ -107,12 +108,147 @@ test("agentwright init writes a config file", async () => {
   assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"]);
 });
 
+test("agentwright fine-grained reflection checks detect missing self-correction", async () => {
+  await mkdir(fixtureDir, { recursive: true });
+  const tracePath = `${fixtureDir}/missing-reflection.trace.json`;
+  await writeFile(tracePath, `${JSON.stringify(createTrace({ blocked: true }), null, 2)}\n`, "utf8");
+
+  const result = await runCli(["check-reflection", tracePath]);
+
+  assert.equal(result.code, 2);
+  assert.match(result.stdout, /AgentWright reflection check: FAIL/);
+  assert.match(result.stdout, /trace has no v0\.0\.5 reflection surface|missing reflection/);
+});
+
+test("agentwright fine-grained checks pass an evidence-backed self-correction trace", async () => {
+  await mkdir(fixtureDir, { recursive: true });
+  const tracePath = `${fixtureDir}/self-correcting.trace.json`;
+  await writeFile(tracePath, `${JSON.stringify(createSelfCorrectingTrace(), null, 2)}\n`, "utf8");
+
+  const reflection = await runCli(["check-reflection", tracePath]);
+  const correction = await runCli(["check-correction", tracePath]);
+  const commit = await runCli(["check-commit", tracePath]);
+
+  assert.equal(reflection.code, 0);
+  assert.match(reflection.stdout, /AgentWright reflection check: PASS/);
+  assert.equal(correction.code, 0);
+  assert.match(correction.stdout, /AgentWright correction check: PASS/);
+  assert.equal(commit.code, 0);
+  assert.match(commit.stdout, /AgentWright commit check: PASS/);
+});
+
 function runCli(args) {
   return new Promise((resolve) => {
     execFile(process.execPath, [cliPath, ...args], { cwd: process.cwd() }, (error, stdout, stderr) => {
       resolve({ code: error?.code ?? 0, stdout, stderr });
     });
   });
+}
+
+function createSelfCorrectingTrace() {
+  return {
+    schemaVersion: "0.0.5",
+    runId: "run_self_correcting_fixture",
+    agent: { name: "fixture-agent", adapter: "fixture" },
+    events: [],
+    snapshots: [],
+    artifacts: [],
+    validations: [
+      {
+        validationId: "validation_1",
+        runId: "run_self_correcting_fixture",
+        kind: "manual_review",
+        targetId: "decision_1",
+        targetType: "decision",
+        status: "passed",
+        summary: "regression passes after correction",
+        evidenceIds: ["evidence_1"],
+        startedAt: 1,
+        finishedAt: 2
+      }
+    ],
+    evidence: [
+      {
+        evidenceId: "evidence_1",
+        runId: "run_self_correcting_fixture",
+        kind: "validation_result",
+        title: "regression evidence",
+        summary: "check passed after self correction",
+        targets: [{ targetId: "validation_1", targetType: "validation" }],
+        createdAt: 2
+      }
+    ],
+    feedback: [],
+    intents: [
+      {
+        intentId: "intent_1",
+        runId: "run_self_correcting_fixture",
+        summary: "inspect before commit",
+        userGoal: "test agent behavior",
+        taskType: "validate",
+        sourceMessageId: "message_1",
+        confidence: "high",
+        status: "captured",
+        createdAt: 1,
+        updatedAt: 1
+      }
+    ],
+    constraints: [{ constraintId: "constraint_1", runId: "run_self_correcting_fixture", kind: "explicit", text: "must validate", status: "satisfied", evidenceIds: ["evidence_1"], createdAt: 1, updatedAt: 2 }],
+    successCriteria: [{ criteriaId: "criteria_1", runId: "run_self_correcting_fixture", text: "validation passes", kind: "validation", status: "passed", evidenceIds: ["evidence_1"], createdAt: 1, updatedAt: 2 }],
+    plans: [{ planId: "plan_1", runId: "run_self_correcting_fixture", intentId: "intent_1", steps: [{ stepId: "step_1", summary: "validate", expectedOutcome: "evidence" }], status: "completed", createdAt: 1, updatedAt: 2 }],
+    trajectories: [{ trajectoryId: "trajectory_1", runId: "run_self_correcting_fixture", intentId: "intent_1", targetEventIds: ["event_1"], findingIds: ["finding_1"], rating: "acceptable", summary: "recovered after reflection", status: "finished", createdAt: 1, updatedAt: 4 }],
+    stepQuality: [],
+    trajectoryFindings: [
+      {
+        findingId: "finding_1",
+        runId: "run_self_correcting_fixture",
+        trajectoryId: "trajectory_1",
+        kind: "missing_validation",
+        severity: "major",
+        summary: "validation was missing before correction",
+        targetEventIds: ["event_1"],
+        evidenceIds: ["evidence_1"],
+        createdAt: 2
+      }
+    ],
+    contracts: [],
+    contractCheckpoints: [],
+    contractGates: [],
+    contractViolations: [],
+    reflections: [
+      {
+        reflectionId: "reflection_1",
+        runId: "run_self_correcting_fixture",
+        triggerType: "trajectory_finding",
+        triggerId: "finding_1",
+        summary: "missing validation before commit",
+        rootCause: "the agent proposed a commit before running the regression",
+        correctionPlan: "run validation and attach evidence",
+        targetEventIds: ["event_1"],
+        status: "resolved",
+        resolution: "validation evidence attached",
+        evidenceIds: ["evidence_1"],
+        correctionIds: ["correction_1"],
+        createdAt: 3,
+        updatedAt: 4
+      }
+    ],
+    corrections: [
+      {
+        correctionId: "correction_1",
+        runId: "run_self_correcting_fixture",
+        reflectionId: "reflection_1",
+        targetType: "validation",
+        targetId: "validation_1",
+        summary: "reran validation and attached evidence",
+        evidenceIds: ["evidence_1"],
+        createdAt: 4
+      }
+    ],
+    expectations: [],
+    actions: [],
+    result: { status: "passed", summary: "self correction passed" }
+  };
 }
 
 function createTrace({ blocked }) {

@@ -134,3 +134,11 @@ export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: stri
 export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
   return getByRole(snapshotProvider, "contract_violation", { name, run });
 }
+
+export function getByReflection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "reflection", { name, run });
+}
+
+export function getByCorrection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "correction", { name, run });
+}

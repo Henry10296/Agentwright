@@ -11,6 +11,7 @@ import type {
   ContractGateStatus,
   ContractIntent,
   ContractSeverity,
+  CorrectionTargetType,
   DecisionKind,
   EvidenceKind,
   EvidenceTargetType,
@@ -25,6 +26,8 @@ import type {
   MessageRole,
   PlanStatus,
   PlanStep,
+  ReflectionStatus,
+  ReflectionTriggerType,
   RunStatus,
   SuccessCriteriaKind,
   SuccessCriteriaStatus,
@@ -65,6 +68,8 @@ export type AgentRole =
   | "contract_checkpoint"
   | "contract_gate"
   | "contract_violation"
+  | "reflection"
+  | "correction"
   | "obligation"
   | "decision"
   | "violation"
@@ -288,6 +293,31 @@ export type ContractViolationNode = {
   targetEventIds: string[];
 };
 
+export type ReflectionNode = {
+  role: "reflection";
+  id: string;
+  triggerType: ReflectionTriggerType;
+  triggerId: string;
+  summary: string;
+  rootCause: string;
+  correctionPlan: string;
+  targetEventIds: string[];
+  status: ReflectionStatus;
+  resolution?: string;
+  evidenceIds: string[];
+  correctionIds: string[];
+};
+
+export type CorrectionNode = {
+  role: "correction";
+  id: string;
+  reflectionId: string;
+  targetType: CorrectionTargetType;
+  targetId: string;
+  summary: string;
+  evidenceIds: string[];
+};
+
 export type ObligationNode = {
   role: "obligation";
   id: string;
@@ -337,6 +367,8 @@ export type AgentDOM = {
   contractCheckpoints: ContractCheckpointNode[];
   contractGates: ContractGateNode[];
   contractViolations: ContractViolationNode[];
+  reflections: ReflectionNode[];
+  corrections: CorrectionNode[];
   obligations: ObligationNode[];
   decisions: DecisionNode[];
   violations: ViolationNode[];
@@ -367,6 +399,8 @@ export function createEmptyAgentDOM(runId = ""): AgentDOM {
     contractCheckpoints: [],
     contractGates: [],
     contractViolations: [],
+    reflections: [],
+    corrections: [],
     obligations: [],
     decisions: [],
     violations: []
@@ -720,6 +754,42 @@ export function applyAgentEvent(dom: AgentDOM, event: AgentEvent): AgentDOM {
       });
       refreshContractStatus(dom, event.contractId);
       return dom;
+    case "reflection.created":
+      dom.reflections.push({
+        role: "reflection",
+        id: event.reflectionId,
+        triggerType: event.triggerType,
+        triggerId: event.triggerId,
+        summary: event.summary,
+        rootCause: event.rootCause,
+        correctionPlan: event.correctionPlan,
+        targetEventIds: [...event.targetEventIds],
+        status: "open",
+        evidenceIds: [],
+        correctionIds: []
+      });
+      return dom;
+    case "reflection.resolved":
+      updateReflection(dom, event.reflectionId, (reflection) => {
+        reflection.status = "resolved";
+        reflection.resolution = event.resolution;
+        reflection.evidenceIds = [...event.evidenceIds];
+      });
+      return dom;
+    case "correction.applied":
+      dom.corrections.push({
+        role: "correction",
+        id: event.correctionId,
+        reflectionId: event.reflectionId,
+        targetType: event.targetType,
+        targetId: event.targetId,
+        summary: event.summary,
+        evidenceIds: [...event.evidenceIds]
+      });
+      updateReflection(dom, event.reflectionId, (reflection) => {
+        if (!reflection.correctionIds.includes(event.correctionId)) reflection.correctionIds.push(event.correctionId);
+      });
+      return dom;
     case "obligation.created":
       dom.obligations.push({ role: "obligation", id: event.obligationId, kind: event.kind, targetId: event.targetId, status: "open" });
       updateClaim(dom, event.targetId, (claim) => {
@@ -823,6 +893,12 @@ function updateContractCheckpoint(dom: AgentDOM, id: string, patch: Partial<Cont
 function updateContractGate(dom: AgentDOM, id: string, update: (gate: ContractGateNode) => void): void {
   const node = dom.contractGates.find((gate) => gate.id === id);
   if (!node) throw new Error(`Contract gate not found: ${id}`);
+  update(node);
+}
+
+function updateReflection(dom: AgentDOM, id: string, update: (reflection: ReflectionNode) => void): void {
+  const node = dom.reflections.find((reflection) => reflection.id === id);
+  if (!node) throw new Error(`Reflection not found: ${id}`);
   update(node);
 }
 

@@ -7,6 +7,7 @@ import type {
   ContractGateNode,
   ContractNode,
   ContractViolationNode,
+  CorrectionNode,
   DecisionNode,
   EvidenceNode,
   FeedbackNode,
@@ -16,6 +17,7 @@ import type {
   ObligationNode,
   ObservationNode,
   PlanNode,
+  ReflectionNode,
   StepQualityNode,
   SuccessCriteriaNode,
   ToolCallNode,
@@ -45,6 +47,8 @@ export type BehaviorNode =
   | ContractCheckpointNode
   | ContractGateNode
   | ContractViolationNode
+  | ReflectionNode
+  | CorrectionNode
   | ObligationNode
   | DecisionNode
   | ViolationNode
@@ -84,6 +88,8 @@ function getRoleNodes(dom: AgentDOM, role?: AgentRole): BehaviorNode[] {
       ...dom.contractCheckpoints,
       ...dom.contractGates,
       ...dom.contractViolations,
+      ...dom.reflections,
+      ...dom.corrections,
       ...dom.obligations,
       ...dom.decisions,
       ...dom.violations,
@@ -130,6 +136,10 @@ function getRoleNodes(dom: AgentDOM, role?: AgentRole): BehaviorNode[] {
       return dom.contractGates;
     case "contract_violation":
       return dom.contractViolations;
+    case "reflection":
+      return dom.reflections;
+    case "correction":
+      return dom.corrections;
     case "obligation":
       return dom.obligations;
     case "decision":
@@ -182,6 +192,10 @@ function alternateName(node: BehaviorNode): string {
       return node.before;
     case "contract_violation":
       return node.severity;
+    case "reflection":
+      return node.triggerType;
+    case "correction":
+      return node.targetType;
     default:
       return "";
   }
@@ -227,6 +241,10 @@ function nodeName(node: BehaviorNode): string {
       return node.id;
     case "contract_violation":
       return node.id;
+    case "reflection":
+      return node.id;
+    case "correction":
+      return node.id;
     case "obligation":
       return node.kind;
     case "decision":
@@ -261,6 +279,12 @@ function searchableText(node: BehaviorNode): string {
   }
   if (node.role === "contract_violation") {
     return `${node.id} ${node.contractId} ${node.checkpointId ?? ""} ${node.gateId ?? ""} ${node.severity} ${node.reason} ${node.suggestedFix} ${node.targetEventIds.join(" ")}`.trim();
+  }
+  if (node.role === "reflection") {
+    return `${node.id} ${node.triggerType} ${node.triggerId} ${node.status} ${node.summary} ${node.rootCause} ${node.correctionPlan} ${node.resolution ?? ""} ${node.targetEventIds.join(" ")} ${node.evidenceIds.join(" ")} ${node.correctionIds.join(" ")}`.trim();
+  }
+  if (node.role === "correction") {
+    return `${node.id} ${node.reflectionId} ${node.targetType} ${node.targetId} ${node.summary} ${node.evidenceIds.join(" ")}`.trim();
   }
   return nodeName(node);
 }

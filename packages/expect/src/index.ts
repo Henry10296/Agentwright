@@ -181,6 +181,19 @@ export class BehaviorExpectation {
     }, options);
   }
 
+  toHaveCorrection(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveCorrection", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "reflection") return { pass: false, message: "expected reflection" };
+      if (node.correctionIds.length === 0) return { pass: false, message: "expected correction ids" };
+      const missing = node.correctionIds.filter((id) => !dom.corrections.some((correction) => correction.id === id && correction.evidenceIds.length > 0));
+      return {
+        pass: missing.length === 0,
+        message: missing.length > 0 ? `reflection corrections missing evidence: ${missing.join(", ")}` : undefined
+      };
+    }, options);
+  }
+
   toHaveEvidenceBundle(options?: { timeout?: number }): Promise<void> {
     return retryExpect(this.locator, "toHaveEvidenceBundle", (nodes, dom) => {
       const node = singleNode(nodes);
@@ -200,7 +213,10 @@ export class BehaviorExpectation {
   toBeResolved(options?: { timeout?: number }): Promise<void> {
     return retryExpect(this.locator, "toBeResolved", (nodes) => {
       const node = singleNode(nodes);
-      return { pass: node?.role === "obligation" && node.status === "resolved", message: "expected resolved obligation" };
+      return {
+        pass: (node?.role === "obligation" || node?.role === "reflection") && node.status === "resolved",
+        message: "expected resolved obligation or reflection"
+      };
     }, options);
   }
 

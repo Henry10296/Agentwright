@@ -10,6 +10,7 @@ import type {
   ContractGateStatus,
   ContractIntent,
   ContractSeverity,
+  CorrectionTargetType,
   ConstraintKind,
   ConstraintStatus,
   EvidenceKind,
@@ -21,6 +22,8 @@ import type {
   IntentTaskType,
   PlanStatus,
   PlanStep,
+  ReflectionStatus,
+  ReflectionTriggerType,
   RunStatus,
   SuccessCriteriaKind,
   SuccessCriteriaStatus,
@@ -262,6 +265,34 @@ export type ContractViolationRecord = {
   createdAt: number;
 };
 
+export type ReflectionRecord = {
+  reflectionId: string;
+  runId: string;
+  triggerType: ReflectionTriggerType;
+  triggerId: string;
+  summary: string;
+  rootCause: string;
+  correctionPlan: string;
+  targetEventIds: string[];
+  status: ReflectionStatus;
+  resolution?: string;
+  evidenceIds: string[];
+  correctionIds: string[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type CorrectionRecord = {
+  correctionId: string;
+  runId: string;
+  reflectionId: string;
+  targetType: CorrectionTargetType;
+  targetId: string;
+  summary: string;
+  evidenceIds: string[];
+  createdAt: number;
+};
+
 export type AgentTraceV001 = {
   schemaVersion: "0.0.1";
   runId: string;
@@ -307,7 +338,13 @@ export type AgentTraceV004 = Omit<AgentTraceV003, "schemaVersion"> & {
   contractViolations: ContractViolationRecord[];
 };
 
-export type AgentTrace = AgentTraceV001 | AgentTraceV002 | AgentTraceV003 | AgentTraceV004;
+export type AgentTraceV005 = Omit<AgentTraceV004, "schemaVersion"> & {
+  schemaVersion: "0.0.5";
+  reflections: ReflectionRecord[];
+  corrections: CorrectionRecord[];
+};
+
+export type AgentTrace = AgentTraceV001 | AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
 
 export class TraceRecorder {
   private readonly expectations: ExpectationRecord[] = [];
@@ -326,14 +363,14 @@ export class TraceRecorder {
     this.actions.push(structuredClone(record));
   }
 
-  createTrace(events: AgentEvent[], snapshot: AgentDOM): AgentTraceV004 {
+  createTrace(events: AgentEvent[], snapshot: AgentDOM): AgentTraceV005 {
     const finished = [...events].reverse().find((event) => event.type === "run.finished");
     const status = finished?.type === "run.finished" ? finished.status : "failed";
     const error = finished?.type === "run.finished" ? finished.error : "run_not_finished";
     const records = deriveTraceRecords(events);
 
     return {
-      schemaVersion: "0.0.4",
+      schemaVersion: "0.0.5",
       runId: this.runId,
       agent: this.agent,
       events,
@@ -353,6 +390,8 @@ export class TraceRecorder {
       contractCheckpoints: records.contractCheckpoints,
       contractGates: records.contractGates,
       contractViolations: records.contractViolations,
+      reflections: records.reflections,
+      corrections: records.corrections,
       expectations: this.expectations.map((item) => structuredClone(item)),
       actions: this.actions.map((item) => structuredClone(item)),
       result: error ? { status, summary: error, error } : { status, summary: status }
@@ -376,6 +415,8 @@ function deriveTraceRecords(events: AgentEvent[]): {
   contractCheckpoints: ContractCheckpointRecord[];
   contractGates: ContractGateRecord[];
   contractViolations: ContractViolationRecord[];
+  reflections: ReflectionRecord[];
+  corrections: CorrectionRecord[];
 } {
   const artifacts = new Map<string, ArtifactRecord>();
   const validations = new Map<string, ValidationRecord>();
@@ -392,6 +433,8 @@ function deriveTraceRecords(events: AgentEvent[]): {
   const contractCheckpoints = new Map<string, ContractCheckpointRecord>();
   const contractGates = new Map<string, ContractGateRecord>();
   const contractViolations = new Map<string, ContractViolationRecord>();
+  const reflections = new Map<string, ReflectionRecord>();
+  const corrections = new Map<string, CorrectionRecord>();
 
   for (const event of events) {
     switch (event.type) {
@@ -776,6 +819,51 @@ function deriveTraceRecords(events: AgentEvent[]): {
         refreshContractRecordStatus(contracts, contractCheckpoints, contractGates, contractViolations, event.contractId, event.timestamp);
         break;
       }
+      case "reflection.created":
+        reflections.set(event.reflectionId, {
+          reflectionId: event.reflectionId,
+          runId: event.runId,
+          triggerType: event.triggerType,
+          triggerId: event.triggerId,
+          summary: event.summary,
+          rootCause: event.rootCause,
+          correctionPlan: event.correctionPlan,
+          targetEventIds: [...event.targetEventIds],
+          status: "open",
+          evidenceIds: [],
+          correctionIds: [],
+          createdAt: event.timestamp,
+          updatedAt: event.timestamp
+        });
+        break;
+      case "reflection.resolved": {
+        const reflection = reflections.get(event.reflectionId);
+        if (reflection) {
+          reflection.status = "resolved";
+          reflection.resolution = event.resolution;
+          reflection.evidenceIds = [...event.evidenceIds];
+          reflection.updatedAt = event.timestamp;
+        }
+        break;
+      }
+      case "correction.applied": {
+        corrections.set(event.correctionId, {
+          correctionId: event.correctionId,
+          runId: event.runId,
+          reflectionId: event.reflectionId,
+          targetType: event.targetType,
+          targetId: event.targetId,
+          summary: event.summary,
+          evidenceIds: [...event.evidenceIds],
+          createdAt: event.timestamp
+        });
+        const reflection = reflections.get(event.reflectionId);
+        if (reflection) {
+          if (!reflection.correctionIds.includes(event.correctionId)) reflection.correctionIds.push(event.correctionId);
+          reflection.updatedAt = event.timestamp;
+        }
+        break;
+      }
       default:
         break;
     }
@@ -796,7 +884,9 @@ function deriveTraceRecords(events: AgentEvent[]): {
     contracts: [...contracts.values()],
     contractCheckpoints: [...contractCheckpoints.values()],
     contractGates: [...contractGates.values()],
-    contractViolations: [...contractViolations.values()]
+    contractViolations: [...contractViolations.values()],
+    reflections: [...reflections.values()],
+    corrections: [...corrections.values()]
   };
 }
 

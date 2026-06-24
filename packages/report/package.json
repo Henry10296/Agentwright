@@ -1,6 +1,6 @@
 {
   "name": "@agentwright/report",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "AgentWright CLI and report tools for external agent meta-tests.",
   "type": "module",
   "main": "./dist/index.js",

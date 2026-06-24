@@ -38,7 +38,7 @@ test("artifact-validation-html-report records evidence-backed validation", async
   await run.finished();
 
   const trace = JSON.parse(await readFile(`${traceDir}/${run.id}.json`, "utf8"));
-  assert.equal(trace.schemaVersion, "0.0.4");
+  assert.equal(trace.schemaVersion, "0.0.5");
   assert.equal(trace.artifacts.length, 2);
   assert.equal(trace.validations.every((validation) => validation.status === "passed"), true);
   assert.equal(trace.validations.every((validation) => validation.evidenceIds.length > 0), true);

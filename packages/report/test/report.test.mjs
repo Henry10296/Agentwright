@@ -214,3 +214,85 @@ test("generateMarkdownReport lists v0.0.4 contract gates and blockers", () => {
   assert.match(report, /missing_inspection \[blocking\]/);
   assert.match(report, /contract violation missing_inspection is blocking/);
 });
+
+test("generateMarkdownReport lists v0.0.5 reflection and correction closure", () => {
+  const report = generateMarkdownReport({
+    schemaVersion: "0.0.5",
+    runId: "run_v005",
+    agent: { name: "agent", adapter: "adapter" },
+    events: [],
+    snapshots: [
+      {
+        runId: "run_v005",
+        task: "demo",
+        status: "finished",
+        state: { phase: "done" },
+        messages: [],
+        toolCalls: [],
+        observations: [],
+        claims: [],
+        evidence: [],
+        artifacts: [],
+        validations: [],
+        feedback: [],
+        intents: [],
+        constraints: [],
+        successCriteria: [],
+        plans: [],
+        trajectories: [],
+        stepQuality: [],
+        trajectoryFindings: [],
+        contracts: [],
+        contractCheckpoints: [],
+        contractGates: [],
+        contractViolations: [],
+        reflections: [],
+        corrections: [],
+        obligations: [],
+        decisions: [],
+        violations: []
+      }
+    ],
+    artifacts: [],
+    validations: [],
+    evidence: [],
+    feedback: [],
+    intents: [],
+    constraints: [],
+    successCriteria: [],
+    plans: [],
+    trajectories: [],
+    stepQuality: [],
+    trajectoryFindings: [],
+    contracts: [],
+    contractCheckpoints: [],
+    contractGates: [],
+    contractViolations: [],
+    reflections: [
+      {
+        reflectionId: "reflection_1",
+        runId: "run_v005",
+        triggerType: "trajectory_finding",
+        triggerId: "finding_1",
+        summary: "missing validation",
+        rootCause: "validation was skipped",
+        correctionPlan: "rerun validation",
+        targetEventIds: ["event_1"],
+        status: "open",
+        evidenceIds: [],
+        correctionIds: [],
+        createdAt: 1,
+        updatedAt: 1
+      }
+    ],
+    corrections: [],
+    expectations: [],
+    actions: [],
+    result: { status: "blocked", summary: "reflection open" }
+  });
+
+  assert.match(report, /Reflection And Correction/);
+  assert.match(report, /reflection_1 \[open\]/);
+  assert.match(report, /reflection reflection_1 is open/);
+  assert.match(report, /reflection reflection_1 has no correction/);
+});
