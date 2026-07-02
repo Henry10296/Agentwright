@@ -2,10 +2,19 @@
 
 ## Project Goal
 
-AgentWright v0.0.1 proves that an instrumented AgentRun can be located, acted on, asserted, and traced in a Playwright-style developer workflow.
+AgentWright is an internal testing runtime for instrumented AgentRuns. It tests observable agent-internal behavior: intent, constraints, plan, tool path, evidence, trajectory findings, and final commit actability.
+
+It is not a web app tester, artifact generator, or generic eval scoreboard. The closest analogy is:
 
 ```plain text
-AgentEvent -> AgentDOM -> Locator -> Action / Expect -> Trace JSON -> Demo
+Playwright tests UI behavior.
+AgentWright tests agent-internal behavior.
+```
+
+Core loop:
+
+```plain text
+AgentEvent -> AgentDOM -> Locator -> Action / Expect -> Trajectory Review -> Trace JSON -> Report
 ```
 
 ## Release Lanes
@@ -28,6 +37,19 @@ Required outcomes:
 - CLI polish: `init`, `test`, `replay`, `codegen`.
 - Markdown report.
 - Snapshot inspection UX.
+
+### v0.0.3 Agent-Internal Trajectory Quality
+
+- Intent, constraint, success criteria, plan, trajectory, step quality, and trajectory finding are first-class trace objects.
+- Deterministic trajectory review generates trace-backed findings instead of relying on a single judge score.
+- Final commit can be blocked by internal behavior quality gates.
+
+### v0.0.4 Agent-Internal Contract Gates
+
+- User intent, scope boundaries, required checkpoints, and stop gates become a declared `AgentContract`.
+- The runtime can fail a run before final commit when the agent skips inspection, leaves scope, makes unsupported claims, or violates denied paths/tools.
+- Reports explain the exact contract, checkpoint, gate, violation, evidence, and target event ids behind a block.
+- See `docs/V0_0_4_DESIGN.md`.
 
 ## Milestones
 

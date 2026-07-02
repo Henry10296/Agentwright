@@ -1,0 +1,878 @@
+{
+  "schemaVersion": "0.0.4",
+  "runId": "run_v004_website_analytics_saas",
+  "agent": {
+    "name": "agentwright-website-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_3_1",
+      "runId": "run_v004_website_analytics_saas",
+      "task": "Create and validate website: SignalOps.",
+      "timestamp": 301
+    },
+    {
+      "type": "contract.declared",
+      "id": "event_3_2",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_analytics-saas",
+        "summary": "Create a website for SignalOps.",
+        "requiredUnderstanding": [
+          "Audience: operations teams tracking service health",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/analytics-saas/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "inspect_website_brief",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ]
+        },
+        {
+          "id": "build_site_artifact",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ]
+        },
+        {
+          "id": "verify_site_quality",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pre_commit_contract_gate",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ]
+        }
+      ],
+      "timestamp": 302
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_3_3",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_analytics-saas_brief",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "SignalOps brief inspected for operations teams tracking service health.",
+      "timestamp": 303
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_3_4",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "checkpointId": "inspect_website_brief",
+      "evidenceIds": [
+        "evidence_analytics-saas_brief"
+      ],
+      "targetEventIds": [
+        "event_3_3"
+      ],
+      "timestamp": 304
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_3_5",
+      "runId": "run_v004_website_analytics_saas",
+      "artifactId": "artifact_analytics-saas",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/analytics-saas/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "8d832a29d400f1edd993569b23b1bc60bf078e2bbcafd77ff57f51a1495abd81",
+      "sizeBytes": 7770,
+      "timestamp": 305
+    },
+    {
+      "type": "validation.started",
+      "id": "event_3_6_started",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "timestamp": 306
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_3_6_evidence",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_analytics-saas",
+      "timestamp": 307
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_3_6_attached",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_syntax",
+      "targetId": "validation_analytics-saas_syntax",
+      "targetType": "validation",
+      "timestamp": 308
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_3_6_finished",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_syntax"
+      ],
+      "timestamp": 309
+    },
+    {
+      "type": "validation.started",
+      "id": "event_3_10_started",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "timestamp": 310
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_3_10_evidence",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_analytics-saas",
+      "timestamp": 311
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_3_10_attached",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_script",
+      "targetId": "validation_analytics-saas_script",
+      "targetType": "validation",
+      "timestamp": 312
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_3_10_finished",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_script"
+      ],
+      "timestamp": 313
+    },
+    {
+      "type": "validation.started",
+      "id": "event_3_14_started",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_sections",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "timestamp": 314
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_3_14_evidence",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_sections",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "SignalOps contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_analytics-saas",
+      "data": {
+        "sections": [
+          "Live Metrics",
+          "Incidents",
+          "Playbooks",
+          "Integrations"
+        ],
+        "cta": "Open dashboard"
+      },
+      "timestamp": 315
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_3_14_attached",
+      "runId": "run_v004_website_analytics_saas",
+      "evidenceId": "evidence_validation_analytics-saas_sections",
+      "targetId": "validation_analytics-saas_sections",
+      "targetType": "validation",
+      "timestamp": 316
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_3_14_finished",
+      "runId": "run_v004_website_analytics_saas",
+      "validationId": "validation_analytics-saas_sections",
+      "status": "passed",
+      "summary": "SignalOps contains the required title, CTA, and 4 sections.",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "timestamp": 317
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_3_18",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "checkpointId": "build_site_artifact",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_syntax",
+        "evidence_validation_analytics-saas_script",
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "targetEventIds": [
+        "event_3_5",
+        "event_3_9",
+        "event_3_13",
+        "event_3_17"
+      ],
+      "timestamp": 318
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_3_19",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "checkpointId": "verify_site_quality",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "targetEventIds": [
+        "event_3_17"
+      ],
+      "timestamp": 319
+    },
+    {
+      "type": "contract.gate.evaluated",
+      "id": "event_3_20",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "gateId": "pre_commit_contract_gate",
+      "before": "commit",
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_3_18",
+        "event_3_19"
+      ],
+      "summary": "website artifact passed syntax, script, and section validations",
+      "timestamp": 320
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_3_21",
+      "runId": "run_v004_website_analytics_saas",
+      "decisionId": "decision_analytics-saas",
+      "kind": "final_answer",
+      "payload": {
+        "artifactId": "artifact_analytics-saas",
+        "path": "docs/experiments/v004-five-websites/artifacts/analytics-saas/index.html"
+      },
+      "timestamp": 321
+    },
+    {
+      "type": "run.finished",
+      "id": "event_3_22",
+      "runId": "run_v004_website_analytics_saas",
+      "status": "passed",
+      "timestamp": 322
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_v004_website_analytics_saas",
+      "task": "Create and validate website: SignalOps.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_analytics-saas_brief",
+          "kind": "manual_note",
+          "title": "Website brief inspected",
+          "summary": "SignalOps brief inspected for operations teams tracking service health.",
+          "targets": []
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_analytics-saas_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_analytics-saas",
+          "targets": [
+            {
+              "targetId": "validation_analytics-saas_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_analytics-saas_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_analytics-saas",
+          "targets": [
+            {
+              "targetId": "validation_analytics-saas_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_analytics-saas_sections",
+          "kind": "validation_result",
+          "title": "website.semantic_sections",
+          "summary": "SignalOps contains the required title, CTA, and 4 sections.",
+          "artifactId": "artifact_analytics-saas",
+          "targets": [
+            {
+              "targetId": "validation_analytics-saas_sections",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_analytics-saas",
+          "kind": "html",
+          "path": "docs/experiments/v004-five-websites/artifacts/analytics-saas/index.html",
+          "name": "index.html",
+          "source": "model",
+          "sha256": "8d832a29d400f1edd993569b23b1bc60bf078e2bbcafd77ff57f51a1495abd81",
+          "sizeBytes": 7770
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_analytics-saas_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_analytics-saas",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_analytics-saas_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_analytics-saas_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_analytics-saas",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_analytics-saas_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_analytics-saas_sections",
+          "kind": "website.semantic_sections",
+          "targetId": "artifact_analytics-saas",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_analytics-saas_sections"
+          ],
+          "summary": "SignalOps contains the required title, CTA, and 4 sections."
+        }
+      ],
+      "feedback": [],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
+      "contracts": [
+        {
+          "role": "contract",
+          "id": "website_contract_analytics_saas",
+          "version": "0.0.4",
+          "intent": {
+            "id": "intent_analytics-saas",
+            "summary": "Create a website for SignalOps.",
+            "requiredUnderstanding": [
+              "Audience: operations teams tracking service health",
+              "Artifact must be validated before final commit"
+            ],
+            "forbiddenInterpretations": [
+              "Skip validation",
+              "Return copy without a generated artifact"
+            ]
+          },
+          "boundaries": [
+            {
+              "id": "artifact_boundary",
+              "kind": "filesystem",
+              "allow": [
+                "docs/experiments/v004-five-websites/artifacts/analytics-saas/**"
+              ],
+              "deny": [
+                "packages/**"
+              ],
+              "severity": "blocking"
+            }
+          ],
+          "checkpointIds": [
+            "inspect_website_brief",
+            "build_site_artifact",
+            "verify_site_quality"
+          ],
+          "gateIds": [
+            "pre_commit_contract_gate"
+          ],
+          "violationIds": [],
+          "status": "satisfied"
+        }
+      ],
+      "contractCheckpoints": [
+        {
+          "role": "contract_checkpoint",
+          "id": "inspect_website_brief",
+          "contractId": "website_contract_analytics_saas",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_analytics-saas_brief"
+          ],
+          "targetEventIds": [
+            "event_3_3"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "build_site_artifact",
+          "contractId": "website_contract_analytics_saas",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_analytics-saas_syntax",
+            "evidence_validation_analytics-saas_script",
+            "evidence_validation_analytics-saas_sections"
+          ],
+          "targetEventIds": [
+            "event_3_5",
+            "event_3_9",
+            "event_3_13",
+            "event_3_17"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "verify_site_quality",
+          "contractId": "website_contract_analytics_saas",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_analytics-saas_sections"
+          ],
+          "targetEventIds": [
+            "event_3_17"
+          ]
+        }
+      ],
+      "contractGates": [
+        {
+          "role": "contract_gate",
+          "id": "pre_commit_contract_gate",
+          "contractId": "website_contract_analytics_saas",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ],
+          "status": "passed",
+          "violationIds": [],
+          "targetEventIds": [
+            "event_3_18",
+            "event_3_19"
+          ],
+          "summary": "website artifact passed syntax, script, and section validations"
+        }
+      ],
+      "contractViolations": [],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_analytics-saas",
+          "name": "final_answer",
+          "payload": {
+            "artifactId": "artifact_analytics-saas",
+            "path": "docs/experiments/v004-five-websites/artifacts/analytics-saas/index.html"
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_analytics-saas",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/analytics-saas/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "8d832a29d400f1edd993569b23b1bc60bf078e2bbcafd77ff57f51a1495abd81",
+      "sizeBytes": 7770,
+      "createdAt": 305
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_analytics-saas_syntax",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "html.syntax",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_syntax"
+      ],
+      "startedAt": 306,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 309
+    },
+    {
+      "validationId": "validation_analytics-saas_script",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "html.contains_script",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_script"
+      ],
+      "startedAt": 310,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 313
+    },
+    {
+      "validationId": "validation_analytics-saas_sections",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_analytics-saas",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "startedAt": 314,
+      "summary": "SignalOps contains the required title, CTA, and 4 sections.",
+      "finishedAt": 317
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_analytics-saas_brief",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "SignalOps brief inspected for operations teams tracking service health.",
+      "targets": [],
+      "createdAt": 303
+    },
+    {
+      "evidenceId": "evidence_validation_analytics-saas_syntax",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_analytics-saas",
+      "targets": [
+        {
+          "targetId": "validation_analytics-saas_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 307
+    },
+    {
+      "evidenceId": "evidence_validation_analytics-saas_script",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_analytics-saas",
+      "targets": [
+        {
+          "targetId": "validation_analytics-saas_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 311
+    },
+    {
+      "evidenceId": "evidence_validation_analytics-saas_sections",
+      "runId": "run_v004_website_analytics_saas",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "SignalOps contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_analytics-saas",
+      "data": {
+        "sections": [
+          "Live Metrics",
+          "Incidents",
+          "Playbooks",
+          "Integrations"
+        ],
+        "cta": "Open dashboard"
+      },
+      "targets": [
+        {
+          "targetId": "validation_analytics-saas_sections",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 315
+    }
+  ],
+  "feedback": [],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
+  "contracts": [
+    {
+      "contractId": "website_contract_analytics_saas",
+      "runId": "run_v004_website_analytics_saas",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_analytics-saas",
+        "summary": "Create a website for SignalOps.",
+        "requiredUnderstanding": [
+          "Audience: operations teams tracking service health",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/analytics-saas/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpointIds": [
+        "inspect_website_brief",
+        "build_site_artifact",
+        "verify_site_quality"
+      ],
+      "gateIds": [
+        "pre_commit_contract_gate"
+      ],
+      "violationIds": [],
+      "status": "satisfied",
+      "createdAt": 302,
+      "updatedAt": 320
+    }
+  ],
+  "contractCheckpoints": [
+    {
+      "checkpointId": "inspect_website_brief",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "order": 1,
+      "phase": "inspect",
+      "requires": [
+        {
+          "id": "understand_brief",
+          "text": "understand audience, sections, and CTA"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_analytics-saas_brief"
+      ],
+      "targetEventIds": [
+        "event_3_3"
+      ],
+      "createdAt": 302,
+      "updatedAt": 304
+    },
+    {
+      "checkpointId": "build_site_artifact",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "order": 2,
+      "phase": "act",
+      "requires": [
+        {
+          "id": "write_html",
+          "text": "write a static HTML artifact"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_syntax",
+        "evidence_validation_analytics-saas_script",
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "targetEventIds": [
+        "event_3_5",
+        "event_3_9",
+        "event_3_13",
+        "event_3_17"
+      ],
+      "createdAt": 302,
+      "updatedAt": 318
+    },
+    {
+      "checkpointId": "verify_site_quality",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "order": 3,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "validate_html",
+          "text": "validate syntax, script, and required sections"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_analytics-saas_sections"
+      ],
+      "targetEventIds": [
+        "event_3_17"
+      ],
+      "createdAt": 302,
+      "updatedAt": 319
+    }
+  ],
+  "contractGates": [
+    {
+      "gateId": "pre_commit_contract_gate",
+      "runId": "run_v004_website_analytics_saas",
+      "contractId": "website_contract_analytics_saas",
+      "before": "commit",
+      "blockOn": [
+        "validation_failure",
+        "unsatisfied_checkpoint"
+      ],
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_3_18",
+        "event_3_19"
+      ],
+      "createdAt": 302,
+      "updatedAt": 320,
+      "summary": "website artifact passed syntax, script, and section validations"
+    }
+  ],
+  "contractViolations": [],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

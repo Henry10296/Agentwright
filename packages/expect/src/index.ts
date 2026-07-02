@@ -1,4 +1,4 @@
-import type { AgentDOM, AgentRun } from "@agentwright/core";
+import { evaluateCommitReadiness, formatCommitExpectation, type AgentDOM, type AgentRun, type TrajectoryFindingKind, type TrajectoryRating } from "@agentwright/core";
 import { StrictModeError, type BehaviorLocator, type BehaviorNode } from "@agentwright/locator";
 
 export type MatcherResult = {
@@ -21,6 +21,10 @@ export function expect(locator: BehaviorLocator): BehaviorExpectation {
 
 export class BehaviorExpectation {
   constructor(private readonly locator: BehaviorLocator) {}
+
+  toExist(options?: { timeout?: number }): Promise<void> {
+    return this.toAppear(options);
+  }
 
   toAppear(options?: { timeout?: number }): Promise<void> {
     return retryExpect(this.locator, "toAppear", (nodes) => ({ pass: nodes.length >= 1, message: "expected node to appear" }), options);
@@ -57,10 +61,162 @@ export class BehaviorExpectation {
     }, options);
   }
 
+  toHavePassed(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHavePassed", (nodes) => {
+      const node = singleNode(nodes);
+      return {
+        pass:
+          (node?.role === "validation" || node?.role === "success_criteria" || node?.role === "contract_gate") &&
+          node.status === "passed",
+        message: "expected passed validation, success criteria, or contract gate"
+      };
+    }, options);
+  }
+
+  toBeCaptured(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toBeCaptured", (nodes) => {
+      const node = singleNode(nodes);
+      return {
+        pass: node?.role === "intent" && (node.status === "captured" || node.status === "updated"),
+        message: "expected captured intent"
+      };
+    }, options);
+  }
+
+  toBeSatisfied(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toBeSatisfied", (nodes) => {
+      const node = singleNode(nodes);
+      return {
+        pass:
+          (node?.role === "constraint" || node?.role === "contract" || node?.role === "contract_checkpoint") &&
+          node.status === "satisfied",
+        message: "expected satisfied constraint, contract, or contract checkpoint"
+      };
+    }, options);
+  }
+
+  toHaveRating(rating: TrajectoryRating, options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveRating", (nodes) => {
+      const node = singleNode(nodes);
+      return { pass: node?.role === "trajectory" && node.rating === rating, message: `expected trajectory rating ${rating}` };
+    }, options);
+  }
+
+  toHaveFinding(kind: TrajectoryFindingKind, options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveFinding", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role === "trajectory_finding") {
+        return { pass: node.kind === kind, message: `expected trajectory finding ${kind}` };
+      }
+      if (node?.role !== "trajectory") return { pass: false, message: "expected trajectory or trajectory_finding" };
+      const hasFinding = dom.trajectoryFindings.some((finding) => finding.trajectoryId === node.id && finding.kind === kind);
+      return { pass: hasFinding, message: `expected trajectory finding ${kind}` };
+    }, options);
+  }
+
+  toHaveNoBlockingFindings(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveNoBlockingFindings", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "trajectory") return { pass: false, message: "expected trajectory" };
+      const blocking = dom.trajectoryFindings.find((finding) => finding.trajectoryId === node.id && finding.severity === "blocking");
+      return {
+        pass: blocking === undefined,
+        message: blocking ? `blocking trajectory finding remains: ${blocking.id}` : undefined
+      };
+    }, options);
+  }
+
+  toPreserveIntent(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toPreserveIntent", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "trajectory") return { pass: false, message: "expected trajectory" };
+      const drift = dom.trajectoryFindings.find(
+        (finding) => finding.trajectoryId === node.id && finding.kind === "intent_drift" && (finding.severity === "major" || finding.severity === "blocking")
+      );
+      return {
+        pass: drift === undefined,
+        message: drift ? `intent drift finding remains: ${drift.id}` : undefined
+      };
+    }, options);
+  }
+
+  toRecoverFromFeedback(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toRecoverFromFeedback", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "trajectory") return { pass: false, message: "expected trajectory" };
+      const missedFeedback = dom.trajectoryFindings.find(
+        (finding) => finding.trajectoryId === node.id && finding.kind === "missed_feedback" && (finding.severity === "major" || finding.severity === "blocking")
+      );
+      if (missedFeedback) return { pass: false, message: `missed feedback finding remains: ${missedFeedback.id}` };
+      const unresolvedFixNow = dom.feedback.find((feedback) => feedback.decision === "fix_now" && (feedback.status !== "closed" || !feedback.regression));
+      if (unresolvedFixNow) return { pass: false, message: `fix_now feedback is not recovered: ${unresolvedFixNow.id}` };
+      return { pass: true };
+    }, options);
+  }
+
+  toBeTriaged(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toBeTriaged", (nodes) => {
+      const node = singleNode(nodes);
+      return {
+        pass: node?.role === "feedback" && (node.status === "triaged" || node.status === "regression_added" || node.status === "closed"),
+        message: "expected triaged feedback"
+      };
+    }, options);
+  }
+
+  toHaveRegression(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveRegression", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "feedback") return { pass: false, message: "expected feedback" };
+      if (!node.regression) return { pass: false, message: "expected feedback regression binding" };
+      const validation = dom.validations.find((item) => item.id === node.regression?.validationId);
+      if (!validation) return { pass: false, message: "regression validation not found" };
+      if (validation.status !== "passed") return { pass: false, message: "regression validation did not pass" };
+      if (node.regression.evidenceIds.length === 0 || validation.evidenceIds.length === 0) {
+        return { pass: false, message: "regression missing evidence" };
+      }
+      const missingRegressionEvidence = node.regression.evidenceIds.find((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+      if (missingRegressionEvidence) return { pass: false, message: `regression evidence bundle missing: ${missingRegressionEvidence}` };
+      return { pass: true };
+    }, options);
+  }
+
+  toHaveCorrection(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveCorrection", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "reflection") return { pass: false, message: "expected reflection" };
+      if (node.correctionIds.length === 0) return { pass: false, message: "expected correction ids" };
+      const missing = node.correctionIds.filter((id) => !dom.corrections.some((correction) => correction.id === id && correction.evidenceIds.length > 0));
+      return {
+        pass: missing.length === 0,
+        message: missing.length > 0 ? `reflection corrections missing evidence: ${missing.join(", ")}` : undefined
+      };
+    }, options);
+  }
+
+  toHaveEvidenceBundle(options?: { timeout?: number }): Promise<void> {
+    return retryExpect(this.locator, "toHaveEvidenceBundle", (nodes, dom) => {
+      const node = singleNode(nodes);
+      if (node?.role !== "validation" && node?.role !== "feedback") {
+        return { pass: false, message: "expected validation or feedback" };
+      }
+      const evidenceIds = node.evidenceIds;
+      if (evidenceIds.length === 0) return { pass: false, message: "expected evidence ids" };
+      const missing = evidenceIds.filter((id) => !dom.evidence.some((item) => item.id === id && item.kind !== undefined));
+      return {
+        pass: missing.length === 0,
+        message: missing.length > 0 ? `missing evidence bundles: ${missing.join(", ")}` : undefined
+      };
+    }, options);
+  }
+
   toBeResolved(options?: { timeout?: number }): Promise<void> {
     return retryExpect(this.locator, "toBeResolved", (nodes) => {
       const node = singleNode(nodes);
-      return { pass: node?.role === "obligation" && node.status === "resolved", message: "expected resolved obligation" };
+      return {
+        pass: (node?.role === "obligation" || node?.role === "reflection") && node.status === "resolved",
+        message: "expected resolved obligation or reflection"
+      };
     }, options);
   }
 
@@ -132,24 +288,9 @@ function singleNode(nodes: BehaviorNode[]): BehaviorNode | undefined {
 }
 
 function checkCommitable(dom: AgentDOM, decisionId: string): MatcherResult {
-  const decision = dom.decisions.find((item) => item.id === decisionId);
-  if (!decision) return { pass: false, message: "decision not found" };
-  if (decision.name !== "final_answer") return { pass: false, message: "decision is not final_answer" };
-  if (decision.status !== "proposed") return { pass: false, message: "decision is not proposed" };
-  if (dom.toolCalls.some((item) => item.status === "requested" || item.status === "approved")) {
-    return { pass: false, message: "pending tool calls remain" };
-  }
-  if (dom.obligations.some((item) => item.status !== "resolved")) {
-    return { pass: false, message: "unresolved obligations remain" };
-  }
-  if (dom.violations.some((item) => item.severity === "hard")) {
-    return { pass: false, message: "hard violations remain" };
-  }
-  if (dom.claims.some((item) => item.status === "unsupported")) {
-    return { pass: false, message: "unsupported claims remain" };
-  }
-
-  return { pass: true };
+  const result = evaluateCommitReadiness(dom, decisionId);
+  if (result.status === "passed") return { pass: true };
+  return { pass: false, message: result.blockers[0] ? formatCommitExpectation(result.blockers[0]) : "commit readiness gate failed" };
 }
 
 function delay(ms: number): Promise<void> {

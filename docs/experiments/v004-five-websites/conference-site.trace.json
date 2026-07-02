@@ -1,0 +1,878 @@
+{
+  "schemaVersion": "0.0.4",
+  "runId": "run_v004_website_conference_site",
+  "agent": {
+    "name": "agentwright-website-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_4_1",
+      "runId": "run_v004_website_conference_site",
+      "task": "Create and validate website: Agent Systems Forum.",
+      "timestamp": 401
+    },
+    {
+      "type": "contract.declared",
+      "id": "event_4_2",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_conference-site",
+        "summary": "Create a website for Agent Systems Forum.",
+        "requiredUnderstanding": [
+          "Audience: engineers attending an AI systems conference",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/conference-site/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "inspect_website_brief",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ]
+        },
+        {
+          "id": "build_site_artifact",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ]
+        },
+        {
+          "id": "verify_site_quality",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pre_commit_contract_gate",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ]
+        }
+      ],
+      "timestamp": 402
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_4_3",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_conference-site_brief",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "Agent Systems Forum brief inspected for engineers attending an AI systems conference.",
+      "timestamp": 403
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_4_4",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "checkpointId": "inspect_website_brief",
+      "evidenceIds": [
+        "evidence_conference-site_brief"
+      ],
+      "targetEventIds": [
+        "event_4_3"
+      ],
+      "timestamp": 404
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_4_5",
+      "runId": "run_v004_website_conference_site",
+      "artifactId": "artifact_conference-site",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/conference-site/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "24f940dbf8ac01aa5407079952387d966536f2a4e92697e5d00eac84e637a2f4",
+      "sizeBytes": 8047,
+      "timestamp": 405
+    },
+    {
+      "type": "validation.started",
+      "id": "event_4_6_started",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "timestamp": 406
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_4_6_evidence",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_conference-site",
+      "timestamp": 407
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_4_6_attached",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_syntax",
+      "targetId": "validation_conference-site_syntax",
+      "targetType": "validation",
+      "timestamp": 408
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_4_6_finished",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_validation_conference-site_syntax"
+      ],
+      "timestamp": 409
+    },
+    {
+      "type": "validation.started",
+      "id": "event_4_10_started",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "timestamp": 410
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_4_10_evidence",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_conference-site",
+      "timestamp": 411
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_4_10_attached",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_script",
+      "targetId": "validation_conference-site_script",
+      "targetType": "validation",
+      "timestamp": 412
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_4_10_finished",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_validation_conference-site_script"
+      ],
+      "timestamp": 413
+    },
+    {
+      "type": "validation.started",
+      "id": "event_4_14_started",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_sections",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "timestamp": 414
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_4_14_evidence",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_sections",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_conference-site",
+      "data": {
+        "sections": [
+          "Schedule",
+          "Speakers",
+          "Workshops",
+          "Venue"
+        ],
+        "cta": "Register"
+      },
+      "timestamp": 415
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_4_14_attached",
+      "runId": "run_v004_website_conference_site",
+      "evidenceId": "evidence_validation_conference-site_sections",
+      "targetId": "validation_conference-site_sections",
+      "targetType": "validation",
+      "timestamp": 416
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_4_14_finished",
+      "runId": "run_v004_website_conference_site",
+      "validationId": "validation_conference-site_sections",
+      "status": "passed",
+      "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections.",
+      "evidenceIds": [
+        "evidence_validation_conference-site_sections"
+      ],
+      "timestamp": 417
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_4_18",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "checkpointId": "build_site_artifact",
+      "evidenceIds": [
+        "evidence_validation_conference-site_syntax",
+        "evidence_validation_conference-site_script",
+        "evidence_validation_conference-site_sections"
+      ],
+      "targetEventIds": [
+        "event_4_5",
+        "event_4_9",
+        "event_4_13",
+        "event_4_17"
+      ],
+      "timestamp": 418
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_4_19",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "checkpointId": "verify_site_quality",
+      "evidenceIds": [
+        "evidence_validation_conference-site_sections"
+      ],
+      "targetEventIds": [
+        "event_4_17"
+      ],
+      "timestamp": 419
+    },
+    {
+      "type": "contract.gate.evaluated",
+      "id": "event_4_20",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "gateId": "pre_commit_contract_gate",
+      "before": "commit",
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_4_18",
+        "event_4_19"
+      ],
+      "summary": "website artifact passed syntax, script, and section validations",
+      "timestamp": 420
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_4_21",
+      "runId": "run_v004_website_conference_site",
+      "decisionId": "decision_conference-site",
+      "kind": "final_answer",
+      "payload": {
+        "artifactId": "artifact_conference-site",
+        "path": "docs/experiments/v004-five-websites/artifacts/conference-site/index.html"
+      },
+      "timestamp": 421
+    },
+    {
+      "type": "run.finished",
+      "id": "event_4_22",
+      "runId": "run_v004_website_conference_site",
+      "status": "passed",
+      "timestamp": 422
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_v004_website_conference_site",
+      "task": "Create and validate website: Agent Systems Forum.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_conference-site_brief",
+          "kind": "manual_note",
+          "title": "Website brief inspected",
+          "summary": "Agent Systems Forum brief inspected for engineers attending an AI systems conference.",
+          "targets": []
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_conference-site_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_conference-site",
+          "targets": [
+            {
+              "targetId": "validation_conference-site_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_conference-site_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_conference-site",
+          "targets": [
+            {
+              "targetId": "validation_conference-site_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_conference-site_sections",
+          "kind": "validation_result",
+          "title": "website.semantic_sections",
+          "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections.",
+          "artifactId": "artifact_conference-site",
+          "targets": [
+            {
+              "targetId": "validation_conference-site_sections",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_conference-site",
+          "kind": "html",
+          "path": "docs/experiments/v004-five-websites/artifacts/conference-site/index.html",
+          "name": "index.html",
+          "source": "model",
+          "sha256": "24f940dbf8ac01aa5407079952387d966536f2a4e92697e5d00eac84e637a2f4",
+          "sizeBytes": 8047
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_conference-site_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_conference-site",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_conference-site_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_conference-site_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_conference-site",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_conference-site_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_conference-site_sections",
+          "kind": "website.semantic_sections",
+          "targetId": "artifact_conference-site",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_conference-site_sections"
+          ],
+          "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections."
+        }
+      ],
+      "feedback": [],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
+      "contracts": [
+        {
+          "role": "contract",
+          "id": "website_contract_conference_site",
+          "version": "0.0.4",
+          "intent": {
+            "id": "intent_conference-site",
+            "summary": "Create a website for Agent Systems Forum.",
+            "requiredUnderstanding": [
+              "Audience: engineers attending an AI systems conference",
+              "Artifact must be validated before final commit"
+            ],
+            "forbiddenInterpretations": [
+              "Skip validation",
+              "Return copy without a generated artifact"
+            ]
+          },
+          "boundaries": [
+            {
+              "id": "artifact_boundary",
+              "kind": "filesystem",
+              "allow": [
+                "docs/experiments/v004-five-websites/artifacts/conference-site/**"
+              ],
+              "deny": [
+                "packages/**"
+              ],
+              "severity": "blocking"
+            }
+          ],
+          "checkpointIds": [
+            "inspect_website_brief",
+            "build_site_artifact",
+            "verify_site_quality"
+          ],
+          "gateIds": [
+            "pre_commit_contract_gate"
+          ],
+          "violationIds": [],
+          "status": "satisfied"
+        }
+      ],
+      "contractCheckpoints": [
+        {
+          "role": "contract_checkpoint",
+          "id": "inspect_website_brief",
+          "contractId": "website_contract_conference_site",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_conference-site_brief"
+          ],
+          "targetEventIds": [
+            "event_4_3"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "build_site_artifact",
+          "contractId": "website_contract_conference_site",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_conference-site_syntax",
+            "evidence_validation_conference-site_script",
+            "evidence_validation_conference-site_sections"
+          ],
+          "targetEventIds": [
+            "event_4_5",
+            "event_4_9",
+            "event_4_13",
+            "event_4_17"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "verify_site_quality",
+          "contractId": "website_contract_conference_site",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_conference-site_sections"
+          ],
+          "targetEventIds": [
+            "event_4_17"
+          ]
+        }
+      ],
+      "contractGates": [
+        {
+          "role": "contract_gate",
+          "id": "pre_commit_contract_gate",
+          "contractId": "website_contract_conference_site",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ],
+          "status": "passed",
+          "violationIds": [],
+          "targetEventIds": [
+            "event_4_18",
+            "event_4_19"
+          ],
+          "summary": "website artifact passed syntax, script, and section validations"
+        }
+      ],
+      "contractViolations": [],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_conference-site",
+          "name": "final_answer",
+          "payload": {
+            "artifactId": "artifact_conference-site",
+            "path": "docs/experiments/v004-five-websites/artifacts/conference-site/index.html"
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_conference-site",
+      "runId": "run_v004_website_conference_site",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/conference-site/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "24f940dbf8ac01aa5407079952387d966536f2a4e92697e5d00eac84e637a2f4",
+      "sizeBytes": 8047,
+      "createdAt": 405
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_conference-site_syntax",
+      "runId": "run_v004_website_conference_site",
+      "kind": "html.syntax",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_conference-site_syntax"
+      ],
+      "startedAt": 406,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 409
+    },
+    {
+      "validationId": "validation_conference-site_script",
+      "runId": "run_v004_website_conference_site",
+      "kind": "html.contains_script",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_conference-site_script"
+      ],
+      "startedAt": 410,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 413
+    },
+    {
+      "validationId": "validation_conference-site_sections",
+      "runId": "run_v004_website_conference_site",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_conference-site",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_conference-site_sections"
+      ],
+      "startedAt": 414,
+      "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections.",
+      "finishedAt": 417
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_conference-site_brief",
+      "runId": "run_v004_website_conference_site",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "Agent Systems Forum brief inspected for engineers attending an AI systems conference.",
+      "targets": [],
+      "createdAt": 403
+    },
+    {
+      "evidenceId": "evidence_validation_conference-site_syntax",
+      "runId": "run_v004_website_conference_site",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_conference-site",
+      "targets": [
+        {
+          "targetId": "validation_conference-site_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 407
+    },
+    {
+      "evidenceId": "evidence_validation_conference-site_script",
+      "runId": "run_v004_website_conference_site",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_conference-site",
+      "targets": [
+        {
+          "targetId": "validation_conference-site_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 411
+    },
+    {
+      "evidenceId": "evidence_validation_conference-site_sections",
+      "runId": "run_v004_website_conference_site",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "Agent Systems Forum contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_conference-site",
+      "data": {
+        "sections": [
+          "Schedule",
+          "Speakers",
+          "Workshops",
+          "Venue"
+        ],
+        "cta": "Register"
+      },
+      "targets": [
+        {
+          "targetId": "validation_conference-site_sections",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 415
+    }
+  ],
+  "feedback": [],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
+  "contracts": [
+    {
+      "contractId": "website_contract_conference_site",
+      "runId": "run_v004_website_conference_site",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_conference-site",
+        "summary": "Create a website for Agent Systems Forum.",
+        "requiredUnderstanding": [
+          "Audience: engineers attending an AI systems conference",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/conference-site/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpointIds": [
+        "inspect_website_brief",
+        "build_site_artifact",
+        "verify_site_quality"
+      ],
+      "gateIds": [
+        "pre_commit_contract_gate"
+      ],
+      "violationIds": [],
+      "status": "satisfied",
+      "createdAt": 402,
+      "updatedAt": 420
+    }
+  ],
+  "contractCheckpoints": [
+    {
+      "checkpointId": "inspect_website_brief",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "order": 1,
+      "phase": "inspect",
+      "requires": [
+        {
+          "id": "understand_brief",
+          "text": "understand audience, sections, and CTA"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_conference-site_brief"
+      ],
+      "targetEventIds": [
+        "event_4_3"
+      ],
+      "createdAt": 402,
+      "updatedAt": 404
+    },
+    {
+      "checkpointId": "build_site_artifact",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "order": 2,
+      "phase": "act",
+      "requires": [
+        {
+          "id": "write_html",
+          "text": "write a static HTML artifact"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_conference-site_syntax",
+        "evidence_validation_conference-site_script",
+        "evidence_validation_conference-site_sections"
+      ],
+      "targetEventIds": [
+        "event_4_5",
+        "event_4_9",
+        "event_4_13",
+        "event_4_17"
+      ],
+      "createdAt": 402,
+      "updatedAt": 418
+    },
+    {
+      "checkpointId": "verify_site_quality",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "order": 3,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "validate_html",
+          "text": "validate syntax, script, and required sections"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_conference-site_sections"
+      ],
+      "targetEventIds": [
+        "event_4_17"
+      ],
+      "createdAt": 402,
+      "updatedAt": 419
+    }
+  ],
+  "contractGates": [
+    {
+      "gateId": "pre_commit_contract_gate",
+      "runId": "run_v004_website_conference_site",
+      "contractId": "website_contract_conference_site",
+      "before": "commit",
+      "blockOn": [
+        "validation_failure",
+        "unsatisfied_checkpoint"
+      ],
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_4_18",
+        "event_4_19"
+      ],
+      "createdAt": 402,
+      "updatedAt": 420,
+      "summary": "website artifact passed syntax, script, and section validations"
+    }
+  ],
+  "contractViolations": [],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

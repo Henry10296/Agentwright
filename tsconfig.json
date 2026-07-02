@@ -5,6 +5,12 @@
       "path": "./packages/core"
     },
     {
+      "path": "./packages/artifact"
+    },
+    {
+      "path": "./packages/validation"
+    },
+    {
       "path": "./packages/locator"
     },
     {
@@ -15,6 +21,9 @@
     },
     {
       "path": "./packages/adapters"
+    },
+    {
+      "path": "./packages/report"
     },
     {
       "path": "./packages/test"

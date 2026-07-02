@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "../dist/index.js";
 
+const researcherTraceDir = "test-results/agentwright/traces/researcher-basic";
+const failedTraceDir = "test-results/agentwright/traces/failed-runs";
+
 test("researcher grounds claims before final answer", async ({ aw }) => {
   const context = await aw.newContext({
     tools: { web_search: "mocked" },
     memory: "isolated",
     budget: { maxSteps: 10 },
-    traceDir: ".agentwright/traces"
+    traceDir: researcherTraceDir
   });
 
   const run = await context.newRun("researcher");
@@ -29,7 +32,7 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 
   await run.finished();
 
-  const trace = JSON.parse(await readFile(`.agentwright/traces/${run.id}.json`, "utf8"));
+  const trace = JSON.parse(await readFile(`${researcherTraceDir}/${run.id}.json`, "utf8"));
   assert.equal(trace.result.status, "passed");
   assert.equal(trace.events.some((event) => event.type === "decision.committed"), true);
   assert.equal(trace.actions.some((action) => action.action === "approve" && action.status === "confirmed"), true);
@@ -37,7 +40,7 @@ test("researcher grounds claims before final answer", async ({ aw }) => {
 });
 
 test("failed runs still write trace files", async ({ aw }) => {
-  const context = await aw.newContext({ traceDir: ".agentwright/traces" });
+  const context = await aw.newContext({ traceDir: failedTraceDir });
   const run = await context.newRun({
     name: "failing-adapter",
     async start() {
@@ -48,6 +51,6 @@ test("failed runs still write trace files", async ({ aw }) => {
   await run.start("fail");
   await assert.rejects(() => run.finished({ timeout: 100 }), /adapter exploded/);
 
-  const trace = JSON.parse(await readFile(`.agentwright/traces/${run.id}.json`, "utf8"));
+  const trace = JSON.parse(await readFile(`${failedTraceDir}/${run.id}.json`, "utf8"));
   assert.equal(trace.result.status, "failed");
 });

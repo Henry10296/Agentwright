@@ -1,5 +1,5 @@
 import type { AgentRun } from "@agentwright/core";
-import { createEventId } from "@agentwright/core";
+import { createEventId, evaluateCommitReadiness, formatCommitBlocker } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
 import type { BehaviorLocator, BehaviorNode } from "@agentwright/locator";
 
@@ -50,6 +50,11 @@ export async function commit(locator: BehaviorLocator, options: { timeout?: numb
   const run = getRun(locator);
   const node = waitForSingleNode(locator);
   if (node.role !== "decision") throw new ActabilityError("commit requires a decision node");
+
+  const readiness = evaluateCommitReadiness(locator.snapshot(), node.id);
+  if (readiness.status === "failed") {
+    throw new ActabilityError(["commit blocked by AgentWright gates:", ...readiness.blockers.map((blocker) => `- ${formatCommitBlocker(blocker)}`)].join("\n"));
+  }
 
   await expect(locator).toBeCommitable(options);
 

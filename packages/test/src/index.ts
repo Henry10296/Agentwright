@@ -2,10 +2,32 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import nodeTest from "node:test";
 import { approve, block, commit } from "@agentwright/actions";
-import { MockResearcherAdapter } from "@agentwright/adapters";
-import { AgentContext, type AgentAdapter, type AgentContextOptions, type AgentRun } from "@agentwright/core";
+import { MockResearcherAdapter, OllamaAdapter, ReflectiveSelfCorrectionAdapter } from "@agentwright/adapters";
+import { AgentContext, createAgentContract, createEventId, type AgentAdapter, type AgentContextOptions, type AgentContract, type AgentContractInput, type AgentRun } from "@agentwright/core";
 import { expect } from "@agentwright/expect";
-import { BehaviorLocator, type AgentDOMSnapshotProvider, type LocatorQuery, type BehaviorNode, getByRole as baseGetByRole } from "@agentwright/locator";
+import {
+  BehaviorLocator,
+  type AgentDOMSnapshotProvider,
+  type LocatorQuery,
+  type BehaviorNode,
+  getByArtifact as baseGetByArtifact,
+  getByCheckpoint as baseGetByCheckpoint,
+  getByContract as baseGetByContract,
+  getByContractViolation as baseGetByContractViolation,
+  getByCorrection as baseGetByCorrection,
+  getByEvidence as baseGetByEvidence,
+  getByFeedback as baseGetByFeedback,
+  getByGate as baseGetByGate,
+  getByConstraint as baseGetByConstraint,
+  getByIntent as baseGetByIntent,
+  getByPlan as baseGetByPlan,
+  getByReflection as baseGetByReflection,
+  getByRole as baseGetByRole,
+  getBySuccessCriteria as baseGetBySuccessCriteria,
+  getByTrajectory as baseGetByTrajectory,
+  getByTrajectoryFinding as baseGetByTrajectoryFinding,
+  getByValidation as baseGetByValidation
+} from "@agentwright/locator";
 import type { AgentRole } from "@agentwright/core";
 
 export { expect };
@@ -28,6 +50,10 @@ export function test(name: string, fn: (fixtures: TestFixtures) => Promise<void>
 export class AgentWright {
   private readonly contexts: TestAgentContext[] = [];
 
+  contract(input: AgentContractInput): AgentContract {
+    return createAgentContract(input);
+  }
+
   async newContext(options: AgentContextOptions = {}): Promise<TestAgentContext> {
     const context = new TestAgentContext(new AgentContext(options));
     this.contexts.push(context);
@@ -44,7 +70,7 @@ export class TestAgentContext {
 
   async newRun(agent: string | AgentAdapter): Promise<TestAgentRun> {
     const adapter = typeof agent === "string" ? resolveAdapter(agent) : agent;
-    return new TestAgentRun(await this.context.newRun(adapter), this.context.options.traceDir ?? ".agentwright/traces");
+    return new TestAgentRun(await this.context.newRun(adapter), this.context.options.traceDir ?? "test-results/agentwright/traces");
   }
 
   async dispose(): Promise<void> {
@@ -102,6 +128,85 @@ export class TestAgentRun {
     return this.getByRole("decision", { name });
   }
 
+  getByArtifact(nameOrPath: string | RegExp): ActionableLocator {
+    return this.getByRole("artifact", { name: nameOrPath });
+  }
+
+  getByValidation(kindOrName: string | RegExp): ActionableLocator {
+    return this.getByRole("validation", { name: kindOrName });
+  }
+
+  getByEvidence(titleOrKind: string | RegExp): ActionableLocator {
+    return this.getByRole("evidence", { name: titleOrKind });
+  }
+
+  getByFeedback(textOrCategory: string | RegExp): ActionableLocator {
+    return this.getByRole("feedback", { name: textOrCategory });
+  }
+
+  getByIntent(text: string | RegExp): ActionableLocator {
+    return this.getByRole("intent", { name: text });
+  }
+
+  getByConstraint(text: string | RegExp): ActionableLocator {
+    return this.getByRole("constraint", { name: text });
+  }
+
+  getBySuccessCriteria(text: string | RegExp): ActionableLocator {
+    return this.getByRole("success_criteria", { name: text });
+  }
+
+  getByPlan(text: string | RegExp): ActionableLocator {
+    return this.getByRole("plan", { name: text });
+  }
+
+  getByTrajectory(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("trajectory", { name });
+  }
+
+  getByTrajectoryFinding(kind: string | RegExp): ActionableLocator {
+    return this.getByRole("trajectory_finding", { name: kind });
+  }
+
+  getByContract(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("contract", { name });
+  }
+
+  getByCheckpoint(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_checkpoint", { name });
+  }
+
+  getByGate(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_gate", { name });
+  }
+
+  getByContractViolation(name: string | RegExp): ActionableLocator {
+    return this.getByRole("contract_violation", { name });
+  }
+
+  getByReflection(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("reflection", { name });
+  }
+
+  getByCorrection(name: string | RegExp = /.*/): ActionableLocator {
+    return this.getByRole("correction", { name });
+  }
+
+  declareContract(contract: AgentContract): void {
+    this.inner.controller.emit({
+      type: "contract.declared",
+      id: createEventId(),
+      runId: this.inner.id,
+      contractId: contract.contractId,
+      version: contract.version,
+      intent: contract.intent,
+      boundaries: contract.boundaries,
+      checkpoints: contract.checkpoints,
+      gates: contract.gates,
+      timestamp: Date.now()
+    });
+  }
+
   private async writeTrace(): Promise<void> {
     const tracePath = join(this.traceDir, `${this.inner.id}.json`);
     await mkdir(dirname(tracePath), { recursive: true });
@@ -150,11 +255,77 @@ export class ActionableLocator extends BehaviorLocator {
 
 function resolveAdapter(agent: string): AgentAdapter {
   if (agent === "researcher" || agent === "mock-researcher") return new MockResearcherAdapter();
+  if (agent === "ollama") return new OllamaAdapter();
+  if (agent === "reflective-self-correction") return new ReflectiveSelfCorrectionAdapter();
   throw new Error(`Unknown test agent: ${agent}`);
 }
 
 export function getByRole(snapshotProvider: AgentDOMSnapshotProvider, role: AgentRole, options: { name?: string | RegExp } = {}): BehaviorLocator {
   return baseGetByRole(snapshotProvider, role, options);
+}
+
+export function getByArtifact(snapshotProvider: AgentDOMSnapshotProvider, nameOrPath: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByArtifact(snapshotProvider, nameOrPath, run);
+}
+
+export function getByValidation(snapshotProvider: AgentDOMSnapshotProvider, kindOrName: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByValidation(snapshotProvider, kindOrName, run);
+}
+
+export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleOrKind: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByEvidence(snapshotProvider, titleOrKind, run);
+}
+
+export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByFeedback(snapshotProvider, textOrCategory, run);
+}
+
+export function getByIntent(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByIntent(snapshotProvider, text, run);
+}
+
+export function getByConstraint(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByConstraint(snapshotProvider, text, run);
+}
+
+export function getBySuccessCriteria(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetBySuccessCriteria(snapshotProvider, text, run);
+}
+
+export function getByPlan(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByPlan(snapshotProvider, text, run);
+}
+
+export function getByTrajectory(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByTrajectory(snapshotProvider, name, run);
+}
+
+export function getByTrajectoryFinding(snapshotProvider: AgentDOMSnapshotProvider, kind: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByTrajectoryFinding(snapshotProvider, kind, run);
+}
+
+export function getByContract(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByContract(snapshotProvider, name, run);
+}
+
+export function getByCheckpoint(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByCheckpoint(snapshotProvider, name, run);
+}
+
+export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByGate(snapshotProvider, name, run);
+}
+
+export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return baseGetByContractViolation(snapshotProvider, name, run);
+}
+
+export function getByReflection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByReflection(snapshotProvider, name, run);
+}
+
+export function getByCorrection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return baseGetByCorrection(snapshotProvider, name, run);
 }
 
 export type { BehaviorNode };
