@@ -1,33 +1,79 @@
 {
   "name": "agentwright",
-  "version": "0.0.5",
-  "private": true,
-  "description": "Meta-test runner for agents to inspect, reflect on, and correct their own behavior.",
+  "version": "0.1.0",
+  "description": "CI-grade behavior testing for AI agent traces.",
   "type": "module",
-  "bin": {
-    "agentwright": "./packages/report/dist/cli.js"
+  "license": "UNLICENSED",
+  "keywords": [
+    "agent",
+    "agent-testing",
+    "mcp",
+    "trace",
+    "ci"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Henry10296/Agentwright.git"
   },
+  "bugs": {
+    "url": "https://github.com/Henry10296/Agentwright/issues"
+  },
+  "homepage": "https://github.com/Henry10296/Agentwright#readme",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./mcp": "./dist/mcp.js"
+  },
+  "bin": {
+    "agentwright": "dist/cli.js",
+    "agentwright-mcp": "dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs/INDEX.md",
+    "docs/CLI.md",
+    "docs/MCP.md",
+    "docs/V0_0_4_DESIGN.md",
+    "docs/V0_0_5_DESIGN.md",
+    "agentwright.cmd",
+    "agentwright.ps1"
+  ],
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && node scripts/build-package.mjs && tsc -p tsconfig.package.json",
+    "build:workspace": "tsc -b",
+    "prepack": "npm run build",
     "test": "tsc -b && node --test packages/*/test/*.test.mjs",
+    "smoke:package": "node scripts/smoke-package.mjs",
     "check": "node scripts/check-workspace.mjs",
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
     "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
     "demo:v004:five-websites": "tsc -b && node scripts/run-v004-five-websites.mjs",
     "demo:v005:self-reflection": "tsc -b && node scripts/run-v005-self-reflection.mjs",
-    "aw:test": "node packages/report/dist/cli.js test",
-    "report": "node packages/report/dist/cli.js report",
-    "cli": "node packages/report/dist/cli.js"
+    "aw:test": "node dist/cli.js test",
+    "report": "node dist/cli.js report",
+    "cli": "node dist/cli.js",
+    "mcp": "node dist/mcp.js"
   },
   "dependencies": {
-    "@agentwright/report": "workspace:*"
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
+    "esbuild": "0.25.0",
     "typescript": "^5.8.3"
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "directories": {
+    "doc": "docs"
+  },
+  "author": ""
 }

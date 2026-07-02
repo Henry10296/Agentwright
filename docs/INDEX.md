@@ -1,0 +1,30 @@
+# AgentWright Documentation Index
+
+Purpose: CI-grade AI agent trace testing.
+
+Core boundary:
+
+```text
+Playwright tests UI behavior.
+AgentWright tests agent-internal behavior.
+```
+
+## Documents
+
+```text
+README.md             Install, pack, CLI, MCP, and API
+docs/CLI.md           Packaged CLI reference
+docs/MCP.md           MCP server reference
+docs/V0_0_4_DESIGN.md Contract-gate design
+docs/V0_0_5_DESIGN.md Reflection correction design
+```
+
+## Validation
+
+```powershell
+corepack pnpm run build
+corepack pnpm test
+corepack pnpm run smoke:package
+```
+
+Model output can provide traces. Deterministic AgentWright gates decide pass or fail.
