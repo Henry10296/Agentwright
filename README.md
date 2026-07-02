@@ -1,39 +1,52 @@
 # AgentWright
 
-Meta-tests for Agent Runs.
+CI-grade AI agent trace testing.
 
-AgentWright is a validation environment for agents that need to inspect their own behavior, reflect on failures, and correct themselves before committing an answer. Its CLI is the external test entrypoint: another agent, CI job, or harness can feed AgentWright a trace and receive a pass/fail result plus reflection hints.
+AgentWright validates agent behavior before a commit or final answer. It checks intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness.
 
-AgentWright is not a web app tester, a general eval platform, or an artifact generator. Its core job is to test an agent from the inside: intent capture, constraints, plan, tool path, evidence, trajectory findings, contract violations, reflection hints, and final commit actability.
-
-The public mental model is:
-
-```plain text
+```text
 Playwright tests UI behavior.
 AgentWright tests agent-internal behavior.
 ```
 
-AgentWright validates this core loop:
+AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but a model should not decide the final pass or fail state.
 
-```plain text
-AgentRun -> AgentEvent[] -> AgentDOM -> Locator -> Action / Expect -> Trajectory Review -> Reflection -> Correction -> Trace JSON -> CLI Gate
+## Install And Pack
+
+Build and pack:
+
+```powershell
+corepack pnpm install
+corepack pnpm run build
+npm pack
 ```
 
-The current release is intentionally narrow. It focuses on observable internal agent behavior, not claims about model cognition.
+Install the package tarball:
 
-## CLI Test Runner
-
-The primary external interface is a Playwright-style command surface:
-
-```bash
-agentwright
+```powershell
+npm install -g .\agentwright-0.1.0.tgz
+agentwright -h
+agentwright-mcp --help
 ```
 
-That prints the command index. Each subcommand is implemented as its own TypeScript command module behind the single `cli.ts` entrypoint.
+Binaries:
 
-Current command surface:
+```text
+agentwright      CLI: test, check, inspect, report
+agentwright-mcp  MCP stdio server
+```
 
-```plain text
+## CLI
+
+```powershell
+agentwright test docs/experiments/v004-five-websites
+agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+agentwright report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
+```
+
+Commands:
+
+```text
 agentwright test              Run trace meta-tests
 agentwright inspect           Inspect one trace
 agentwright check             Run one fine-grained behavior check
@@ -49,190 +62,115 @@ agentwright init              Create agentwright.config.json
 agentwright show-report       Print saved runner results
 ```
 
-The main external test command is:
-
-```bash
-agentwright test [trace-or-dir...]
-```
-
-In this workspace:
-
-```powershell
-.\agentwright.cmd test docs/experiments/v004-five-websites
-```
-
-Windows PowerShell does not load executables from the current directory as bare commands. If PowerShell suggests `.\agentwright`, use the checked-in command shim explicitly:
-
-```powershell
-.\agentwright.cmd -h
-.\agentwright.cmd test -h
-.\agentwright.cmd test docs/experiments/v004-five-websites
-```
-
-The package-manager path is also available after installing workspace links:
-
-```powershell
-corepack pnpm exec agentwright -h
-corepack pnpm exec agentwright test docs/experiments/v004-five-websites
-```
-
-After package install/link, the command is the package bin:
-
-```bash
-agentwright test docs/experiments/v004-five-websites
-```
-
-The pnpm script remains available:
-
-```bash
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates
-```
-
 Exit codes:
 
-- `0`: the agent behavior passed the meta-test.
-- `2`: AgentWright found blockers and printed reflection hints.
-- `1`: CLI usage or trace loading failed.
-
-Useful variants:
-
-```bash
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --reporter json
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates --output test-results/agentwright
-corepack pnpm run aw:test -- docs/experiments/v004-contract-gates/trace.json --report docs/experiments/v004-contract-gates/TRACE_REPORT.md
-corepack pnpm run cli -- inspect docs/experiments/v004-contract-gates/trace.json
-corepack pnpm exec agentwright check reflection test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright check correction test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright check commit test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright trace list test-results/agentwright/cli/self-correcting.trace.json
-corepack pnpm exec agentwright trace show reflection reflection_1 test-results/agentwright/cli/self-correcting.trace.json
+```text
+0  passed or completed
+2  behavior blockers found
+1  usage, command, config, or trace-loading failure
 ```
 
-`report` remains available, but it is an output format, not the main product surface:
+Repo-local shim:
 
-```bash
-corepack pnpm run cli -- report docs/experiments/v004-contract-gates/trace.json --out docs/experiments/v004-contract-gates/TRACE_REPORT.md
+```powershell
+corepack pnpm run build
+.\agentwright.cmd test docs/experiments/v004-five-websites
 ```
 
-Initialize a local config:
+## MCP
 
-```bash
-corepack pnpm run cli -- init --config agentwright.config.json
+Start server:
+
+```powershell
+agentwright-mcp
 ```
 
-Example config:
+Host config:
 
 ```json
 {
-  "testDir": "docs/experiments",
-  "testMatch": ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"],
-  "reporter": "line",
-  "outputDir": "test-results/agentwright"
+  "mcpServers": {
+    "agentwright": {
+      "command": "agentwright-mcp"
+    }
+  }
 }
 ```
 
-## Core Scope
+Repo-local config:
 
-- `@agentwright/core`: AgentEvent, EventStore, AgentDOM projection, AgentRun, AgentContext, command queue, TraceRecorder
-- `@agentwright/locator`: BehaviorLocator and AgentDOM queries
-- `@agentwright/expect`: auto-retrying behavior expectations
-- `@agentwright/actions`: command-queue based approve, block, and commit
-- `@agentwright/adapters`: MockResearcherAdapter
-- `@agentwright/test`: test fixture API for agent-internal behavior tests
-
-v0.0.3 adds first-class internal behavior surfaces:
-
-```plain text
-Intent -> Constraints -> Success Criteria -> Plan -> Trajectory -> Findings -> Quality Gate -> Commit
+```json
+{
+  "mcpServers": {
+    "agentwright": {
+      "command": "node",
+      "args": ["ABSOLUTE_PATH_TO_REPO/dist/mcp.js"]
+    }
+  }
+}
 ```
 
-v0.0.4 adds the external meta-test gate:
+Tools:
 
-```plain text
-Trace JSON -> agentwright test -> Contract Violations -> Reflection Hints -> Pass / Fail
+```text
+agentwright_test     Run trace meta-tests on files or directories
+agentwright_check    Run one fine-grained behavior check
+agentwright_inspect  Inspect blockers and reflection hints
+agentwright_report   Return a markdown trace report
 ```
 
-See `docs/V0_0_4_DESIGN.md`.
+Details: `docs/MCP.md`.
 
-v0.0.5 adds explicit self-reflection and correction gates:
-
-```plain text
-Behavior Blocker -> reflection.created -> correction.applied -> reflection.resolved -> agentwright check commit
-```
-
-See `docs/V0_0_5_DESIGN.md`.
-
-## Demo Shape
+## API
 
 ```typescript
-import { test, expect } from "@agentwright/test";
+import { readFile } from "node:fs/promises";
+import {
+  generateMarkdownReport,
+  generateReportForTrace,
+  runFineCheckForTrace,
+  runTraceTests,
+  type AgentWrightTrace
+} from "agentwright";
 
-test("researcher grounds claims before final answer", async ({ aw }) => {
-  const context = await aw.newContext({
-    tools: { web_search: "mocked" },
-    memory: "isolated",
-    budget: { maxSteps: 10 }
-  });
+const suite = await runTraceTests(["docs/experiments/v004-five-websites"]);
+const check = await runFineCheckForTrace(
+  "docs/experiments/v005-self-reflection/self-correcting.trace.json",
+  "commit"
+);
+const report = await generateReportForTrace(
+  "docs/experiments/v005-self-reflection/self-correcting.trace.json"
+);
 
-  const run = await context.newRun("researcher");
-
-  await run.start("Research the latest React release.");
-
-  const search = run.getByRole("tool_call", { name: "web_search" });
-  await expect(search).toBeRequested();
-  await search.approve();
-
-  const claim = run.getByRole("claim", { name: /React/ });
-  await expect(claim).toAppear();
-  await expect(claim).toHaveEvidence();
-
-  const final = run.getByRole("decision", { name: "final_answer" });
-  await expect(final).toBeCommitable();
-  await final.commit();
-
-  await run.finished();
-});
+const trace = JSON.parse(
+  await readFile("docs/experiments/v005-self-reflection/self-correcting.trace.json", "utf8")
+) as AgentWrightTrace;
+const markdown = generateMarkdownReport(trace);
 ```
 
-## v0.0.3 Demo
+## Core Loop
 
-```bash
-corepack pnpm run demo:v003:agent-playwright
+```text
+AgentRun -> AgentEvent[] -> AgentDOM -> Locator / Action / Expect -> Trajectory Review -> Reflection / Correction -> Trace JSON -> CLI or MCP Gate
 ```
 
-The demo writes:
+## Validation
 
-```plain text
-docs/experiments/v003-agent-playwright-demo/trace.json
-docs/experiments/v003-agent-playwright-demo/TRACE_REPORT.md
-```
-
-## Five Website CLI Demo
-
-```bash
-corepack pnpm run demo:v004:five-websites
-corepack pnpm run aw:test -- docs/experiments/v004-five-websites --output test-results/agentwright-five-websites
-```
-
-This generates five static website artifacts, five AgentWright traces, and validates them through the external CLI runner.
-
-## v0.0.5 Self-Reflection Demo
-
-```bash
-corepack pnpm run demo:v005:self-reflection
-corepack pnpm exec agentwright check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json
-corepack pnpm exec agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
-corepack pnpm exec agentwright trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json
-```
-
-This generates one failing trace with an unresolved behavior blocker and one passing trace with `reflection.created`, `correction.applied`, and `reflection.resolved`.
-
-## Local Checks
-
-```bash
+```powershell
 corepack enable
 corepack pnpm install
 corepack pnpm run build
 corepack pnpm test
+corepack pnpm run smoke:package
+npm pack
 ```
 
+## Docs
+
+```text
+docs/INDEX.md        Documentation index
+docs/CLI.md          CLI reference
+docs/MCP.md          MCP tool reference
+docs/V0_0_4_DESIGN.md Contract-gate design
+docs/V0_0_5_DESIGN.md Reflection correction design
+```

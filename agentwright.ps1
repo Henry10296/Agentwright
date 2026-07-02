@@ -1,2 +1,2 @@
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-node (Join-Path $scriptRoot "packages/report/dist/cli.js") @args
+node (Join-Path $scriptRoot "dist/cli.js") @args

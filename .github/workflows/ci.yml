@@ -32,3 +32,6 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Package smoke
+        run: pnpm smoke:package
+
