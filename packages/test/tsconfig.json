@@ -14,10 +14,12 @@
   "include": ["src/**/*.ts"],
   "references": [
     { "path": "../core" },
+    { "path": "../artifact" },
+    { "path": "../validation" },
     { "path": "../locator" },
     { "path": "../expect" },
     { "path": "../actions" },
-    { "path": "../adapters" }
+    { "path": "../adapters" },
+    { "path": "../report" }
   ]
 }
-

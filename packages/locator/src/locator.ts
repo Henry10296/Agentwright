@@ -78,3 +78,67 @@ export function getByToolCall(snapshotProvider: AgentDOMSnapshotProvider, name: 
 export function getByDecision(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
   return getByRole(snapshotProvider, "decision", { name, run });
 }
+
+export function getByArtifact(snapshotProvider: AgentDOMSnapshotProvider, nameOrPath: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "artifact", { name: nameOrPath, run });
+}
+
+export function getByValidation(snapshotProvider: AgentDOMSnapshotProvider, kindOrName: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "validation", { name: kindOrName, run });
+}
+
+export function getByEvidence(snapshotProvider: AgentDOMSnapshotProvider, titleOrKind: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "evidence", { name: titleOrKind, run });
+}
+
+export function getByFeedback(snapshotProvider: AgentDOMSnapshotProvider, textOrCategory: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "feedback", { name: textOrCategory, run });
+}
+
+export function getByIntent(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "intent", { name: text, run });
+}
+
+export function getByConstraint(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "constraint", { name: text, run });
+}
+
+export function getBySuccessCriteria(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "success_criteria", { name: text, run });
+}
+
+export function getByPlan(snapshotProvider: AgentDOMSnapshotProvider, text: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "plan", { name: text, run });
+}
+
+export function getByTrajectory(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "trajectory", { name, run });
+}
+
+export function getByTrajectoryFinding(snapshotProvider: AgentDOMSnapshotProvider, kind: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "trajectory_finding", { name: kind, run });
+}
+
+export function getByContract(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract", { name, run });
+}
+
+export function getByCheckpoint(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_checkpoint", { name, run });
+}
+
+export function getByGate(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_gate", { name, run });
+}
+
+export function getByContractViolation(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "contract_violation", { name, run });
+}
+
+export function getByReflection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "reflection", { name, run });
+}
+
+export function getByCorrection(snapshotProvider: AgentDOMSnapshotProvider, name: string | RegExp = /.*/, run?: unknown): BehaviorLocator {
+  return getByRole(snapshotProvider, "correction", { name, run });
+}

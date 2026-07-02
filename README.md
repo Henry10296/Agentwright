@@ -1,72 +1,176 @@
 # AgentWright
 
-Playwright for Agent Runs.
+CI-grade AI agent trace testing.
 
-AgentWright v0.0.1 validates this core loop:
+AgentWright validates agent behavior before a commit or final answer. It checks intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness.
 
-```plain text
-AgentEvent -> AgentDOM -> Locator -> Action / Expect -> Trace JSON -> Demo
+```text
+Playwright tests UI behavior.
+AgentWright tests agent-internal behavior.
 ```
 
-The first release is intentionally narrow. Replay, codegen, full CLI polish, GUI trace viewing, and broad framework adapters are deferred to v0.0.2 or later.
+AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but a model should not decide the final pass or fail state.
 
-## v0.0.1 Scope
+## Install And Pack
 
-- `@agentwright/core`: AgentEvent, EventStore, AgentDOM projection, AgentRun, AgentContext, command queue, TraceRecorder
-- `@agentwright/locator`: BehaviorLocator and AgentDOM queries
-- `@agentwright/expect`: auto-retrying behavior expectations
-- `@agentwright/actions`: command-queue based approve, block, and commit
-- `@agentwright/adapters`: MockResearcherAdapter
-- `@agentwright/test`: test fixture API and researcher-basic demo
+Build and pack:
 
-The demo writes trace JSON to:
-
-```plain text
-.agentwright/traces/{runId}.json
+```powershell
+corepack pnpm install
+corepack pnpm run build
+npm pack
 ```
 
-## Demo Shape
+Install the package tarball:
+
+```powershell
+npm install -g .\agentwright-0.1.0.tgz
+agentwright -h
+agentwright-mcp --help
+```
+
+Binaries:
+
+```text
+agentwright      CLI: test, check, inspect, report
+agentwright-mcp  MCP stdio server
+```
+
+## CLI
+
+```powershell
+agentwright test docs/experiments/v004-five-websites
+agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+agentwright report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
+```
+
+Commands:
+
+```text
+agentwright test              Run trace meta-tests
+agentwright inspect           Inspect one trace
+agentwright check             Run one fine-grained behavior check
+agentwright check-intent      Check captured intent and criteria
+agentwright check-evidence    Check evidence-backed behavior
+agentwright check-trajectory  Check trajectory quality
+agentwright check-reflection  Check self-reflection coverage
+agentwright check-correction  Check correction closure
+agentwright check-commit      Check commit readiness gates
+agentwright trace             List or show trace records
+agentwright report            Generate a markdown trace report
+agentwright init              Create agentwright.config.json
+agentwright show-report       Print saved runner results
+```
+
+Exit codes:
+
+```text
+0  passed or completed
+2  behavior blockers found
+1  usage, command, config, or trace-loading failure
+```
+
+Repo-local shim:
+
+```powershell
+corepack pnpm run build
+.\agentwright.cmd test docs/experiments/v004-five-websites
+```
+
+## MCP
+
+Start server:
+
+```powershell
+agentwright-mcp
+```
+
+Host config:
+
+```json
+{
+  "mcpServers": {
+    "agentwright": {
+      "command": "agentwright-mcp"
+    }
+  }
+}
+```
+
+Repo-local config:
+
+```json
+{
+  "mcpServers": {
+    "agentwright": {
+      "command": "node",
+      "args": ["ABSOLUTE_PATH_TO_REPO/dist/mcp.js"]
+    }
+  }
+}
+```
+
+Tools:
+
+```text
+agentwright_test     Run trace meta-tests on files or directories
+agentwright_check    Run one fine-grained behavior check
+agentwright_inspect  Inspect blockers and reflection hints
+agentwright_report   Return a markdown trace report
+```
+
+Details: `docs/MCP.md`.
+
+## API
 
 ```typescript
-import { test, expect } from "@agentwright/test";
+import { readFile } from "node:fs/promises";
+import {
+  generateMarkdownReport,
+  generateReportForTrace,
+  runFineCheckForTrace,
+  runTraceTests,
+  type AgentWrightTrace
+} from "agentwright";
 
-test("researcher grounds claims before final answer", async ({ aw }) => {
-  const context = await aw.newContext({
-    tools: { web_search: "mocked" },
-    memory: "isolated",
-    budget: { maxSteps: 10 }
-  });
+const suite = await runTraceTests(["docs/experiments/v004-five-websites"]);
+const check = await runFineCheckForTrace(
+  "docs/experiments/v005-self-reflection/self-correcting.trace.json",
+  "commit"
+);
+const report = await generateReportForTrace(
+  "docs/experiments/v005-self-reflection/self-correcting.trace.json"
+);
 
-  const run = await context.newRun("researcher");
-
-  await run.start("Research the latest React release.");
-
-  const search = run.getByRole("tool_call", { name: "web_search" });
-  await expect(search).toBeRequested();
-  await search.approve();
-
-  const claim = run.getByRole("claim", { name: /React/ });
-  await expect(claim).toAppear();
-  await expect(claim).toHaveEvidence();
-
-  const final = run.getByRole("decision", { name: "final_answer" });
-  await expect(final).toBeCommitable();
-  await final.commit();
-
-  await run.finished();
-});
+const trace = JSON.parse(
+  await readFile("docs/experiments/v005-self-reflection/self-correcting.trace.json", "utf8")
+) as AgentWrightTrace;
+const markdown = generateMarkdownReport(trace);
 ```
 
-## Local Checks
+## Core Loop
 
-```bash
-pnpm install
-pnpm build
-pnpm test
+```text
+AgentRun -> AgentEvent[] -> AgentDOM -> Locator / Action / Expect -> Trajectory Review -> Reflection / Correction -> Trace JSON -> CLI or MCP Gate
 ```
 
-## Experiment Records
+## Validation
 
-- `docs/OLLAMA_GAME_DEMO_REPORT.md`: local Ollama game-generation record, including prompt, model behavior, manual fixes, validation, and feedback.
-- `demos/ollama-space-orbs/index.html`: playable single-file Canvas demo produced from that experiment.
+```powershell
+corepack enable
+corepack pnpm install
+corepack pnpm run build
+corepack pnpm test
+corepack pnpm run smoke:package
+npm pack
+```
 
+## Docs
+
+```text
+docs/INDEX.md        Documentation index
+docs/CLI.md          CLI reference
+docs/MCP.md          MCP tool reference
+docs/V0_0_4_DESIGN.md Contract-gate design
+docs/V0_0_5_DESIGN.md Reflection correction design
+```

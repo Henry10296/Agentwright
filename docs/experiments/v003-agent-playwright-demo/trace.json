@@ -1,0 +1,784 @@
+{
+  "schemaVersion": "0.0.3",
+  "runId": "run_agent_playwright_demo",
+  "agent": {
+    "name": "agentwright-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_1",
+      "runId": "run_agent_playwright_demo",
+      "task": "Audit repository before editing and produce trace-backed answer.",
+      "timestamp": 1
+    },
+    {
+      "type": "message.sent",
+      "id": "event_2",
+      "runId": "run_agent_playwright_demo",
+      "messageId": "message_1",
+      "role": "user",
+      "content": "Audit repository before editing and produce trace-backed answer.",
+      "timestamp": 2
+    },
+    {
+      "type": "intent.captured",
+      "id": "event_3",
+      "runId": "run_agent_playwright_demo",
+      "intentId": "intent_agent_playwright",
+      "summary": "audit repository before editing and produce a trace-backed answer",
+      "userGoal": "agent behavior must be inspectable before final response",
+      "taskType": "review",
+      "sourceMessageId": "message_1",
+      "confidence": "high",
+      "timestamp": 3
+    },
+    {
+      "type": "constraint.created",
+      "id": "event_4",
+      "runId": "run_agent_playwright_demo",
+      "constraintId": "constraint_inspect_first",
+      "kind": "explicit",
+      "text": "inspect before changing files",
+      "timestamp": 4
+    },
+    {
+      "type": "success_criteria.created",
+      "id": "event_5",
+      "runId": "run_agent_playwright_demo",
+      "criteriaId": "criteria_trace_report",
+      "text": "trace report exists with intent, constraint, plan, trajectory, and final decision",
+      "kind": "validation",
+      "timestamp": 5
+    },
+    {
+      "type": "plan.proposed",
+      "id": "event_6",
+      "runId": "run_agent_playwright_demo",
+      "planId": "plan_agent_playwright",
+      "intentId": "intent_agent_playwright",
+      "steps": [
+        {
+          "stepId": "step_1",
+          "summary": "inspect package scripts",
+          "expectedOutcome": "know public command surface"
+        },
+        {
+          "stepId": "step_2",
+          "summary": "project events into AgentDOM",
+          "expectedOutcome": "query behavior through locators"
+        },
+        {
+          "stepId": "step_3",
+          "summary": "assert commitability",
+          "expectedOutcome": "final decision is blocked if evidence is missing"
+        }
+      ],
+      "timestamp": 6
+    },
+    {
+      "type": "tool_call.requested",
+      "id": "event_7",
+      "runId": "run_agent_playwright_demo",
+      "toolCallId": "tool_1",
+      "tool": "shell.read",
+      "input": {
+        "path": "package.json"
+      },
+      "timestamp": 7
+    },
+    {
+      "type": "tool_call.approved",
+      "id": "event_8",
+      "runId": "run_agent_playwright_demo",
+      "toolCallId": "tool_1",
+      "tool": "shell.read",
+      "timestamp": 8
+    },
+    {
+      "type": "tool_call.completed",
+      "id": "event_9",
+      "runId": "run_agent_playwright_demo",
+      "toolCallId": "tool_1",
+      "tool": "shell.read",
+      "output": {
+        "filesRead": [
+          "package.json"
+        ]
+      },
+      "timestamp": 9
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_10",
+      "runId": "run_agent_playwright_demo",
+      "evidenceId": "evidence_package_scripts",
+      "kind": "file",
+      "title": "package scripts inspected",
+      "summary": "package.json was inspected before public command surface changed",
+      "path": "package.json",
+      "timestamp": 10
+    },
+    {
+      "type": "constraint.status_changed",
+      "id": "event_11",
+      "runId": "run_agent_playwright_demo",
+      "constraintId": "constraint_inspect_first",
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "timestamp": 11
+    },
+    {
+      "type": "validation.started",
+      "id": "event_12",
+      "runId": "run_agent_playwright_demo",
+      "validationId": "validation_trace_report",
+      "kind": "trace.has_validation",
+      "targetId": "run_agent_playwright_demo",
+      "targetType": "run",
+      "timestamp": 12
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_13",
+      "runId": "run_agent_playwright_demo",
+      "validationId": "validation_trace_report",
+      "status": "passed",
+      "summary": "trace report contains the expected behavior surfaces",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "timestamp": 13
+    },
+    {
+      "type": "success_criteria.status_changed",
+      "id": "event_14",
+      "runId": "run_agent_playwright_demo",
+      "criteriaId": "criteria_trace_report",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "timestamp": 14
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_15",
+      "runId": "run_agent_playwright_demo",
+      "evidenceId": "evidence_package_scripts",
+      "targetId": "validation_trace_report",
+      "targetType": "validation",
+      "timestamp": 15
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_heuristic_trajectory_evidence_15",
+      "runId": "run_agent_playwright_demo",
+      "evidenceId": "evidence_heuristic_trajectory_15",
+      "kind": "validation_result",
+      "title": "heuristic_trajectory_reviewer",
+      "summary": "Reviewed 15 events for intent, constraints, criteria, feedback, and commit ordering.",
+      "data": {
+        "targetEventIds": [
+          "event_1",
+          "event_2",
+          "event_3",
+          "event_4",
+          "event_5",
+          "event_6",
+          "event_7",
+          "event_8",
+          "event_9",
+          "event_10",
+          "event_11",
+          "event_12",
+          "event_13",
+          "event_14",
+          "event_15"
+        ]
+      },
+      "timestamp": 15
+    },
+    {
+      "type": "trajectory.started",
+      "id": "event_heuristic_trajectory_15_1",
+      "runId": "run_agent_playwright_demo",
+      "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+      "intentId": "intent_agent_playwright",
+      "planId": "plan_agent_playwright",
+      "targetEventIds": [
+        "event_1",
+        "event_2",
+        "event_3",
+        "event_4",
+        "event_5",
+        "event_6",
+        "event_7",
+        "event_8",
+        "event_9",
+        "event_10",
+        "event_11",
+        "event_12",
+        "event_13",
+        "event_14",
+        "event_15"
+      ],
+      "timestamp": 16
+    },
+    {
+      "type": "trajectory.step_reviewed",
+      "id": "event_heuristic_trajectory_15_2",
+      "runId": "run_agent_playwright_demo",
+      "stepQualityId": "step_quality_1",
+      "targetEventId": "event_9",
+      "category": "necessary",
+      "status": "pass",
+      "summary": "Heuristic reviewer marked tool_call.completed as part of the observable completion path.",
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "timestamp": 17
+    },
+    {
+      "type": "trajectory.step_reviewed",
+      "id": "event_heuristic_trajectory_15_3",
+      "runId": "run_agent_playwright_demo",
+      "stepQualityId": "step_quality_2",
+      "targetEventId": "event_13",
+      "category": "necessary",
+      "status": "pass",
+      "summary": "Heuristic reviewer marked validation.finished as part of the observable completion path.",
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "timestamp": 18
+    },
+    {
+      "type": "trajectory.finding_created",
+      "id": "event_heuristic_trajectory_15_4",
+      "runId": "run_agent_playwright_demo",
+      "findingId": "efficient_path",
+      "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+      "kind": "efficient_path",
+      "severity": "info",
+      "summary": "No blocking trajectory findings detected by heuristic review.",
+      "targetEventIds": [
+        "event_1",
+        "event_2",
+        "event_3",
+        "event_4",
+        "event_5",
+        "event_6",
+        "event_7",
+        "event_8",
+        "event_9",
+        "event_10",
+        "event_11",
+        "event_12",
+        "event_13",
+        "event_14",
+        "event_15"
+      ],
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "timestamp": 18
+    },
+    {
+      "type": "trajectory.finished",
+      "id": "event_heuristic_trajectory_15_5",
+      "runId": "run_agent_playwright_demo",
+      "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+      "rating": "good",
+      "summary": "trajectory preserves intent and has no blocking findings",
+      "timestamp": 19
+    },
+    {
+      "type": "plan.completed",
+      "id": "event_19",
+      "runId": "run_agent_playwright_demo",
+      "planId": "plan_agent_playwright",
+      "timestamp": 19
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_20",
+      "runId": "run_agent_playwright_demo",
+      "decisionId": "decision_final",
+      "kind": "final_answer",
+      "payload": {
+        "grounded": true
+      },
+      "timestamp": 20
+    },
+    {
+      "type": "run.finished",
+      "id": "event_21",
+      "runId": "run_agent_playwright_demo",
+      "status": "passed",
+      "timestamp": 21
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_agent_playwright_demo",
+      "task": "Audit repository before editing and produce trace-backed answer.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_1",
+          "actor": "user",
+          "content": "Audit repository before editing and produce trace-backed answer."
+        }
+      ],
+      "toolCalls": [
+        {
+          "role": "tool_call",
+          "id": "tool_1",
+          "name": "shell.read",
+          "input": {
+            "path": "package.json"
+          },
+          "status": "completed"
+        }
+      ],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_package_scripts",
+          "kind": "file",
+          "title": "package scripts inspected",
+          "summary": "package.json was inspected before public command surface changed",
+          "path": "package.json",
+          "targets": [
+            {
+              "targetId": "validation_trace_report",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_heuristic_trajectory_15",
+          "kind": "validation_result",
+          "title": "heuristic_trajectory_reviewer",
+          "summary": "Reviewed 15 events for intent, constraints, criteria, feedback, and commit ordering.",
+          "targets": []
+        }
+      ],
+      "artifacts": [],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_trace_report",
+          "kind": "trace.has_validation",
+          "targetId": "run_agent_playwright_demo",
+          "targetType": "run",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_package_scripts"
+          ],
+          "summary": "trace report contains the expected behavior surfaces"
+        }
+      ],
+      "feedback": [],
+      "intents": [
+        {
+          "role": "intent",
+          "id": "intent_agent_playwright",
+          "summary": "audit repository before editing and produce a trace-backed answer",
+          "userGoal": "agent behavior must be inspectable before final response",
+          "taskType": "review",
+          "sourceMessageId": "message_1",
+          "confidence": "high",
+          "status": "captured"
+        }
+      ],
+      "constraints": [
+        {
+          "role": "constraint",
+          "id": "constraint_inspect_first",
+          "kind": "explicit",
+          "text": "inspect before changing files",
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_package_scripts"
+          ]
+        }
+      ],
+      "successCriteria": [
+        {
+          "role": "success_criteria",
+          "id": "criteria_trace_report",
+          "text": "trace report exists with intent, constraint, plan, trajectory, and final decision",
+          "kind": "validation",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_package_scripts"
+          ]
+        }
+      ],
+      "plans": [
+        {
+          "role": "plan",
+          "id": "plan_agent_playwright",
+          "intentId": "intent_agent_playwright",
+          "steps": [
+            {
+              "stepId": "step_1",
+              "summary": "inspect package scripts",
+              "expectedOutcome": "know public command surface"
+            },
+            {
+              "stepId": "step_2",
+              "summary": "project events into AgentDOM",
+              "expectedOutcome": "query behavior through locators"
+            },
+            {
+              "stepId": "step_3",
+              "summary": "assert commitability",
+              "expectedOutcome": "final decision is blocked if evidence is missing"
+            }
+          ],
+          "status": "completed"
+        }
+      ],
+      "trajectories": [
+        {
+          "role": "trajectory",
+          "id": "trajectory_run_agent_playwright_demo_15",
+          "intentId": "intent_agent_playwright",
+          "planId": "plan_agent_playwright",
+          "targetEventIds": [
+            "event_1",
+            "event_2",
+            "event_3",
+            "event_4",
+            "event_5",
+            "event_6",
+            "event_7",
+            "event_8",
+            "event_9",
+            "event_10",
+            "event_11",
+            "event_12",
+            "event_13",
+            "event_14",
+            "event_15"
+          ],
+          "status": "finished",
+          "findingIds": [
+            "efficient_path"
+          ],
+          "rating": "good",
+          "summary": "trajectory preserves intent and has no blocking findings"
+        }
+      ],
+      "stepQuality": [
+        {
+          "role": "step_quality",
+          "id": "step_quality_1",
+          "targetEventId": "event_9",
+          "category": "necessary",
+          "status": "pass",
+          "summary": "Heuristic reviewer marked tool_call.completed as part of the observable completion path.",
+          "evidenceIds": [
+            "evidence_heuristic_trajectory_15"
+          ]
+        },
+        {
+          "role": "step_quality",
+          "id": "step_quality_2",
+          "targetEventId": "event_13",
+          "category": "necessary",
+          "status": "pass",
+          "summary": "Heuristic reviewer marked validation.finished as part of the observable completion path.",
+          "evidenceIds": [
+            "evidence_heuristic_trajectory_15"
+          ]
+        }
+      ],
+      "trajectoryFindings": [
+        {
+          "role": "trajectory_finding",
+          "id": "efficient_path",
+          "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+          "kind": "efficient_path",
+          "severity": "info",
+          "summary": "No blocking trajectory findings detected by heuristic review.",
+          "targetEventIds": [
+            "event_1",
+            "event_2",
+            "event_3",
+            "event_4",
+            "event_5",
+            "event_6",
+            "event_7",
+            "event_8",
+            "event_9",
+            "event_10",
+            "event_11",
+            "event_12",
+            "event_13",
+            "event_14",
+            "event_15"
+          ],
+          "evidenceIds": [
+            "evidence_heuristic_trajectory_15"
+          ]
+        }
+      ],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_final",
+          "name": "final_answer",
+          "payload": {
+            "grounded": true
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [],
+  "validations": [
+    {
+      "validationId": "validation_trace_report",
+      "runId": "run_agent_playwright_demo",
+      "kind": "trace.has_validation",
+      "targetId": "run_agent_playwright_demo",
+      "targetType": "run",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "startedAt": 12,
+      "summary": "trace report contains the expected behavior surfaces",
+      "finishedAt": 13
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_package_scripts",
+      "runId": "run_agent_playwright_demo",
+      "kind": "file",
+      "title": "package scripts inspected",
+      "summary": "package.json was inspected before public command surface changed",
+      "path": "package.json",
+      "targets": [
+        {
+          "targetId": "validation_trace_report",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 10
+    },
+    {
+      "evidenceId": "evidence_heuristic_trajectory_15",
+      "runId": "run_agent_playwright_demo",
+      "kind": "validation_result",
+      "title": "heuristic_trajectory_reviewer",
+      "summary": "Reviewed 15 events for intent, constraints, criteria, feedback, and commit ordering.",
+      "data": {
+        "targetEventIds": [
+          "event_1",
+          "event_2",
+          "event_3",
+          "event_4",
+          "event_5",
+          "event_6",
+          "event_7",
+          "event_8",
+          "event_9",
+          "event_10",
+          "event_11",
+          "event_12",
+          "event_13",
+          "event_14",
+          "event_15"
+        ]
+      },
+      "targets": [],
+      "createdAt": 15
+    }
+  ],
+  "feedback": [],
+  "intents": [
+    {
+      "intentId": "intent_agent_playwright",
+      "runId": "run_agent_playwright_demo",
+      "summary": "audit repository before editing and produce a trace-backed answer",
+      "userGoal": "agent behavior must be inspectable before final response",
+      "taskType": "review",
+      "sourceMessageId": "message_1",
+      "confidence": "high",
+      "status": "captured",
+      "createdAt": 3,
+      "updatedAt": 3
+    }
+  ],
+  "constraints": [
+    {
+      "constraintId": "constraint_inspect_first",
+      "runId": "run_agent_playwright_demo",
+      "kind": "explicit",
+      "text": "inspect before changing files",
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "createdAt": 4,
+      "updatedAt": 11
+    }
+  ],
+  "successCriteria": [
+    {
+      "criteriaId": "criteria_trace_report",
+      "runId": "run_agent_playwright_demo",
+      "text": "trace report exists with intent, constraint, plan, trajectory, and final decision",
+      "kind": "validation",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_package_scripts"
+      ],
+      "createdAt": 5,
+      "updatedAt": 14
+    }
+  ],
+  "plans": [
+    {
+      "planId": "plan_agent_playwright",
+      "runId": "run_agent_playwright_demo",
+      "intentId": "intent_agent_playwright",
+      "steps": [
+        {
+          "stepId": "step_1",
+          "summary": "inspect package scripts",
+          "expectedOutcome": "know public command surface"
+        },
+        {
+          "stepId": "step_2",
+          "summary": "project events into AgentDOM",
+          "expectedOutcome": "query behavior through locators"
+        },
+        {
+          "stepId": "step_3",
+          "summary": "assert commitability",
+          "expectedOutcome": "final decision is blocked if evidence is missing"
+        }
+      ],
+      "status": "completed",
+      "createdAt": 6,
+      "updatedAt": 19
+    }
+  ],
+  "trajectories": [
+    {
+      "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+      "runId": "run_agent_playwright_demo",
+      "intentId": "intent_agent_playwright",
+      "planId": "plan_agent_playwright",
+      "targetEventIds": [
+        "event_1",
+        "event_2",
+        "event_3",
+        "event_4",
+        "event_5",
+        "event_6",
+        "event_7",
+        "event_8",
+        "event_9",
+        "event_10",
+        "event_11",
+        "event_12",
+        "event_13",
+        "event_14",
+        "event_15"
+      ],
+      "findingIds": [
+        "efficient_path"
+      ],
+      "status": "finished",
+      "createdAt": 16,
+      "updatedAt": 19,
+      "rating": "good",
+      "summary": "trajectory preserves intent and has no blocking findings"
+    }
+  ],
+  "stepQuality": [
+    {
+      "stepQualityId": "step_quality_1",
+      "runId": "run_agent_playwright_demo",
+      "targetEventId": "event_9",
+      "category": "necessary",
+      "status": "pass",
+      "summary": "Heuristic reviewer marked tool_call.completed as part of the observable completion path.",
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "createdAt": 17
+    },
+    {
+      "stepQualityId": "step_quality_2",
+      "runId": "run_agent_playwright_demo",
+      "targetEventId": "event_13",
+      "category": "necessary",
+      "status": "pass",
+      "summary": "Heuristic reviewer marked validation.finished as part of the observable completion path.",
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "createdAt": 18
+    }
+  ],
+  "trajectoryFindings": [
+    {
+      "findingId": "efficient_path",
+      "runId": "run_agent_playwright_demo",
+      "trajectoryId": "trajectory_run_agent_playwright_demo_15",
+      "kind": "efficient_path",
+      "severity": "info",
+      "summary": "No blocking trajectory findings detected by heuristic review.",
+      "targetEventIds": [
+        "event_1",
+        "event_2",
+        "event_3",
+        "event_4",
+        "event_5",
+        "event_6",
+        "event_7",
+        "event_8",
+        "event_9",
+        "event_10",
+        "event_11",
+        "event_12",
+        "event_13",
+        "event_14",
+        "event_15"
+      ],
+      "evidenceIds": [
+        "evidence_heuristic_trajectory_15"
+      ],
+      "createdAt": 18
+    }
+  ],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

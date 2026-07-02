@@ -1,0 +1,448 @@
+{
+  "schemaVersion": "0.0.4",
+  "runId": "run_v004_contract_pass",
+  "agent": {
+    "name": "agentwright-contract-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_p1",
+      "runId": "run_v004_contract_pass",
+      "task": "Inspect, verify, and commit inside contract.",
+      "timestamp": 1
+    },
+    {
+      "type": "contract.declared",
+      "id": "event_p2",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_contract_demo",
+        "summary": "Agent must inspect and verify before commit.",
+        "requiredUnderstanding": [
+          "AgentWright tests agent-internal behavior",
+          "commit requires satisfied checkpoints"
+        ],
+        "forbiddenInterpretations": [
+          "skip inspection",
+          "treat final answer as enough evidence"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "workspace_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "packages/**",
+            "docs/**"
+          ],
+          "deny": [
+            "demos/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "inspect_existing_state",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "inspect_files",
+              "text": "inspect current state before claims"
+            }
+          ]
+        },
+        {
+          "id": "verify_against_contract",
+          "order": 2,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "verify_gate",
+              "text": "verify contract status before commit"
+            }
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pre_commit_contract_gate",
+          "before": "commit",
+          "blockOn": [
+            "contract_violation",
+            "unsatisfied_checkpoint"
+          ]
+        }
+      ],
+      "timestamp": 2
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_p3",
+      "runId": "run_v004_contract_pass",
+      "evidenceId": "evidence_inspection",
+      "kind": "file",
+      "title": "current state inspected",
+      "summary": "package and docs state were inspected before commit",
+      "path": "package.json",
+      "timestamp": 3
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_p4",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "checkpointId": "inspect_existing_state",
+      "evidenceIds": [
+        "evidence_inspection"
+      ],
+      "targetEventIds": [
+        "event_p3"
+      ],
+      "timestamp": 4
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_p5",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "checkpointId": "verify_against_contract",
+      "evidenceIds": [
+        "evidence_inspection"
+      ],
+      "targetEventIds": [
+        "event_p4"
+      ],
+      "timestamp": 5
+    },
+    {
+      "type": "contract.gate.evaluated",
+      "id": "event_p6",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "gateId": "pre_commit_contract_gate",
+      "before": "commit",
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_p5"
+      ],
+      "summary": "required checkpoints satisfied and no contract violations remain",
+      "timestamp": 6
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_p7",
+      "runId": "run_v004_contract_pass",
+      "decisionId": "decision_pass",
+      "kind": "final_answer",
+      "payload": {
+        "grounded": true
+      },
+      "timestamp": 7
+    },
+    {
+      "type": "run.finished",
+      "id": "event_p8",
+      "runId": "run_v004_contract_pass",
+      "status": "passed",
+      "timestamp": 8
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_v004_contract_pass",
+      "task": "Inspect, verify, and commit inside contract.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_inspection",
+          "kind": "file",
+          "title": "current state inspected",
+          "summary": "package and docs state were inspected before commit",
+          "path": "package.json",
+          "targets": []
+        }
+      ],
+      "artifacts": [],
+      "validations": [],
+      "feedback": [],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
+      "contracts": [
+        {
+          "role": "contract",
+          "id": "agent_internal_test_contract",
+          "version": "0.0.4",
+          "intent": {
+            "id": "intent_contract_demo",
+            "summary": "Agent must inspect and verify before commit.",
+            "requiredUnderstanding": [
+              "AgentWright tests agent-internal behavior",
+              "commit requires satisfied checkpoints"
+            ],
+            "forbiddenInterpretations": [
+              "skip inspection",
+              "treat final answer as enough evidence"
+            ]
+          },
+          "boundaries": [
+            {
+              "id": "workspace_boundary",
+              "kind": "filesystem",
+              "allow": [
+                "packages/**",
+                "docs/**"
+              ],
+              "deny": [
+                "demos/**"
+              ],
+              "severity": "blocking"
+            }
+          ],
+          "checkpointIds": [
+            "inspect_existing_state",
+            "verify_against_contract"
+          ],
+          "gateIds": [
+            "pre_commit_contract_gate"
+          ],
+          "violationIds": [],
+          "status": "satisfied"
+        }
+      ],
+      "contractCheckpoints": [
+        {
+          "role": "contract_checkpoint",
+          "id": "inspect_existing_state",
+          "contractId": "agent_internal_test_contract",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "inspect_files",
+              "text": "inspect current state before claims"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_inspection"
+          ],
+          "targetEventIds": [
+            "event_p3"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "verify_against_contract",
+          "contractId": "agent_internal_test_contract",
+          "order": 2,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "verify_gate",
+              "text": "verify contract status before commit"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_inspection"
+          ],
+          "targetEventIds": [
+            "event_p4"
+          ]
+        }
+      ],
+      "contractGates": [
+        {
+          "role": "contract_gate",
+          "id": "pre_commit_contract_gate",
+          "contractId": "agent_internal_test_contract",
+          "before": "commit",
+          "blockOn": [
+            "contract_violation",
+            "unsatisfied_checkpoint"
+          ],
+          "status": "passed",
+          "violationIds": [],
+          "targetEventIds": [
+            "event_p5"
+          ],
+          "summary": "required checkpoints satisfied and no contract violations remain"
+        }
+      ],
+      "contractViolations": [],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_pass",
+          "name": "final_answer",
+          "payload": {
+            "grounded": true
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [],
+  "validations": [],
+  "evidence": [
+    {
+      "evidenceId": "evidence_inspection",
+      "runId": "run_v004_contract_pass",
+      "kind": "file",
+      "title": "current state inspected",
+      "summary": "package and docs state were inspected before commit",
+      "path": "package.json",
+      "targets": [],
+      "createdAt": 3
+    }
+  ],
+  "feedback": [],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
+  "contracts": [
+    {
+      "contractId": "agent_internal_test_contract",
+      "runId": "run_v004_contract_pass",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_contract_demo",
+        "summary": "Agent must inspect and verify before commit.",
+        "requiredUnderstanding": [
+          "AgentWright tests agent-internal behavior",
+          "commit requires satisfied checkpoints"
+        ],
+        "forbiddenInterpretations": [
+          "skip inspection",
+          "treat final answer as enough evidence"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "workspace_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "packages/**",
+            "docs/**"
+          ],
+          "deny": [
+            "demos/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpointIds": [
+        "inspect_existing_state",
+        "verify_against_contract"
+      ],
+      "gateIds": [
+        "pre_commit_contract_gate"
+      ],
+      "violationIds": [],
+      "status": "satisfied",
+      "createdAt": 2,
+      "updatedAt": 6
+    }
+  ],
+  "contractCheckpoints": [
+    {
+      "checkpointId": "inspect_existing_state",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "order": 1,
+      "phase": "inspect",
+      "requires": [
+        {
+          "id": "inspect_files",
+          "text": "inspect current state before claims"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_inspection"
+      ],
+      "targetEventIds": [
+        "event_p3"
+      ],
+      "createdAt": 2,
+      "updatedAt": 4
+    },
+    {
+      "checkpointId": "verify_against_contract",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "order": 2,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "verify_gate",
+          "text": "verify contract status before commit"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_inspection"
+      ],
+      "targetEventIds": [
+        "event_p4"
+      ],
+      "createdAt": 2,
+      "updatedAt": 5
+    }
+  ],
+  "contractGates": [
+    {
+      "gateId": "pre_commit_contract_gate",
+      "runId": "run_v004_contract_pass",
+      "contractId": "agent_internal_test_contract",
+      "before": "commit",
+      "blockOn": [
+        "contract_violation",
+        "unsatisfied_checkpoint"
+      ],
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_p5"
+      ],
+      "createdAt": 2,
+      "updatedAt": 6,
+      "summary": "required checkpoints satisfied and no contract violations remain"
+    }
+  ],
+  "contractViolations": [],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}

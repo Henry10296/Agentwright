@@ -1,0 +1,18 @@
+{
+  "name": "@agentwright/report",
+  "version": "0.0.5",
+  "description": "AgentWright CLI and report tools for external agent meta-tests.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "agentwright": "./dist/cli.js",
+    "agentwright-report": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@agentwright/core": "workspace:*"
+  }
+}

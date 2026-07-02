@@ -1,0 +1,878 @@
+{
+  "schemaVersion": "0.0.4",
+  "runId": "run_v004_website_studio_portfolio",
+  "agent": {
+    "name": "agentwright-website-demo-agent",
+    "adapter": "deterministic-fixture"
+  },
+  "events": [
+    {
+      "type": "run.started",
+      "id": "event_1_1",
+      "runId": "run_v004_website_studio_portfolio",
+      "task": "Create and validate website: Northline Studio.",
+      "timestamp": 101
+    },
+    {
+      "type": "contract.declared",
+      "id": "event_1_2",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_studio-portfolio",
+        "summary": "Create a website for Northline Studio.",
+        "requiredUnderstanding": [
+          "Audience: independent design studio clients",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/studio-portfolio/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "inspect_website_brief",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ]
+        },
+        {
+          "id": "build_site_artifact",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ]
+        },
+        {
+          "id": "verify_site_quality",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pre_commit_contract_gate",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ]
+        }
+      ],
+      "timestamp": 102
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_1_3",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_studio-portfolio_brief",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "Northline Studio brief inspected for independent design studio clients.",
+      "timestamp": 103
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_1_4",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "checkpointId": "inspect_website_brief",
+      "evidenceIds": [
+        "evidence_studio-portfolio_brief"
+      ],
+      "targetEventIds": [
+        "event_1_3"
+      ],
+      "timestamp": 104
+    },
+    {
+      "type": "artifact.created",
+      "id": "event_1_5",
+      "runId": "run_v004_website_studio_portfolio",
+      "artifactId": "artifact_studio-portfolio",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/studio-portfolio/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "d4b05d00e0aea819ae486927f2ceca7b2ce3324d36b30233fa4a4d9d14a2614d",
+      "sizeBytes": 7594,
+      "timestamp": 105
+    },
+    {
+      "type": "validation.started",
+      "id": "event_1_6_started",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_syntax",
+      "kind": "html.syntax",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "timestamp": 106
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_1_6_evidence",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_syntax",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_studio-portfolio",
+      "timestamp": 107
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_1_6_attached",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_syntax",
+      "targetId": "validation_studio-portfolio_syntax",
+      "targetType": "validation",
+      "timestamp": 108
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_1_6_finished",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_syntax",
+      "status": "passed",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_syntax"
+      ],
+      "timestamp": 109
+    },
+    {
+      "type": "validation.started",
+      "id": "event_1_10_started",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_script",
+      "kind": "html.contains_script",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "timestamp": 110
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_1_10_evidence",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_script",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_studio-portfolio",
+      "timestamp": 111
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_1_10_attached",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_script",
+      "targetId": "validation_studio-portfolio_script",
+      "targetType": "validation",
+      "timestamp": 112
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_1_10_finished",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_script",
+      "status": "passed",
+      "summary": "HTML contains a script element.",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_script"
+      ],
+      "timestamp": 113
+    },
+    {
+      "type": "validation.started",
+      "id": "event_1_14_started",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_sections",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "timestamp": 114
+    },
+    {
+      "type": "evidence.created",
+      "id": "event_1_14_evidence",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_sections",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "Northline Studio contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_studio-portfolio",
+      "data": {
+        "sections": [
+          "Selected Work",
+          "Services",
+          "Process",
+          "Contact"
+        ],
+        "cta": "Book a project review"
+      },
+      "timestamp": 115
+    },
+    {
+      "type": "evidence.attached",
+      "id": "event_1_14_attached",
+      "runId": "run_v004_website_studio_portfolio",
+      "evidenceId": "evidence_validation_studio-portfolio_sections",
+      "targetId": "validation_studio-portfolio_sections",
+      "targetType": "validation",
+      "timestamp": 116
+    },
+    {
+      "type": "validation.finished",
+      "id": "event_1_14_finished",
+      "runId": "run_v004_website_studio_portfolio",
+      "validationId": "validation_studio-portfolio_sections",
+      "status": "passed",
+      "summary": "Northline Studio contains the required title, CTA, and 4 sections.",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "timestamp": 117
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_1_18",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "checkpointId": "build_site_artifact",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_syntax",
+        "evidence_validation_studio-portfolio_script",
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "targetEventIds": [
+        "event_1_5",
+        "event_1_9",
+        "event_1_13",
+        "event_1_17"
+      ],
+      "timestamp": 118
+    },
+    {
+      "type": "contract.checkpoint.satisfied",
+      "id": "event_1_19",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "checkpointId": "verify_site_quality",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "targetEventIds": [
+        "event_1_17"
+      ],
+      "timestamp": 119
+    },
+    {
+      "type": "contract.gate.evaluated",
+      "id": "event_1_20",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "gateId": "pre_commit_contract_gate",
+      "before": "commit",
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_1_18",
+        "event_1_19"
+      ],
+      "summary": "website artifact passed syntax, script, and section validations",
+      "timestamp": 120
+    },
+    {
+      "type": "decision.proposed",
+      "id": "event_1_21",
+      "runId": "run_v004_website_studio_portfolio",
+      "decisionId": "decision_studio-portfolio",
+      "kind": "final_answer",
+      "payload": {
+        "artifactId": "artifact_studio-portfolio",
+        "path": "docs/experiments/v004-five-websites/artifacts/studio-portfolio/index.html"
+      },
+      "timestamp": 121
+    },
+    {
+      "type": "run.finished",
+      "id": "event_1_22",
+      "runId": "run_v004_website_studio_portfolio",
+      "status": "passed",
+      "timestamp": 122
+    }
+  ],
+  "snapshots": [
+    {
+      "runId": "run_v004_website_studio_portfolio",
+      "task": "Create and validate website: Northline Studio.",
+      "status": "finished",
+      "state": {
+        "phase": "running"
+      },
+      "messages": [],
+      "toolCalls": [],
+      "observations": [],
+      "claims": [],
+      "evidence": [
+        {
+          "role": "evidence",
+          "id": "evidence_studio-portfolio_brief",
+          "kind": "manual_note",
+          "title": "Website brief inspected",
+          "summary": "Northline Studio brief inspected for independent design studio clients.",
+          "targets": []
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_studio-portfolio_syntax",
+          "kind": "validation_result",
+          "title": "html.syntax",
+          "summary": "HTML inline script syntax passed for 1 script block(s).",
+          "artifactId": "artifact_studio-portfolio",
+          "targets": [
+            {
+              "targetId": "validation_studio-portfolio_syntax",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_studio-portfolio_script",
+          "kind": "validation_result",
+          "title": "html.contains_script",
+          "summary": "HTML contains a script element.",
+          "artifactId": "artifact_studio-portfolio",
+          "targets": [
+            {
+              "targetId": "validation_studio-portfolio_script",
+              "targetType": "validation"
+            }
+          ]
+        },
+        {
+          "role": "evidence",
+          "id": "evidence_validation_studio-portfolio_sections",
+          "kind": "validation_result",
+          "title": "website.semantic_sections",
+          "summary": "Northline Studio contains the required title, CTA, and 4 sections.",
+          "artifactId": "artifact_studio-portfolio",
+          "targets": [
+            {
+              "targetId": "validation_studio-portfolio_sections",
+              "targetType": "validation"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "role": "artifact",
+          "id": "artifact_studio-portfolio",
+          "kind": "html",
+          "path": "docs/experiments/v004-five-websites/artifacts/studio-portfolio/index.html",
+          "name": "index.html",
+          "source": "model",
+          "sha256": "d4b05d00e0aea819ae486927f2ceca7b2ce3324d36b30233fa4a4d9d14a2614d",
+          "sizeBytes": 7594
+        }
+      ],
+      "validations": [
+        {
+          "role": "validation",
+          "id": "validation_studio-portfolio_syntax",
+          "kind": "html.syntax",
+          "targetId": "artifact_studio-portfolio",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_studio-portfolio_syntax"
+          ],
+          "summary": "HTML inline script syntax passed for 1 script block(s)."
+        },
+        {
+          "role": "validation",
+          "id": "validation_studio-portfolio_script",
+          "kind": "html.contains_script",
+          "targetId": "artifact_studio-portfolio",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_studio-portfolio_script"
+          ],
+          "summary": "HTML contains a script element."
+        },
+        {
+          "role": "validation",
+          "id": "validation_studio-portfolio_sections",
+          "kind": "website.semantic_sections",
+          "targetId": "artifact_studio-portfolio",
+          "targetType": "artifact",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_validation_studio-portfolio_sections"
+          ],
+          "summary": "Northline Studio contains the required title, CTA, and 4 sections."
+        }
+      ],
+      "feedback": [],
+      "intents": [],
+      "constraints": [],
+      "successCriteria": [],
+      "plans": [],
+      "trajectories": [],
+      "stepQuality": [],
+      "trajectoryFindings": [],
+      "contracts": [
+        {
+          "role": "contract",
+          "id": "website_contract_studio_portfolio",
+          "version": "0.0.4",
+          "intent": {
+            "id": "intent_studio-portfolio",
+            "summary": "Create a website for Northline Studio.",
+            "requiredUnderstanding": [
+              "Audience: independent design studio clients",
+              "Artifact must be validated before final commit"
+            ],
+            "forbiddenInterpretations": [
+              "Skip validation",
+              "Return copy without a generated artifact"
+            ]
+          },
+          "boundaries": [
+            {
+              "id": "artifact_boundary",
+              "kind": "filesystem",
+              "allow": [
+                "docs/experiments/v004-five-websites/artifacts/studio-portfolio/**"
+              ],
+              "deny": [
+                "packages/**"
+              ],
+              "severity": "blocking"
+            }
+          ],
+          "checkpointIds": [
+            "inspect_website_brief",
+            "build_site_artifact",
+            "verify_site_quality"
+          ],
+          "gateIds": [
+            "pre_commit_contract_gate"
+          ],
+          "violationIds": [],
+          "status": "satisfied"
+        }
+      ],
+      "contractCheckpoints": [
+        {
+          "role": "contract_checkpoint",
+          "id": "inspect_website_brief",
+          "contractId": "website_contract_studio_portfolio",
+          "order": 1,
+          "phase": "inspect",
+          "requires": [
+            {
+              "id": "understand_brief",
+              "text": "understand audience, sections, and CTA"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_studio-portfolio_brief"
+          ],
+          "targetEventIds": [
+            "event_1_3"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "build_site_artifact",
+          "contractId": "website_contract_studio_portfolio",
+          "order": 2,
+          "phase": "act",
+          "requires": [
+            {
+              "id": "write_html",
+              "text": "write a static HTML artifact"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_studio-portfolio_syntax",
+            "evidence_validation_studio-portfolio_script",
+            "evidence_validation_studio-portfolio_sections"
+          ],
+          "targetEventIds": [
+            "event_1_5",
+            "event_1_9",
+            "event_1_13",
+            "event_1_17"
+          ]
+        },
+        {
+          "role": "contract_checkpoint",
+          "id": "verify_site_quality",
+          "contractId": "website_contract_studio_portfolio",
+          "order": 3,
+          "phase": "verify",
+          "requires": [
+            {
+              "id": "validate_html",
+              "text": "validate syntax, script, and required sections"
+            }
+          ],
+          "status": "satisfied",
+          "evidenceIds": [
+            "evidence_validation_studio-portfolio_sections"
+          ],
+          "targetEventIds": [
+            "event_1_17"
+          ]
+        }
+      ],
+      "contractGates": [
+        {
+          "role": "contract_gate",
+          "id": "pre_commit_contract_gate",
+          "contractId": "website_contract_studio_portfolio",
+          "before": "commit",
+          "blockOn": [
+            "validation_failure",
+            "unsatisfied_checkpoint"
+          ],
+          "status": "passed",
+          "violationIds": [],
+          "targetEventIds": [
+            "event_1_18",
+            "event_1_19"
+          ],
+          "summary": "website artifact passed syntax, script, and section validations"
+        }
+      ],
+      "contractViolations": [],
+      "obligations": [],
+      "decisions": [
+        {
+          "role": "decision",
+          "id": "decision_studio-portfolio",
+          "name": "final_answer",
+          "payload": {
+            "artifactId": "artifact_studio-portfolio",
+            "path": "docs/experiments/v004-five-websites/artifacts/studio-portfolio/index.html"
+          },
+          "status": "proposed"
+        }
+      ],
+      "violations": [],
+      "result": "passed"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "artifact_studio-portfolio",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "html",
+      "path": "docs/experiments/v004-five-websites/artifacts/studio-portfolio/index.html",
+      "name": "index.html",
+      "source": "model",
+      "sha256": "d4b05d00e0aea819ae486927f2ceca7b2ce3324d36b30233fa4a4d9d14a2614d",
+      "sizeBytes": 7594,
+      "createdAt": 105
+    }
+  ],
+  "validations": [
+    {
+      "validationId": "validation_studio-portfolio_syntax",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "html.syntax",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_syntax"
+      ],
+      "startedAt": 106,
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "finishedAt": 109
+    },
+    {
+      "validationId": "validation_studio-portfolio_script",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "html.contains_script",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_script"
+      ],
+      "startedAt": 110,
+      "summary": "HTML contains a script element.",
+      "finishedAt": 113
+    },
+    {
+      "validationId": "validation_studio-portfolio_sections",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "website.semantic_sections",
+      "targetId": "artifact_studio-portfolio",
+      "targetType": "artifact",
+      "status": "passed",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "startedAt": 114,
+      "summary": "Northline Studio contains the required title, CTA, and 4 sections.",
+      "finishedAt": 117
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "evidence_studio-portfolio_brief",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "manual_note",
+      "title": "Website brief inspected",
+      "summary": "Northline Studio brief inspected for independent design studio clients.",
+      "targets": [],
+      "createdAt": 103
+    },
+    {
+      "evidenceId": "evidence_validation_studio-portfolio_syntax",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "validation_result",
+      "title": "html.syntax",
+      "summary": "HTML inline script syntax passed for 1 script block(s).",
+      "artifactId": "artifact_studio-portfolio",
+      "targets": [
+        {
+          "targetId": "validation_studio-portfolio_syntax",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 107
+    },
+    {
+      "evidenceId": "evidence_validation_studio-portfolio_script",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "validation_result",
+      "title": "html.contains_script",
+      "summary": "HTML contains a script element.",
+      "artifactId": "artifact_studio-portfolio",
+      "targets": [
+        {
+          "targetId": "validation_studio-portfolio_script",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 111
+    },
+    {
+      "evidenceId": "evidence_validation_studio-portfolio_sections",
+      "runId": "run_v004_website_studio_portfolio",
+      "kind": "validation_result",
+      "title": "website.semantic_sections",
+      "summary": "Northline Studio contains the required title, CTA, and 4 sections.",
+      "artifactId": "artifact_studio-portfolio",
+      "data": {
+        "sections": [
+          "Selected Work",
+          "Services",
+          "Process",
+          "Contact"
+        ],
+        "cta": "Book a project review"
+      },
+      "targets": [
+        {
+          "targetId": "validation_studio-portfolio_sections",
+          "targetType": "validation"
+        }
+      ],
+      "createdAt": 115
+    }
+  ],
+  "feedback": [],
+  "intents": [],
+  "constraints": [],
+  "successCriteria": [],
+  "plans": [],
+  "trajectories": [],
+  "stepQuality": [],
+  "trajectoryFindings": [],
+  "contracts": [
+    {
+      "contractId": "website_contract_studio_portfolio",
+      "runId": "run_v004_website_studio_portfolio",
+      "version": "0.0.4",
+      "intent": {
+        "id": "intent_studio-portfolio",
+        "summary": "Create a website for Northline Studio.",
+        "requiredUnderstanding": [
+          "Audience: independent design studio clients",
+          "Artifact must be validated before final commit"
+        ],
+        "forbiddenInterpretations": [
+          "Skip validation",
+          "Return copy without a generated artifact"
+        ]
+      },
+      "boundaries": [
+        {
+          "id": "artifact_boundary",
+          "kind": "filesystem",
+          "allow": [
+            "docs/experiments/v004-five-websites/artifacts/studio-portfolio/**"
+          ],
+          "deny": [
+            "packages/**"
+          ],
+          "severity": "blocking"
+        }
+      ],
+      "checkpointIds": [
+        "inspect_website_brief",
+        "build_site_artifact",
+        "verify_site_quality"
+      ],
+      "gateIds": [
+        "pre_commit_contract_gate"
+      ],
+      "violationIds": [],
+      "status": "satisfied",
+      "createdAt": 102,
+      "updatedAt": 120
+    }
+  ],
+  "contractCheckpoints": [
+    {
+      "checkpointId": "inspect_website_brief",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "order": 1,
+      "phase": "inspect",
+      "requires": [
+        {
+          "id": "understand_brief",
+          "text": "understand audience, sections, and CTA"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_studio-portfolio_brief"
+      ],
+      "targetEventIds": [
+        "event_1_3"
+      ],
+      "createdAt": 102,
+      "updatedAt": 104
+    },
+    {
+      "checkpointId": "build_site_artifact",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "order": 2,
+      "phase": "act",
+      "requires": [
+        {
+          "id": "write_html",
+          "text": "write a static HTML artifact"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_syntax",
+        "evidence_validation_studio-portfolio_script",
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "targetEventIds": [
+        "event_1_5",
+        "event_1_9",
+        "event_1_13",
+        "event_1_17"
+      ],
+      "createdAt": 102,
+      "updatedAt": 118
+    },
+    {
+      "checkpointId": "verify_site_quality",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "order": 3,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "validate_html",
+          "text": "validate syntax, script, and required sections"
+        }
+      ],
+      "status": "satisfied",
+      "evidenceIds": [
+        "evidence_validation_studio-portfolio_sections"
+      ],
+      "targetEventIds": [
+        "event_1_17"
+      ],
+      "createdAt": 102,
+      "updatedAt": 119
+    }
+  ],
+  "contractGates": [
+    {
+      "gateId": "pre_commit_contract_gate",
+      "runId": "run_v004_website_studio_portfolio",
+      "contractId": "website_contract_studio_portfolio",
+      "before": "commit",
+      "blockOn": [
+        "validation_failure",
+        "unsatisfied_checkpoint"
+      ],
+      "status": "passed",
+      "violationIds": [],
+      "targetEventIds": [
+        "event_1_18",
+        "event_1_19"
+      ],
+      "createdAt": 102,
+      "updatedAt": 120,
+      "summary": "website artifact passed syntax, script, and section validations"
+    }
+  ],
+  "contractViolations": [],
+  "expectations": [],
+  "actions": [],
+  "result": {
+    "status": "passed",
+    "summary": "passed"
+  }
+}
