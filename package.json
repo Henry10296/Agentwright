@@ -30,6 +30,7 @@
   },
   "bin": {
     "agentwright": "dist/cli.js",
+    "aw": "dist/cli.js",
     "agentwright-mcp": "dist/mcp.js"
   },
   "files": [

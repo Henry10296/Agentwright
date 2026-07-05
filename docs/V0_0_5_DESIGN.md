@@ -12,6 +12,17 @@ Core loop:
 Behavior Blocker -> reflection.created -> correction.applied -> reflection.resolved -> fine-grained CLI gate
 ```
 
+## Trust Boundary
+
+`intent`, `reflection`, and `correction` are annotations over the trace, not trusted facts by themselves. Gates must resolve those annotations through an `AgentTraceGraph`:
+
+- intent must derive from a recorded `message.sent`.
+- evidence references must resolve to real `evidence.created` or trace evidence records.
+- reflection must point to an existing blocker trigger such as feedback, trajectory finding, contract violation, validation failure, or intent mismatch.
+- correction must close an existing reflection, target an existing trace record, and carry resolvable evidence.
+
+`AgentDOM` remains as a compatibility/query view for locators and matchers. It is not the authoritative proof structure for pass/fail.
+
 ## New Trace Surface
 
 v0.0.5 adds first-class events:
@@ -72,7 +83,7 @@ Each command returns:
 
 `check reflection` requires blockers to have explicit reflection records. `check correction` requires those reflections to have evidence-backed corrections and be resolved. `check commit` allows a past major finding only when the trace proves the reflection/correction loop is closed.
 
-Runtime matchers, runtime actions, and CLI checks share the same gate engine in `@agentwright/core`. The runtime path feeds live `AgentDOM` into that engine; the CLI path feeds saved `AgentTrace` into the same engine after normalization. This keeps `expect(final).toBeCommitable()`, `final.commit()`, and `agentwright check commit <trace.json>` from drifting into separate rule sets.
+Runtime matchers, runtime actions, and CLI checks share the same gate engine in `@agentwright/core`. The runtime path may pass live `AgentDOM`, while the CLI path passes saved `AgentTrace`; both are normalized into an `AgentTraceGraph` before gate checks run. This keeps `expect(final).toBeCommitable()`, `final.commit()`, and `agentwright check commit <trace.json>` from drifting into separate rule sets.
 
 ## Automated Behavior Testing
 
@@ -82,6 +93,6 @@ v0.0.5 proves the self-testing loop in three places:
 - Runtime test: `@agentwright/test` runs the `reflective-self-correction` adapter, observes a behavior blocker, checks `reflection` and `correction` nodes, and allows `expect(final).toBeCommitable()` only after the correction loop is closed.
 - Live adapter test: hard validation failure in the Ollama adapter emits `reflection.created` before the failed run closes.
 - CLI tests: one trace fails for missing self-reflection, while a self-correcting trace passes `check reflection`, `check correction`, and `check commit`.
-- Gate engine test: the same behavior blocker produces the same commit blocker through live DOM input and saved trace input.
+- Gate engine tests: the same behavior blocker produces the same commit blocker through live DOM input and saved trace input, and invalid provenance is rejected for missing intent source messages, missing evidence IDs, missing reflection triggers, and missing correction evidence.
 
 This keeps AgentWright scoped to observable internal behavior. It does not claim to inspect hidden model cognition; it tests trace-backed behavior records.

@@ -1,17 +1,68 @@
 # AgentWright CLI
 
-Binary: `agentwright`
+Binary: `aw` or `agentwright`
 
-Purpose: run deterministic meta-tests over AgentWright trace JSON.
+Purpose: run deterministic checks over AgentWright trace JSON.
 
-## Install
+## Choose The Next Action
+
+```text
+Need to validate a directory or multiple traces -> aw test <trace-or-directory>
+Need to understand one trace's blockers      -> aw inspect <trace.json>
+Need to check one behavior gate              -> aw check <gate> <trace.json>
+Need a markdown artifact                     -> aw report <trace.json> --out <report.md>
+Need to inspect raw trace records            -> aw trace <list|show> ...
+Need a local config file                     -> aw init
+Need saved runner results                    -> aw show-report
+```
+
+## Behavior Gates
+
+Use one canonical command shape:
+
+```powershell
+aw check intent <trace.json>
+aw check evidence <trace.json>
+aw check trajectory <trace.json>
+aw check reflection <trace.json>
+aw check correction <trace.json>
+aw check commit <trace.json>
+```
+
+Legacy aliases such as `aw check-reflection <trace.json>` still work for compatibility, but do not use them in new docs, scripts, or agent instructions.
+
+Gate results are provenance-based. A passing trace must not only contain semantic records such as `intent`, `reflection`, or `correction`; those records must resolve to real trace facts:
+
+- `intent.sourceMessageId` resolves to a recorded message.
+- `evidenceIds` resolve to evidence records.
+- reflection triggers resolve to the blocker they claim to explain.
+- corrections resolve to an existing reflection, target, and evidence.
+
+## Examples
+
+```powershell
+aw test docs/experiments/v005-self-reflection
+aw inspect docs/experiments/v005-self-reflection/self-correcting.trace.json
+aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
+```
+
+## Exit Codes
+
+```text
+0 passed or completed
+2 behavior blockers found
+1 usage, command, config, or trace-loading failure
+```
+
+## Install And Development
 
 ```powershell
 npm install -g .\agentwright-0.1.0.tgz
-agentwright -h
+aw -h
 ```
 
-## Development
+Inside the source repo:
 
 ```powershell
 corepack enable
@@ -19,38 +70,4 @@ corepack pnpm install
 corepack pnpm run build
 corepack pnpm test
 corepack pnpm run smoke:package
-```
-
-## Commands
-
-```text
-agentwright test              Run trace meta-tests
-agentwright inspect           Inspect one trace
-agentwright check             Run one fine-grained behavior check
-agentwright check-intent      Check captured intent and criteria
-agentwright check-evidence    Check evidence-backed behavior
-agentwright check-trajectory  Check trajectory quality
-agentwright check-reflection  Check self-reflection coverage
-agentwright check-correction  Check correction closure
-agentwright check-commit      Check commit readiness gates
-agentwright trace             List or show trace records
-agentwright report            Generate a markdown trace report
-agentwright init              Create agentwright.config.json
-agentwright show-report       Print saved runner results
-```
-
-## Exit Codes
-
-```text
-0  passed or completed
-2  behavior blockers found
-1  usage, command, config, or trace-loading failure
-```
-
-## Examples
-
-```powershell
-agentwright test docs/experiments/v005-self-reflection
-agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
-agentwright report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
 ```

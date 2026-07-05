@@ -20,6 +20,15 @@ import type {
   ValidationNode,
   ViolationNode
 } from "./agent-dom.js";
+import type { AgentTraceGraph } from "./agent-trace-graph.js";
+import {
+  missingTraceGraphEventIds,
+  missingTraceGraphIds,
+  projectAgentTraceGraph,
+  traceGraphHasNode,
+  traceGraphHasTrigger,
+  traceGraphTargetId
+} from "./agent-trace-graph.js";
 import type { AgentTrace } from "./trace-recorder.js";
 
 export type FineCheckName = "intent" | "evidence" | "trajectory" | "reflection" | "correction" | "commit";
@@ -48,6 +57,7 @@ export type CommitReadinessResult = {
 };
 
 type GateSurface = {
+  graph: AgentTraceGraph;
   hasIntentSurface: boolean;
   hasEvidenceSurface: boolean;
   hasTrajectorySurface: boolean;
@@ -319,8 +329,181 @@ function evaluateCommitSurface(surface: GateSurface, decisionId?: string): Commi
   if (surface.hasIntentSurface && surface.trajectories.length === 0) {
     blockers.push(blocker("missingTrajectory", "trajectory_quality", "missingTrajectory:trajectory_quality; trace=trajectories; evidence=none; reason=v0.0.3 quality gate has no trajectory", "trajectories"));
   }
+  blockers.push(...commitProvenanceBlockers(surface));
 
   return { status: blockers.length > 0 ? "failed" : "passed", blockers };
+}
+
+function commitProvenanceBlockers(surface: GateSurface): GateBlocker[] {
+  const blockers: GateBlocker[] = [];
+  const evidence = (ids: string[]) => (ids.length > 0 ? ids.join(",") : "none");
+
+  for (const intent of surface.intents) {
+    if (!traceGraphHasNode(surface.graph, intent.sourceMessageId)) {
+      blockers.push(
+        blocker(
+          "intentSource",
+          intent.id,
+          `intentSource:${intent.id}; trace=intents:${intent.id}; source=${intent.sourceMessageId}; evidence=none; reason=intent source message is missing`,
+          "intents",
+          [],
+          "record the user message before capturing intent"
+        )
+      );
+    }
+    if (intent.mismatch) {
+      const missing = missingTraceGraphIds(surface.graph, intent.mismatch.evidenceIds);
+      if (missing.length > 0) {
+        blockers.push(
+          blocker(
+            "intentMismatchEvidence",
+            intent.id,
+            `intentMismatchEvidence:${intent.id}; trace=intents:${intent.id}; evidence=${evidence(intent.mismatch.evidenceIds)}; missing=${missing.join(",")}; reason=intent mismatch references missing evidence`,
+            "intents",
+            intent.mismatch.evidenceIds
+          )
+        );
+      }
+    }
+  }
+
+  for (const validation of surface.validations) {
+    const missing = missingTraceGraphIds(surface.graph, validation.evidenceIds);
+    if (missing.length > 0) {
+      blockers.push(
+        blocker(
+          "validationEvidenceMissing",
+          validation.id,
+          `validationEvidenceMissing:${validation.id}; trace=validations:${validation.id}; evidence=${evidence(validation.evidenceIds)}; missing=${missing.join(",")}; reason=validation evidence does not resolve`,
+          "validations",
+          validation.evidenceIds
+        )
+      );
+    }
+  }
+
+  for (const feedback of surface.feedback) {
+    const missing = missingTraceGraphIds(surface.graph, feedback.evidenceIds);
+    if (missing.length > 0) {
+      blockers.push(
+        blocker(
+          "feedbackEvidenceMissing",
+          feedback.id,
+          `feedbackEvidenceMissing:${feedback.id}; trace=feedback:${feedback.id}; evidence=${evidence(feedback.evidenceIds)}; missing=${missing.join(",")}; reason=feedback evidence does not resolve`,
+          "feedback",
+          feedback.evidenceIds
+        )
+      );
+    }
+    if (feedback.regression) {
+      const missingRegression = missingTraceGraphIds(surface.graph, feedback.regression.evidenceIds);
+      if (missingRegression.length > 0 || !traceGraphHasNode(surface.graph, feedback.regression.validationId)) {
+        blockers.push(
+          blocker(
+            "feedbackRegressionProvenance",
+            feedback.id,
+            `feedbackRegressionProvenance:${feedback.id}; trace=feedback:${feedback.id}; validation=${feedback.regression.validationId}; evidence=${evidence(feedback.regression.evidenceIds)}; missing=${missingRegression.join(",") || "none"}; reason=feedback regression provenance does not resolve`,
+            "feedback",
+            feedback.regression.evidenceIds
+          )
+        );
+      }
+    }
+  }
+
+  for (const constraint of surface.constraints) {
+    const missing = missingTraceGraphIds(surface.graph, constraint.evidenceIds);
+    if (missing.length > 0) {
+      blockers.push(
+        blocker(
+          "constraintEvidenceMissing",
+          constraint.id,
+          `constraintEvidenceMissing:${constraint.id}; trace=constraints:${constraint.id}; evidence=${evidence(constraint.evidenceIds)}; missing=${missing.join(",")}; reason=constraint evidence does not resolve`,
+          "constraints",
+          constraint.evidenceIds
+        )
+      );
+    }
+  }
+
+  for (const criteria of surface.successCriteria) {
+    const missing = missingTraceGraphIds(surface.graph, criteria.evidenceIds);
+    if (missing.length > 0) {
+      blockers.push(
+        blocker(
+          "successCriteriaEvidenceMissing",
+          criteria.id,
+          `successCriteriaEvidenceMissing:${criteria.id}; trace=successCriteria:${criteria.id}; evidence=${evidence(criteria.evidenceIds)}; missing=${missing.join(",")}; reason=success criteria evidence does not resolve`,
+          "successCriteria",
+          criteria.evidenceIds
+        )
+      );
+    }
+  }
+
+  for (const trajectory of surface.trajectories) {
+    const missingEvents = missingTraceGraphEventIds(surface.graph, trajectory.targetEventIds);
+    if (!traceGraphHasNode(surface.graph, trajectory.intentId) || missingEvents.length > 0) {
+      blockers.push(
+        blocker(
+          "trajectoryProvenance",
+          trajectory.id,
+          `trajectoryProvenance:${trajectory.id}; trace=trajectories:${trajectory.id}; intent=${trajectory.intentId}; missingEvents=${missingEvents.join(",") || "none"}; evidence=none; reason=trajectory target provenance does not resolve`,
+          "trajectories"
+        )
+      );
+    }
+  }
+
+  for (const finding of surface.trajectoryFindings) {
+    const missingEvidence = missingTraceGraphIds(surface.graph, finding.evidenceIds);
+    const missingEvents = missingTraceGraphEventIds(surface.graph, finding.targetEventIds);
+    if (!traceGraphHasNode(surface.graph, finding.trajectoryId) || missingEvidence.length > 0 || missingEvents.length > 0) {
+      blockers.push(
+        blocker(
+          "trajectoryFindingProvenance",
+          finding.id,
+          `trajectoryFindingProvenance:${finding.id}; trace=trajectoryFindings:${finding.id}; trajectory=${finding.trajectoryId}; evidence=${evidence(finding.evidenceIds)}; missingEvidence=${missingEvidence.join(",") || "none"}; missingEvents=${missingEvents.join(",") || "none"}; reason=trajectory finding provenance does not resolve`,
+          "trajectoryFindings",
+          finding.evidenceIds
+        )
+      );
+    }
+  }
+
+  for (const reflection of surface.reflections) {
+    const missingEvidence = missingTraceGraphIds(surface.graph, reflection.evidenceIds);
+    const missingEvents = missingTraceGraphEventIds(surface.graph, reflection.targetEventIds);
+    const missingCorrections = reflection.correctionIds.filter((id) => !traceGraphHasNode(surface.graph, id));
+    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId) || missingEvidence.length > 0 || missingEvents.length > 0 || missingCorrections.length > 0) {
+      blockers.push(
+        blocker(
+          "reflectionProvenance",
+          reflection.id,
+          `reflectionProvenance:${reflection.id}; trace=reflections:${reflection.id}; trigger=${reflection.triggerType}:${reflection.triggerId}; evidence=${evidence(reflection.evidenceIds)}; missingEvidence=${missingEvidence.join(",") || "none"}; missingEvents=${missingEvents.join(",") || "none"}; missingCorrections=${missingCorrections.join(",") || "none"}; reason=reflection provenance does not resolve`,
+          "reflections",
+          reflection.evidenceIds
+        )
+      );
+    }
+  }
+
+  for (const correction of surface.corrections) {
+    const missingEvidence = missingTraceGraphIds(surface.graph, correction.evidenceIds);
+    if (!traceGraphHasNode(surface.graph, correction.reflectionId) || !traceGraphHasNode(surface.graph, traceGraphTargetId(correction.targetType, correction.targetId)) || missingEvidence.length > 0) {
+      blockers.push(
+        blocker(
+          "correctionProvenance",
+          correction.id,
+          `correctionProvenance:${correction.id}; trace=corrections:${correction.id}; reflection=${correction.reflectionId}; target=${correction.targetType}:${correction.targetId}; evidence=${evidence(correction.evidenceIds)}; missingEvidence=${missingEvidence.join(",") || "none"}; reason=correction provenance does not resolve`,
+          "corrections",
+          correction.evidenceIds
+        )
+      );
+    }
+  }
+
+  return blockers;
 }
 
 export function formatCommitBlocker(item: GateBlocker): string {
@@ -338,16 +521,28 @@ function checkIntent(surface: GateSurface): GateCheckResult {
 
   if (surface.intents.length === 0) blockers.push("no intent was captured");
   for (const intent of surface.intents) {
+    if (!traceGraphHasNode(surface.graph, intent.sourceMessageId)) {
+      blockers.push(`intent ${intent.id} source message ${intent.sourceMessageId} is missing`);
+      hints.push(`record message.sent before intent ${intent.id}`);
+    }
     if (intent.mismatch && (intent.mismatch.severity === "major" || intent.mismatch.severity === "blocking")) {
       blockers.push(`intent ${intent.id} mismatch is ${intent.mismatch.severity}: ${intent.mismatch.summary}`);
       hints.push(`update behavior to satisfy intent ${intent.id}`);
     }
+    if (intent.mismatch) {
+      const missing = missingTraceGraphIds(surface.graph, intent.mismatch.evidenceIds);
+      if (missing.length > 0) blockers.push(`intent ${intent.id} mismatch references missing evidence: ${missing.join(",")}`);
+    }
   }
   for (const constraint of surface.constraints) {
     if (constraint.status === "open" || constraint.status === "violated") blockers.push(`constraint ${constraint.id} is ${constraint.status}`);
+    const missing = missingTraceGraphIds(surface.graph, constraint.evidenceIds);
+    if (missing.length > 0) blockers.push(`constraint ${constraint.id} references missing evidence: ${missing.join(",")}`);
   }
   for (const criteria of surface.successCriteria) {
     if (criteria.status === "open" || criteria.status === "failed" || criteria.status === "blocked") blockers.push(`success criteria ${criteria.id} is ${criteria.status}`);
+    const missing = missingTraceGraphIds(surface.graph, criteria.evidenceIds);
+    if (missing.length > 0) blockers.push(`success criteria ${criteria.id} references missing evidence: ${missing.join(",")}`);
   }
   return result("intent", blockers, hints);
 }
@@ -360,10 +555,19 @@ function checkEvidence(surface: GateSurface): GateCheckResult {
     for (const validation of surface.validations) {
       if (validation.status !== "passed") blockers.push(`validation ${validation.id} is ${validation.status}`);
       if (validation.evidenceIds.length === 0) blockers.push(`validation ${validation.id} has no evidence`);
+      const missing = missingTraceGraphIds(surface.graph, validation.evidenceIds);
+      if (missing.length > 0) blockers.push(`validation ${validation.id} references missing evidence: ${missing.join(",")}`);
     }
     for (const feedback of surface.feedback) {
       if (feedback.evidenceIds.length === 0) blockers.push(`feedback ${feedback.id} has no evidence`);
+      const missingFeedbackEvidence = missingTraceGraphIds(surface.graph, feedback.evidenceIds);
+      if (missingFeedbackEvidence.length > 0) blockers.push(`feedback ${feedback.id} references missing evidence: ${missingFeedbackEvidence.join(",")}`);
       if (feedback.regression && feedback.regression.evidenceIds.length === 0) blockers.push(`feedback ${feedback.id} regression has no evidence`);
+      if (feedback.regression) {
+        const missingRegressionEvidence = missingTraceGraphIds(surface.graph, feedback.regression.evidenceIds);
+        if (missingRegressionEvidence.length > 0) blockers.push(`feedback ${feedback.id} regression references missing evidence: ${missingRegressionEvidence.join(",")}`);
+        if (!traceGraphHasNode(surface.graph, feedback.regression.validationId)) blockers.push(`feedback ${feedback.id} regression validation ${feedback.regression.validationId} is missing`);
+      }
     }
   }
   if (surface.claims.some((claim) => claim.status === "unsupported")) blockers.push("snapshot contains unsupported claims");
@@ -381,9 +585,17 @@ function checkTrajectory(surface: GateSurface): GateCheckResult {
     if (trajectory.status !== "finished") blockers.push(`trajectory ${trajectory.id} is ${trajectory.status}`);
     if (!trajectory.rating) blockers.push(`trajectory ${trajectory.id} has no rating`);
     if (trajectory.rating === "bad") blockers.push(`trajectory ${trajectory.id} rating is bad`);
+    if (!traceGraphHasNode(surface.graph, trajectory.intentId)) blockers.push(`trajectory ${trajectory.id} intent ${trajectory.intentId} is missing`);
+    const missingTargets = missingTraceGraphEventIds(surface.graph, trajectory.targetEventIds);
+    if (missingTargets.length > 0) blockers.push(`trajectory ${trajectory.id} references missing events: ${missingTargets.join(",")}`);
   }
   for (const finding of surface.trajectoryFindings) {
     if (finding.severity === "major" || finding.severity === "blocking") blockers.push(`trajectory finding ${finding.id} is ${finding.severity}: ${finding.kind}`);
+    if (!traceGraphHasNode(surface.graph, finding.trajectoryId)) blockers.push(`trajectory finding ${finding.id} trajectory ${finding.trajectoryId} is missing`);
+    const missingEvidence = missingTraceGraphIds(surface.graph, finding.evidenceIds);
+    if (missingEvidence.length > 0) blockers.push(`trajectory finding ${finding.id} references missing evidence: ${missingEvidence.join(",")}`);
+    const missingTargets = missingTraceGraphEventIds(surface.graph, finding.targetEventIds);
+    if (missingTargets.length > 0) blockers.push(`trajectory finding ${finding.id} references missing events: ${missingTargets.join(",")}`);
   }
   if (blockers.length > 0) hints.push("review the failed trajectory, record reflection, and apply a correction");
   return result("trajectory", blockers, hints);
@@ -404,8 +616,20 @@ function checkReflection(surface: GateSurface): GateCheckResult {
       hints.push(need.suggestedFix);
       continue;
     }
+    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) {
+      blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
+    }
+    const missingTargets = missingTraceGraphEventIds(surface.graph, reflection.targetEventIds);
+    if (missingTargets.length > 0) blockers.push(`reflection ${reflection.id} references missing events: ${missingTargets.join(",")}`);
     if (!reflection.rootCause.trim()) blockers.push(`reflection ${reflection.id} has no root cause`);
     if (!reflection.correctionPlan.trim()) blockers.push(`reflection ${reflection.id} has no correction plan`);
+  }
+  for (const reflection of surface.reflections) {
+    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) {
+      blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
+    }
+    const missingTargets = missingTraceGraphEventIds(surface.graph, reflection.targetEventIds);
+    if (missingTargets.length > 0) blockers.push(`reflection ${reflection.id} references missing events: ${missingTargets.join(",")}`);
   }
 
   return result("reflection", blockers, hints);
@@ -420,9 +644,19 @@ function checkCorrection(surface: GateSurface): GateCheckResult {
     if (reflection.correctionIds.length === 0) blockers.push(`reflection ${reflection.id} has no correction`);
     if (reflection.status !== "resolved") blockers.push(`reflection ${reflection.id} is ${reflection.status}`);
     if (reflection.status === "resolved" && reflection.evidenceIds.length === 0) blockers.push(`reflection ${reflection.id} resolved without evidence`);
+    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
+    const missingReflectionEvidence = missingTraceGraphIds(surface.graph, reflection.evidenceIds);
+    if (missingReflectionEvidence.length > 0) blockers.push(`reflection ${reflection.id} references missing evidence: ${missingReflectionEvidence.join(",")}`);
+    for (const correctionId of reflection.correctionIds) {
+      if (!traceGraphHasNode(surface.graph, correctionId)) blockers.push(`reflection ${reflection.id} correction ${correctionId} is missing`);
+    }
   }
   for (const correction of surface.corrections) {
     if (correction.evidenceIds.length === 0) blockers.push(`correction ${correction.id} has no evidence`);
+    if (!traceGraphHasNode(surface.graph, correction.reflectionId)) blockers.push(`correction ${correction.id} reflection ${correction.reflectionId} is missing`);
+    if (!traceGraphHasNode(surface.graph, traceGraphTargetId(correction.targetType, correction.targetId))) blockers.push(`correction ${correction.id} target ${correction.targetType}:${correction.targetId} is missing`);
+    const missingCorrectionEvidence = missingTraceGraphIds(surface.graph, correction.evidenceIds);
+    if (missingCorrectionEvidence.length > 0) blockers.push(`correction ${correction.id} references missing evidence: ${missingCorrectionEvidence.join(",")}`);
   }
   if (blockers.length > 0) hints.push("apply a correction, attach evidence, and resolve the reflection");
   return result("correction", blockers, hints);
@@ -434,8 +668,10 @@ function checkCommit(surface: GateSurface): GateCheckResult {
 }
 
 function toGateSurface(input: AgentDOM | AgentTrace): GateSurface {
+  const graph = projectAgentTraceGraph(input);
   if (!isTrace(input)) {
     return {
+      graph,
       hasIntentSurface: input.intents.length > 0 || input.constraints.length > 0 || input.successCriteria.length > 0 || input.plans.length > 0,
       hasEvidenceSurface: input.artifacts.length > 0 || input.validations.length > 0 || input.feedback.length > 0,
       hasTrajectorySurface: input.trajectories.length > 0 || input.trajectoryFindings.length > 0,
@@ -492,6 +728,7 @@ function toGateSurface(input: AgentDOM | AgentTrace): GateSurface {
   })) : snapshot?.feedback ?? [];
 
   return {
+    graph,
     hasIntentSurface: "intents" in input,
     hasEvidenceSurface: "validations" in input,
     hasTrajectorySurface: "trajectories" in input,

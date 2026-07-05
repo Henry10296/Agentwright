@@ -14,6 +14,15 @@
       "timestamp": 1
     },
     {
+      "type": "message.sent",
+      "id": "run_v005_missing_reflection_event_02_message",
+      "runId": "run_v005_missing_reflection",
+      "messageId": "message_1",
+      "role": "user",
+      "content": "Fix behavior after missing validation.",
+      "timestamp": 1.5
+    },
+    {
       "type": "intent.captured",
       "id": "run_v005_missing_reflection_event_02",
       "runId": "run_v005_missing_reflection",
@@ -194,7 +203,14 @@
       "state": {
         "phase": "running"
       },
-      "messages": [],
+      "messages": [
+        {
+          "role": "message",
+          "id": "message_1",
+          "actor": "user",
+          "content": "Fix behavior after missing validation."
+        }
+      ],
       "toolCalls": [],
       "observations": [],
       "claims": [],

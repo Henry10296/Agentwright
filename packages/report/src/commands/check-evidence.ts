@@ -6,7 +6,8 @@ import type { CliCommand } from "../cli/types.js";
 export const checkEvidenceCommand: CliCommand = {
   name: "check-evidence",
   summary: "Check evidence-backed behavior",
-  help: ["Usage:", "  agentwright check-evidence <trace.json>", "", "Checks validations, feedback, claims, and evidence bundles."],
+  hidden: true,
+  help: ["Usage:", "  agentwright check-evidence <trace.json>", "", "Legacy alias. Prefer: agentwright check evidence <trace.json>"],
   async run(args: string[]): Promise<void> {
     const input = positionalArgs(args)[0];
     if (!input) throw new Error("Usage: agentwright check-evidence <trace.json>");

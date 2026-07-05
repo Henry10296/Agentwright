@@ -25,7 +25,8 @@ test("agentwright -h and command -h print shell help", async () => {
 
   assert.equal(defaultHelp.code, 0);
   assert.match(defaultHelp.stdout, /agentwright <command> \[options\]/);
-  assert.match(defaultHelp.stdout, /check-reflection/);
+  assert.match(defaultHelp.stdout, /check\s+Run a fine-grained behavior check/);
+  assert.doesNotMatch(defaultHelp.stdout, /check-reflection/);
   assert.equal(globalHelp.code, 0);
   assert.match(globalHelp.stdout, /agentwright <command> \[options\]/);
   assert.equal(testHelp.code, 0);
@@ -113,7 +114,7 @@ test("agentwright fine-grained reflection checks detect missing self-correction"
   const tracePath = `${fixtureDir}/missing-reflection.trace.json`;
   await writeFile(tracePath, `${JSON.stringify(createTrace({ blocked: true }), null, 2)}\n`, "utf8");
 
-  const result = await runCli(["check-reflection", tracePath]);
+  const result = await runCli(["check", "reflection", tracePath]);
 
   assert.equal(result.code, 2);
   assert.match(result.stdout, /AgentWright reflection check: FAIL/);
@@ -125,11 +126,12 @@ test("agentwright fine-grained checks pass an evidence-backed self-correction tr
   const tracePath = `${fixtureDir}/self-correcting.trace.json`;
   await writeFile(tracePath, `${JSON.stringify(createSelfCorrectingTrace(), null, 2)}\n`, "utf8");
 
-  const reflection = await runCli(["check-reflection", tracePath]);
+  const reflection = await runCli(["check", "reflection", tracePath]);
   const nestedReflection = await runCli(["check", "reflection", tracePath]);
-  const correction = await runCli(["check-correction", tracePath]);
+  const legacyReflection = await runCli(["check-reflection", tracePath]);
+  const correction = await runCli(["check", "correction", tracePath]);
   const nestedCorrection = await runCli(["check", "correction", tracePath]);
-  const commit = await runCli(["check-commit", tracePath]);
+  const commit = await runCli(["check", "commit", tracePath]);
   const nestedCommit = await runCli(["check", "commit", tracePath]);
   const traceList = await runCli(["trace", "list", tracePath]);
   const traceShow = await runCli(["trace", "show", "reflection", "reflection_1", tracePath]);
@@ -137,6 +139,7 @@ test("agentwright fine-grained checks pass an evidence-backed self-correction tr
   assert.equal(reflection.code, 0);
   assert.match(reflection.stdout, /AgentWright reflection check: PASS/);
   assert.equal(nestedReflection.code, 0);
+  assert.equal(legacyReflection.code, 0);
   assert.match(nestedReflection.stdout, /AgentWright reflection check: PASS/);
   assert.equal(correction.code, 0);
   assert.match(correction.stdout, /AgentWright correction check: PASS/);
@@ -166,7 +169,10 @@ function createSelfCorrectingTrace() {
     schemaVersion: "0.0.5",
     runId: "run_self_correcting_fixture",
     agent: { name: "fixture-agent", adapter: "fixture" },
-    events: [],
+    events: [
+      { type: "run.started", id: "event_1", runId: "run_self_correcting_fixture", task: "test agent behavior", timestamp: 1 },
+      { type: "message.sent", id: "event_2", runId: "run_self_correcting_fixture", messageId: "message_1", role: "user", content: "Test agent behavior before commit.", timestamp: 1.1 }
+    ],
     snapshots: [],
     artifacts: [],
     validations: [

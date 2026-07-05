@@ -38,5 +38,6 @@ export type CliCommand = {
   name: string;
   summary: string;
   help: string[];
+  hidden?: boolean;
   run(args: string[]): Promise<void>;
 };
