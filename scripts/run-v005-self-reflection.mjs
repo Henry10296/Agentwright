@@ -89,6 +89,7 @@ function createTrace(runId, { reflected }) {
 function baseEvents(runId) {
   return [
     { type: "run.started", id: eventId(runId, 1), runId, task: "Fix behavior after missing validation.", timestamp: 1 },
+    { type: "message.sent", id: `${eventId(runId, 2)}_message`, runId, messageId: "message_1", role: "user", content: "Fix behavior after missing validation.", timestamp: 1.5 },
     { type: "intent.captured", id: eventId(runId, 2), runId, intentId: "intent_self_test", summary: "validate before commit", userGoal: "prove self-correction", taskType: "validate", sourceMessageId: "message_1", confidence: "high", timestamp: 2 },
     { type: "constraint.created", id: eventId(runId, 3), runId, constraintId: "constraint_validate", kind: "explicit", text: "must validate before commit", timestamp: 3 },
     { type: "constraint.status_changed", id: eventId(runId, 4), runId, constraintId: "constraint_validate", status: "satisfied", evidenceIds: ["evidence_validation"], timestamp: 4 },

@@ -6,7 +6,8 @@ import type { CliCommand } from "../cli/types.js";
 export const checkCommitCommand: CliCommand = {
   name: "check-commit",
   summary: "Check commit readiness gates",
-  help: ["Usage:", "  agentwright check-commit <trace.json>", "", "Runs intent, evidence, trajectory, reflection, correction, and commit gate checks."],
+  hidden: true,
+  help: ["Usage:", "  agentwright check-commit <trace.json>", "", "Legacy alias. Prefer: agentwright check commit <trace.json>"],
   async run(args: string[]): Promise<void> {
     const input = positionalArgs(args)[0];
     if (!input) throw new Error("Usage: agentwright check-commit <trace.json>");

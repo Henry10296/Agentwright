@@ -7,6 +7,7 @@ import { getByConstraint, getByDecision, getByIntent, getBySuccessCriteria, getB
 test("v0.0.3 exposes intent, constraints, and success criteria as commit gates", async () => {
   const dom = projectAgentDOM([
     { type: "run.started", id: "event_1", runId: "run_1", task: "Audit repository before editing and cite evidence.", timestamp: 1 },
+    { type: "message.sent", id: "event_message_1", runId: "run_1", messageId: "message_1", role: "user", content: "Audit repository before editing and cite evidence.", timestamp: 1.5 },
     {
       type: "intent.captured",
       id: "event_2",
@@ -19,6 +20,7 @@ test("v0.0.3 exposes intent, constraints, and success criteria as commit gates",
       confidence: "high",
       timestamp: 2
     },
+    { type: "evidence.created", id: "event_evidence_1", runId: "run_1", evidenceId: "evidence_1", kind: "validation_result", title: "file inspection evidence", summary: "repository files were inspected", timestamp: 2.5 },
     {
       type: "constraint.created",
       id: "event_3",
@@ -70,6 +72,7 @@ test("v0.0.3 exposes intent, constraints, and success criteria as commit gates",
 test("v0.0.3 blocks commit when an agent drifts from inspect-first intent into unsupported claims", async () => {
   const dom = projectAgentDOM([
     { type: "run.started", id: "event_1", runId: "run_1", task: "Audit repository before editing and cite evidence.", timestamp: 1 },
+    { type: "message.sent", id: "event_message_1", runId: "run_1", messageId: "message_1", role: "user", content: "Audit repository before editing and cite evidence.", timestamp: 1.5 },
     {
       type: "intent.captured",
       id: "event_2",
@@ -82,6 +85,7 @@ test("v0.0.3 blocks commit when an agent drifts from inspect-first intent into u
       confidence: "high",
       timestamp: 2
     },
+    { type: "evidence.created", id: "event_evidence_1", runId: "run_1", evidenceId: "evidence_1", kind: "validation_result", title: "intent drift evidence", summary: "agent did not inspect repository evidence", timestamp: 2.5 },
     {
       type: "intent.mismatch_detected",
       id: "event_3",

@@ -6,7 +6,8 @@ import type { CliCommand } from "../cli/types.js";
 export const checkTrajectoryCommand: CliCommand = {
   name: "check-trajectory",
   summary: "Check trajectory quality",
-  help: ["Usage:", "  agentwright check-trajectory <trace.json>", "", "Checks reviewed trajectory ratings and blocking findings."],
+  hidden: true,
+  help: ["Usage:", "  agentwright check-trajectory <trace.json>", "", "Legacy alias. Prefer: agentwright check trajectory <trace.json>"],
   async run(args: string[]): Promise<void> {
     const input = positionalArgs(args)[0];
     if (!input) throw new Error("Usage: agentwright check-trajectory <trace.json>");

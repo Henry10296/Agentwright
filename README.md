@@ -2,7 +2,7 @@
 
 CI-grade AI agent trace testing.
 
-AgentWright validates agent behavior before a commit or final answer. It checks intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness.
+AgentWright validates agent behavior before a commit or final answer. It checks declared intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness, but those semantic records only count when they resolve back to trace facts.
 
 ```text
 Playwright tests UI behavior.
@@ -26,6 +26,7 @@ Install the package tarball:
 ```powershell
 npm install -g .\agentwright-0.1.0.tgz
 agentwright -h
+aw -h
 agentwright-mcp --help
 ```
 
@@ -33,33 +34,31 @@ Binaries:
 
 ```text
 agentwright      CLI: test, check, inspect, report
+aw               CLI alias: same commands as agentwright
 agentwright-mcp  MCP stdio server
 ```
 
 ## CLI
 
 ```powershell
-agentwright test docs/experiments/v004-five-websites
-agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
-agentwright report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
+aw test docs/experiments/v004-five-websites
+aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
+aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
 ```
 
-Commands:
+Choose the next action:
 
 ```text
-agentwright test              Run trace meta-tests
-agentwright inspect           Inspect one trace
-agentwright check             Run one fine-grained behavior check
-agentwright check-intent      Check captured intent and criteria
-agentwright check-evidence    Check evidence-backed behavior
-agentwright check-trajectory  Check trajectory quality
-agentwright check-reflection  Check self-reflection coverage
-agentwright check-correction  Check correction closure
-agentwright check-commit      Check commit readiness gates
-agentwright trace             List or show trace records
-agentwright report            Generate a markdown trace report
-agentwright init              Create agentwright.config.json
-agentwright show-report       Print saved runner results
+aw test <trace-or-directory>              Validate a directory or multiple traces
+aw inspect <trace.json>                   Understand one trace's blockers
+aw check <gate> <trace.json>              Check one behavior gate
+aw report <trace.json> --out <report.md>  Write a markdown report
+```
+
+Gate names:
+
+```text
+intent evidence trajectory reflection correction commit
 ```
 
 Exit codes:
@@ -151,8 +150,12 @@ const markdown = generateMarkdownReport(trace);
 ## Core Loop
 
 ```text
-AgentRun -> AgentEvent[] -> AgentDOM -> Locator / Action / Expect -> Trajectory Review -> Reflection / Correction -> Trace JSON -> CLI or MCP Gate
+AgentRun -> AgentEvent[] -> AgentTraceGraph / EvidenceGraph -> Deterministic Gate
+                         -> AgentDOM compatibility view -> Locator / Action / Expect
+                         -> Trace JSON -> CLI or MCP Gate
 ```
+
+`AgentDOM` remains the locator/query view for runtime ergonomics. It is not the trusted proof layer. Gates project an `AgentTraceGraph` from events, trace records, and snapshots, then require semantic annotations such as intent, reflection, and correction to point back to real messages, blockers, targets, and evidence records.
 
 ## Validation
 

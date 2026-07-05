@@ -6,7 +6,8 @@ import type { CliCommand } from "../cli/types.js";
 export const checkIntentCommand: CliCommand = {
   name: "check-intent",
   summary: "Check captured intent and criteria",
-  help: ["Usage:", "  agentwright check-intent <trace.json>", "", "Checks intent capture, constraints, and success criteria."],
+  hidden: true,
+  help: ["Usage:", "  agentwright check-intent <trace.json>", "", "Legacy alias. Prefer: agentwright check intent <trace.json>"],
   async run(args: string[]): Promise<void> {
     const input = positionalArgs(args)[0];
     if (!input) throw new Error("Usage: agentwright check-intent <trace.json>");

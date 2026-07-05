@@ -1,5 +1,6 @@
 export * from "./agent-event.js";
 export * from "./agent-dom.js";
+export * from "./agent-trace-graph.js";
 export * from "./event-store.js";
 export * from "./agent-command.js";
 export * from "./agent-controller.js";
