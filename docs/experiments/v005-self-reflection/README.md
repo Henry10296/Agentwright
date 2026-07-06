@@ -6,10 +6,14 @@ This demo proves the v0.0.5 loop:
 behavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit
 ```
 
+The generated artifacts come from `scenario.json` through the generic runner `scripts/run-trace-scenario.mjs`. Do not add another one-off script for this experiment.
+
 Files:
 
+- `scenario.json`: declarative scenario source.
 - `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.
-- `self-correcting.trace.json`: records reflection, correction, evidence, and passes `check reflection`, `check correction`, and `check commit`.
+- `self-correcting.trace.json`: records reflection, correction, and evidence; passes `check reflection`, `check correction`, and `check commit`.
+- `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.
 
 Run:
 
