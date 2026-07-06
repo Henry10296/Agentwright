@@ -109,6 +109,53 @@ test("agentwright init writes a config file", async () => {
   assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"]);
 });
 
+test("agentwright run records agent runs and generates scenario artifacts", async () => {
+  const dir = `${fixtureDir}/aw-run`;
+  await mkdir(dir, { recursive: true });
+  const runPath = `${dir}/run.json`;
+  await writeFile(
+    runPath,
+    `${JSON.stringify(
+      {
+        name: "cli-aw-run",
+        outDir: dir,
+        runs: [
+          {
+            task: "Fix behavior after missing validation.",
+            adapter: "reflective-self-correction",
+            options: { reflect: false },
+            traceFile: "missing-reflection.trace.json",
+            reportFile: "missing-reflection.report.md"
+          },
+          {
+            task: "Fix behavior after missing validation.",
+            adapter: "reflective-self-correction",
+            options: { reflect: true },
+            traceFile: "self-correcting.trace.json",
+            reportFile: "self-correcting.report.md"
+          }
+        ],
+        checks: [
+          { expectedExit: 2, gate: "reflection", trace: "missing-reflection.trace.json" },
+          { expectedExit: 0, gate: "commit", trace: "self-correcting.trace.json" }
+        ]
+      },
+      null,
+      2
+    )}\n`,
+    "utf8"
+  );
+
+  const result = await runCli(["run", runPath]);
+  const scenario = JSON.parse(await readFile(`${dir}/scenario.json`, "utf8"));
+  const selfCorrecting = JSON.parse(await readFile(`${dir}/self-correcting.trace.json`, "utf8"));
+
+  assert.equal(result.code, 0);
+  assert.match(result.stdout, /AgentWright run generated/);
+  assert.equal(scenario.traces.length, 2);
+  assert.equal(selfCorrecting.events.some((event) => event.type === "decision.committed"), true);
+});
+
 test("agentwright fine-grained reflection checks detect missing self-correction", async () => {
   await mkdir(fixtureDir, { recursive: true });
   const tracePath = `${fixtureDir}/missing-reflection.trace.json`;

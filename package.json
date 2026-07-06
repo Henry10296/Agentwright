@@ -55,7 +55,7 @@
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",
     "demo:v004:contract-gates": "tsc -b && node scripts/run-v004-contract-gates.mjs",
     "demo:v004:five-websites": "tsc -b && node scripts/run-v004-five-websites.mjs",
-    "demo:v005:self-reflection": "tsc -b && node scripts/run-trace-scenario.mjs docs/experiments/v005-self-reflection/scenario.json",
+    "demo:v005:self-reflection": "tsc -b && node packages/report/dist/cli.js run docs/experiments/v005-self-reflection/run.json",
     "aw:test": "node dist/cli.js test",
     "report": "node dist/cli.js report",
     "cli": "node dist/cli.js",

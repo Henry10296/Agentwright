@@ -2,10 +2,10 @@
 
 ## Run Summary
 
-- Run: run_v005_self_correcting
+- Run: run_2
 - Schema: 0.0.5
-- Agent: v005-reflective-agent
-- Adapter: deterministic-fixture
+- Agent: reflective-self-correction
+- Adapter: reflective-self-correction
 - Status: passed
 - Summary: passed
 
@@ -15,11 +15,11 @@
 
 ## Validation Results
 
-- manual_review on decision:decision_final -> passed; evidence=evidence_validation; self-test passed
+- manual_review on decision:decision_reflective_final -> passed; evidence=evidence_reflective_validation; validation passed after reflection
 
 ## Evidence Bundles
 
-- self-test validation (validation_result); targets=validation:validation_self_test: validation rerun passed after reflection
+- Reflective validation rerun (validation_result); targets=validation:validation_reflective_rerun: validation passed after reflection
 
 ## Feedback Lifecycle
 
@@ -33,23 +33,23 @@
 
 ### Intents
 
-- intent_self_test [high] validate before commit; goal=prove self-correction; status=captured
+- intent_reflective_self_test [high] validate self-correct before commit; goal=Fix behavior after missing validation.; status=captured
 
 ### Constraints
 
-- constraint_validate [explicit] satisfied; evidence=evidence_validation; must validate before commit
+- None
 
 ### Success Criteria
 
-- criteria_validation [validation] passed; evidence=evidence_validation; validation evidence exists
+- criteria_reflective_validation [validation] passed; evidence=evidence_reflective_validation; final answer has validation evidence after reflection
 
 ### Plans
 
-- plan_self_test -> completed; intent=intent_self_test; steps=step_validate:run validation
+- None
 
 ## Trajectory Quality
 
-- trajectory_self_test -> acceptable; findings=1; targetEvents=run_v005_self_correcting_event_08; recoverable after reflection
+- trajectory_reflective -> acceptable; findings=1; self-corrected after reflection
 
 ### Step Quality
 
@@ -57,7 +57,7 @@
 
 ## Trajectory Findings
 
-- missing_validation [major] finding_missing_validation; targets=run_v005_self_correcting_event_08; evidence=evidence_validation; agent almost committed before validation evidence was attached
+- missing_validation [major] finding_missing_validation; evidence=missing evidence; agent reached finalization before validation evidence was attached
 
 ## Contract
 
@@ -79,15 +79,15 @@
 
 ### Reflections
 
-- reflection_missing_validation [resolved] trigger=trajectory_finding:finding_missing_validation; targetEvents=run_v005_self_correcting_event_10; rootCause=the agent moved to finalization before checking the validation criterion; plan=rerun validation and bind evidence to the correction; corrections=correction_validation_evidence; evidence=evidence_validation
+- reflection_missing_validation [resolved] trigger=trajectory_finding:finding_missing_validation; rootCause=the agent moved finalization before checking validation criterion; plan=run validation, attach evidence, resolve reflection before commit; corrections=correction_validation_rerun; evidence=evidence_reflective_validation
 
 ### Corrections
 
-- correction_validation_evidence reflection=reflection_missing_validation; target=validation:validation_self_test; evidence=evidence_validation; bound validation evidence before commit
+- correction_validation_rerun reflection=reflection_missing_validation; target=validation:validation_reflective_rerun; evidence=evidence_reflective_validation; reran validation and attached evidence before commit
 
 ## Final Decision
 
-- final_answer:decision_final -> committed
+- final_answer:decision_reflective_final -> committed
 
 ## Open Blockers
 

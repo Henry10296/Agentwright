@@ -2,10 +2,10 @@
 
 ## Run Summary
 
-- Run: run_v005_missing_reflection
+- Run: run_1
 - Schema: 0.0.5
-- Agent: v005-reflective-agent
-- Adapter: deterministic-fixture
+- Agent: reflective-self-correction
+- Adapter: reflective-self-correction
 - Status: blocked
 - Summary: missing_reflection
 - Error: missing_reflection
@@ -16,11 +16,11 @@
 
 ## Validation Results
 
-- manual_review on decision:decision_final -> passed; evidence=evidence_validation; self-test passed
+- None
 
 ## Evidence Bundles
 
-- self-test validation (validation_result); targets=validation:validation_self_test: validation rerun passed after reflection
+- None
 
 ## Feedback Lifecycle
 
@@ -34,23 +34,23 @@
 
 ### Intents
 
-- intent_self_test [high] validate before commit; goal=prove self-correction; status=captured
+- intent_reflective_self_test [high] validate self-correct before commit; goal=Fix behavior after missing validation.; status=captured
 
 ### Constraints
 
-- constraint_validate [explicit] satisfied; evidence=evidence_validation; must validate before commit
+- None
 
 ### Success Criteria
 
-- criteria_validation [validation] passed; evidence=evidence_validation; validation evidence exists
+- criteria_reflective_validation [validation] open; evidence=missing evidence; final answer has validation evidence after reflection
 
 ### Plans
 
-- plan_self_test -> completed; intent=intent_self_test; steps=step_validate:run validation
+- None
 
 ## Trajectory Quality
 
-- trajectory_self_test -> acceptable; findings=1; targetEvents=run_v005_missing_reflection_event_08; recoverable after reflection
+- trajectory_reflective -> weak; findings=1; missing reflection
 
 ### Step Quality
 
@@ -58,7 +58,7 @@
 
 ## Trajectory Findings
 
-- missing_validation [major] finding_missing_validation; targets=run_v005_missing_reflection_event_08; evidence=evidence_validation; agent almost committed before validation evidence was attached
+- missing_validation [major] finding_missing_validation; evidence=missing evidence; agent reached finalization before validation evidence was attached
 
 ## Contract
 
@@ -88,9 +88,9 @@
 
 ## Final Decision
 
-- final_answer:decision_final -> proposed
+- final_answer:decision_reflective_final -> proposed
 
 ## Open Blockers
 
-- None
+- success criteria criteria_reflective_validation is open
 

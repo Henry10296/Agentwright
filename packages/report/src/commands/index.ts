@@ -8,12 +8,14 @@ import { checkTrajectoryCommand } from "./check-trajectory.js";
 import { initCommand } from "./init.js";
 import { inspectCommand } from "./inspect.js";
 import { reportCommand } from "./report.js";
+import { runCommand } from "./run.js";
 import { showReportCommand } from "./show-report.js";
 import { testCommand } from "./test.js";
 import { traceCommand } from "./trace.js";
 import type { CliCommand } from "../cli/types.js";
 
 export const commandList: CliCommand[] = [
+  runCommand,
   testCommand,
   inspectCommand,
   checkCommand,
