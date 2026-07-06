@@ -41,6 +41,7 @@ agentwright-mcp  MCP stdio server
 ## CLI
 
 ```powershell
+aw run docs/experiments/v005-self-reflection/run.json
 aw test docs/experiments/v004-five-websites
 aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
 aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out test-results/self-correcting.md
@@ -49,6 +50,7 @@ aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out
 Choose the next action:
 
 ```text
+aw run <run.json>                            Run agent adapter, record traces, write reports
 aw test <trace-or-directory>              Validate a directory or multiple traces
 aw inspect <trace.json>                   Understand one trace's blockers
 aw check <gate> <trace.json>              Check one behavior gate

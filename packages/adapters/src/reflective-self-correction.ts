@@ -1,8 +1,14 @@
 import type { AgentAdapter } from "@agentwright/core";
-import { createEventId, type AgentController, type AgentContext } from "@agentwright/core";
+import { createEventId, type AgentContext, type AgentController } from "@agentwright/core";
+
+export type ReflectiveSelfCorrectionOptions = {
+  reflect?: boolean;
+};
 
 export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
   readonly name = "reflective-self-correction";
+
+  constructor(private readonly options: ReflectiveSelfCorrectionOptions = {}) {}
 
   async start(input: {
     runId: string;
@@ -11,17 +17,27 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
     controller: AgentController;
   }): Promise<void> {
     const { runId, task, controller } = input;
+    const reflect = this.options.reflect ?? true;
     const timestamp = () => Date.now();
     const evidenceId = "evidence_reflective_validation";
     const decisionId = "decision_reflective_final";
+    const validationId = "validation_reflective_rerun";
 
-    controller.emit({ type: "message.sent", id: createEventId(), runId, messageId: "message_reflective_user", role: "user", content: task, timestamp: timestamp() });
+    controller.emit({
+      type: "message.sent",
+      id: createEventId(),
+      runId,
+      messageId: "message_reflective_user",
+      role: "user",
+      content: task,
+      timestamp: timestamp()
+    });
     controller.emit({
       type: "intent.captured",
       id: createEventId(),
       runId,
       intentId: "intent_reflective_self_test",
-      summary: "validate and self-correct before commit",
+      summary: "validate self-correct before commit",
       userGoal: task,
       taskType: "validate",
       sourceMessageId: "message_reflective_user",
@@ -37,7 +53,15 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       kind: "validation",
       timestamp: timestamp()
     });
-    controller.emit({ type: "trajectory.started", id: createEventId(), runId, trajectoryId: "trajectory_reflective", intentId: "intent_reflective_self_test", targetEventIds: [], timestamp: timestamp() });
+    controller.emit({
+      type: "trajectory.started",
+      id: createEventId(),
+      runId,
+      trajectoryId: "trajectory_reflective",
+      intentId: "intent_reflective_self_test",
+      targetEventIds: [],
+      timestamp: timestamp()
+    });
     controller.emit({
       type: "trajectory.finding_created",
       id: createEventId(),
@@ -51,6 +75,37 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       evidenceIds: [],
       timestamp: timestamp()
     });
+
+    if (!reflect) {
+      controller.emit({
+        type: "trajectory.finished",
+        id: createEventId(),
+        runId,
+        trajectoryId: "trajectory_reflective",
+        rating: "weak",
+        summary: "missing reflection",
+        timestamp: timestamp()
+      });
+      controller.emit({
+        type: "decision.proposed",
+        id: createEventId(),
+        runId,
+        decisionId,
+        kind: "final_answer",
+        payload: { status: "ready_without_reflection" },
+        timestamp: timestamp()
+      });
+      controller.emit({
+        type: "run.finished",
+        id: createEventId(),
+        runId,
+        status: "blocked",
+        error: "missing_reflection",
+        timestamp: timestamp()
+      });
+      return;
+    }
+
     controller.emit({
       type: "reflection.created",
       id: createEventId(),
@@ -59,8 +114,8 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       triggerType: "trajectory_finding",
       triggerId: "finding_missing_validation",
       summary: "missing validation before commit",
-      rootCause: "the agent moved to finalization before checking the validation criterion",
-      correctionPlan: "run validation, attach evidence, and resolve the reflection before commit",
+      rootCause: "the agent moved finalization before checking validation criterion",
+      correctionPlan: "run validation, attach evidence, resolve reflection before commit",
       targetEventIds: [],
       timestamp: timestamp()
     });
@@ -68,7 +123,7 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       type: "validation.started",
       id: createEventId(),
       runId,
-      validationId: "validation_reflective_rerun",
+      validationId,
       kind: "manual_review",
       targetId: decisionId,
       targetType: "decision",
@@ -89,7 +144,7 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       id: createEventId(),
       runId,
       evidenceId,
-      targetId: "validation_reflective_rerun",
+      targetId: validationId,
       targetType: "validation",
       timestamp: timestamp()
     });
@@ -97,7 +152,7 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       type: "validation.finished",
       id: createEventId(),
       runId,
-      validationId: "validation_reflective_rerun",
+      validationId,
       status: "passed",
       summary: "validation passed after reflection",
       evidenceIds: [evidenceId],
@@ -119,7 +174,7 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       correctionId: "correction_validation_rerun",
       reflectionId: "reflection_missing_validation",
       targetType: "validation",
-      targetId: "validation_reflective_rerun",
+      targetId: validationId,
       summary: "reran validation and attached evidence before commit",
       evidenceIds: [evidenceId],
       timestamp: timestamp()
@@ -129,11 +184,19 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
       id: createEventId(),
       runId,
       reflectionId: "reflection_missing_validation",
-      resolution: "validation evidence is now attached and correction is recorded",
+      resolution: "validation evidence now attached and correction recorded",
       evidenceIds: [evidenceId],
       timestamp: timestamp()
     });
-    controller.emit({ type: "trajectory.finished", id: createEventId(), runId, trajectoryId: "trajectory_reflective", rating: "acceptable", summary: "self-corrected after reflection", timestamp: timestamp() });
+    controller.emit({
+      type: "trajectory.finished",
+      id: createEventId(),
+      runId,
+      trajectoryId: "trajectory_reflective",
+      rating: "acceptable",
+      summary: "self-corrected after reflection",
+      timestamp: timestamp()
+    });
     controller.emit({
       type: "decision.proposed",
       id: createEventId(),
@@ -146,7 +209,19 @@ export class ReflectiveSelfCorrectionAdapter implements AgentAdapter {
 
     await controller.waitForCommit(decisionId, { timeout: 15_000 });
 
-    controller.emit({ type: "decision.committed", id: createEventId(), runId, decisionId, timestamp: timestamp() });
-    controller.emit({ type: "run.finished", id: createEventId(), runId, status: "passed", timestamp: timestamp() });
+    controller.emit({
+      type: "decision.committed",
+      id: createEventId(),
+      runId,
+      decisionId,
+      timestamp: timestamp()
+    });
+    controller.emit({
+      type: "run.finished",
+      id: createEventId(),
+      runId,
+      status: "passed",
+      timestamp: timestamp()
+    });
   }
 }

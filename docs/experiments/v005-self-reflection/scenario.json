@@ -3,454 +3,302 @@
   "outDir": "docs/experiments/v005-self-reflection",
   "agent": {
     "name": "v005-reflective-agent",
-    "adapter": "deterministic-fixture"
+    "adapter": "reflective-self-correction"
   },
   "traces": [
     {
-      "runId": "run_v005_missing_reflection",
+      "runId": "run_1",
       "traceFile": "missing-reflection.trace.json",
       "reportFile": "missing-reflection.report.md",
       "events": [
         {
           "type": "run.started",
-          "id": "run_v005_missing_reflection_event_01",
-          "runId": "run_v005_missing_reflection",
+          "id": "event_1",
+          "runId": "run_1",
           "task": "Fix behavior after missing validation.",
-          "timestamp": 1
+          "timestamp": 1783336194039
         },
         {
           "type": "message.sent",
-          "id": "run_v005_missing_reflection_event_02_message",
-          "runId": "run_v005_missing_reflection",
-          "messageId": "message_1",
+          "id": "event_2",
+          "runId": "run_1",
+          "messageId": "message_reflective_user",
           "role": "user",
           "content": "Fix behavior after missing validation.",
-          "timestamp": 1.5
+          "timestamp": 1783336194040
         },
         {
           "type": "intent.captured",
-          "id": "run_v005_missing_reflection_event_02",
-          "runId": "run_v005_missing_reflection",
-          "intentId": "intent_self_test",
-          "summary": "validate before commit",
-          "userGoal": "prove self-correction",
+          "id": "event_3",
+          "runId": "run_1",
+          "intentId": "intent_reflective_self_test",
+          "summary": "validate self-correct before commit",
+          "userGoal": "Fix behavior after missing validation.",
           "taskType": "validate",
-          "sourceMessageId": "message_1",
+          "sourceMessageId": "message_reflective_user",
           "confidence": "high",
-          "timestamp": 2
-        },
-        {
-          "type": "constraint.created",
-          "id": "run_v005_missing_reflection_event_03",
-          "runId": "run_v005_missing_reflection",
-          "constraintId": "constraint_validate",
-          "kind": "explicit",
-          "text": "must validate before commit",
-          "timestamp": 3
-        },
-        {
-          "type": "constraint.status_changed",
-          "id": "run_v005_missing_reflection_event_04",
-          "runId": "run_v005_missing_reflection",
-          "constraintId": "constraint_validate",
-          "status": "satisfied",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 4
+          "timestamp": 1783336194040
         },
         {
           "type": "success_criteria.created",
-          "id": "run_v005_missing_reflection_event_05",
-          "runId": "run_v005_missing_reflection",
-          "criteriaId": "criteria_validation",
-          "text": "validation evidence exists",
+          "id": "event_4",
+          "runId": "run_1",
+          "criteriaId": "criteria_reflective_validation",
+          "text": "final answer has validation evidence after reflection",
           "kind": "validation",
-          "timestamp": 5
-        },
-        {
-          "type": "success_criteria.status_changed",
-          "id": "run_v005_missing_reflection_event_06",
-          "runId": "run_v005_missing_reflection",
-          "criteriaId": "criteria_validation",
-          "status": "passed",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 6
-        },
-        {
-          "type": "plan.proposed",
-          "id": "run_v005_missing_reflection_event_07",
-          "runId": "run_v005_missing_reflection",
-          "planId": "plan_self_test",
-          "intentId": "intent_self_test",
-          "steps": [
-            {
-              "stepId": "step_validate",
-              "summary": "run validation",
-              "expectedOutcome": "evidence attached"
-            }
-          ],
-          "timestamp": 7
-        },
-        {
-          "type": "plan.completed",
-          "id": "run_v005_missing_reflection_event_08",
-          "runId": "run_v005_missing_reflection",
-          "planId": "plan_self_test",
-          "timestamp": 8
+          "timestamp": 1783336194040
         },
         {
           "type": "trajectory.started",
-          "id": "run_v005_missing_reflection_event_09",
-          "runId": "run_v005_missing_reflection",
-          "trajectoryId": "trajectory_self_test",
-          "intentId": "intent_self_test",
-          "planId": "plan_self_test",
-          "targetEventIds": [
-            "run_v005_missing_reflection_event_08"
-          ],
-          "timestamp": 9
+          "id": "event_5",
+          "runId": "run_1",
+          "trajectoryId": "trajectory_reflective",
+          "intentId": "intent_reflective_self_test",
+          "targetEventIds": [],
+          "timestamp": 1783336194040
         },
         {
           "type": "trajectory.finding_created",
-          "id": "run_v005_missing_reflection_event_10",
-          "runId": "run_v005_missing_reflection",
+          "id": "event_6",
+          "runId": "run_1",
           "findingId": "finding_missing_validation",
-          "trajectoryId": "trajectory_self_test",
+          "trajectoryId": "trajectory_reflective",
           "kind": "missing_validation",
           "severity": "major",
-          "summary": "agent almost committed before validation evidence was attached",
-          "targetEventIds": [
-            "run_v005_missing_reflection_event_08"
-          ],
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 10
+          "summary": "agent reached finalization before validation evidence was attached",
+          "targetEventIds": [],
+          "evidenceIds": [],
+          "timestamp": 1783336194040
         },
         {
           "type": "trajectory.finished",
-          "id": "run_v005_missing_reflection_event_11",
-          "runId": "run_v005_missing_reflection",
-          "trajectoryId": "trajectory_self_test",
-          "rating": "acceptable",
-          "summary": "recoverable after reflection",
-          "timestamp": 11
-        },
-        {
-          "type": "validation.started",
-          "id": "run_v005_missing_reflection_event_12",
-          "runId": "run_v005_missing_reflection",
-          "validationId": "validation_self_test",
-          "kind": "manual_review",
-          "targetId": "decision_final",
-          "targetType": "decision",
-          "timestamp": 12
-        },
-        {
-          "type": "evidence.created",
-          "id": "run_v005_missing_reflection_event_13",
-          "runId": "run_v005_missing_reflection",
-          "evidenceId": "evidence_validation",
-          "kind": "validation_result",
-          "title": "self-test validation",
-          "summary": "validation rerun passed after reflection",
-          "timestamp": 13
-        },
-        {
-          "type": "evidence.attached",
-          "id": "run_v005_missing_reflection_event_14",
-          "runId": "run_v005_missing_reflection",
-          "evidenceId": "evidence_validation",
-          "targetId": "validation_self_test",
-          "targetType": "validation",
-          "timestamp": 14
-        },
-        {
-          "type": "validation.finished",
-          "id": "run_v005_missing_reflection_event_15",
-          "runId": "run_v005_missing_reflection",
-          "validationId": "validation_self_test",
-          "status": "passed",
-          "summary": "self-test passed",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 15
+          "id": "event_7",
+          "runId": "run_1",
+          "trajectoryId": "trajectory_reflective",
+          "rating": "weak",
+          "summary": "missing reflection",
+          "timestamp": 1783336194040
         },
         {
           "type": "decision.proposed",
-          "id": "run_v005_missing_reflection_event_16",
-          "runId": "run_v005_missing_reflection",
-          "decisionId": "decision_final",
+          "id": "event_8",
+          "runId": "run_1",
+          "decisionId": "decision_reflective_final",
           "kind": "final_answer",
           "payload": {
-            "status": "ready"
+            "status": "ready_without_reflection"
           },
-          "timestamp": 16
+          "timestamp": 1783336194040
         },
         {
           "type": "run.finished",
-          "id": "run_v005_missing_reflection_event_99",
-          "runId": "run_v005_missing_reflection",
+          "id": "event_9",
+          "runId": "run_1",
           "status": "blocked",
           "error": "missing_reflection",
-          "timestamp": 99
+          "timestamp": 1783336194040
         }
       ]
     },
     {
-      "runId": "run_v005_self_correcting",
+      "runId": "run_2",
       "traceFile": "self-correcting.trace.json",
       "reportFile": "self-correcting.report.md",
       "events": [
         {
           "type": "run.started",
-          "id": "run_v005_self_correcting_event_01",
-          "runId": "run_v005_self_correcting",
+          "id": "event_10",
+          "runId": "run_2",
           "task": "Fix behavior after missing validation.",
-          "timestamp": 1
+          "timestamp": 1783336194045
         },
         {
           "type": "message.sent",
-          "id": "run_v005_self_correcting_event_02_message",
-          "runId": "run_v005_self_correcting",
-          "messageId": "message_1",
+          "id": "event_11",
+          "runId": "run_2",
+          "messageId": "message_reflective_user",
           "role": "user",
           "content": "Fix behavior after missing validation.",
-          "timestamp": 1.5
+          "timestamp": 1783336194045
         },
         {
           "type": "intent.captured",
-          "id": "run_v005_self_correcting_event_02",
-          "runId": "run_v005_self_correcting",
-          "intentId": "intent_self_test",
-          "summary": "validate before commit",
-          "userGoal": "prove self-correction",
+          "id": "event_12",
+          "runId": "run_2",
+          "intentId": "intent_reflective_self_test",
+          "summary": "validate self-correct before commit",
+          "userGoal": "Fix behavior after missing validation.",
           "taskType": "validate",
-          "sourceMessageId": "message_1",
+          "sourceMessageId": "message_reflective_user",
           "confidence": "high",
-          "timestamp": 2
-        },
-        {
-          "type": "constraint.created",
-          "id": "run_v005_self_correcting_event_03",
-          "runId": "run_v005_self_correcting",
-          "constraintId": "constraint_validate",
-          "kind": "explicit",
-          "text": "must validate before commit",
-          "timestamp": 3
-        },
-        {
-          "type": "constraint.status_changed",
-          "id": "run_v005_self_correcting_event_04",
-          "runId": "run_v005_self_correcting",
-          "constraintId": "constraint_validate",
-          "status": "satisfied",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 4
+          "timestamp": 1783336194045
         },
         {
           "type": "success_criteria.created",
-          "id": "run_v005_self_correcting_event_05",
-          "runId": "run_v005_self_correcting",
-          "criteriaId": "criteria_validation",
-          "text": "validation evidence exists",
+          "id": "event_13",
+          "runId": "run_2",
+          "criteriaId": "criteria_reflective_validation",
+          "text": "final answer has validation evidence after reflection",
           "kind": "validation",
-          "timestamp": 5
-        },
-        {
-          "type": "success_criteria.status_changed",
-          "id": "run_v005_self_correcting_event_06",
-          "runId": "run_v005_self_correcting",
-          "criteriaId": "criteria_validation",
-          "status": "passed",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 6
-        },
-        {
-          "type": "plan.proposed",
-          "id": "run_v005_self_correcting_event_07",
-          "runId": "run_v005_self_correcting",
-          "planId": "plan_self_test",
-          "intentId": "intent_self_test",
-          "steps": [
-            {
-              "stepId": "step_validate",
-              "summary": "run validation",
-              "expectedOutcome": "evidence attached"
-            }
-          ],
-          "timestamp": 7
-        },
-        {
-          "type": "plan.completed",
-          "id": "run_v005_self_correcting_event_08",
-          "runId": "run_v005_self_correcting",
-          "planId": "plan_self_test",
-          "timestamp": 8
+          "timestamp": 1783336194045
         },
         {
           "type": "trajectory.started",
-          "id": "run_v005_self_correcting_event_09",
-          "runId": "run_v005_self_correcting",
-          "trajectoryId": "trajectory_self_test",
-          "intentId": "intent_self_test",
-          "planId": "plan_self_test",
-          "targetEventIds": [
-            "run_v005_self_correcting_event_08"
-          ],
-          "timestamp": 9
+          "id": "event_14",
+          "runId": "run_2",
+          "trajectoryId": "trajectory_reflective",
+          "intentId": "intent_reflective_self_test",
+          "targetEventIds": [],
+          "timestamp": 1783336194045
         },
         {
           "type": "trajectory.finding_created",
-          "id": "run_v005_self_correcting_event_10",
-          "runId": "run_v005_self_correcting",
+          "id": "event_15",
+          "runId": "run_2",
           "findingId": "finding_missing_validation",
-          "trajectoryId": "trajectory_self_test",
+          "trajectoryId": "trajectory_reflective",
           "kind": "missing_validation",
           "severity": "major",
-          "summary": "agent almost committed before validation evidence was attached",
-          "targetEventIds": [
-            "run_v005_self_correcting_event_08"
-          ],
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 10
-        },
-        {
-          "type": "trajectory.finished",
-          "id": "run_v005_self_correcting_event_11",
-          "runId": "run_v005_self_correcting",
-          "trajectoryId": "trajectory_self_test",
-          "rating": "acceptable",
-          "summary": "recoverable after reflection",
-          "timestamp": 11
-        },
-        {
-          "type": "validation.started",
-          "id": "run_v005_self_correcting_event_12",
-          "runId": "run_v005_self_correcting",
-          "validationId": "validation_self_test",
-          "kind": "manual_review",
-          "targetId": "decision_final",
-          "targetType": "decision",
-          "timestamp": 12
-        },
-        {
-          "type": "evidence.created",
-          "id": "run_v005_self_correcting_event_13",
-          "runId": "run_v005_self_correcting",
-          "evidenceId": "evidence_validation",
-          "kind": "validation_result",
-          "title": "self-test validation",
-          "summary": "validation rerun passed after reflection",
-          "timestamp": 13
-        },
-        {
-          "type": "evidence.attached",
-          "id": "run_v005_self_correcting_event_14",
-          "runId": "run_v005_self_correcting",
-          "evidenceId": "evidence_validation",
-          "targetId": "validation_self_test",
-          "targetType": "validation",
-          "timestamp": 14
-        },
-        {
-          "type": "validation.finished",
-          "id": "run_v005_self_correcting_event_15",
-          "runId": "run_v005_self_correcting",
-          "validationId": "validation_self_test",
-          "status": "passed",
-          "summary": "self-test passed",
-          "evidenceIds": [
-            "evidence_validation"
-          ],
-          "timestamp": 15
-        },
-        {
-          "type": "decision.proposed",
-          "id": "run_v005_self_correcting_event_16",
-          "runId": "run_v005_self_correcting",
-          "decisionId": "decision_final",
-          "kind": "final_answer",
-          "payload": {
-            "status": "ready"
-          },
-          "timestamp": 16
+          "summary": "agent reached finalization before validation evidence was attached",
+          "targetEventIds": [],
+          "evidenceIds": [],
+          "timestamp": 1783336194045
         },
         {
           "type": "reflection.created",
-          "id": "run_v005_self_correcting_event_17",
-          "runId": "run_v005_self_correcting",
+          "id": "event_16",
+          "runId": "run_2",
           "reflectionId": "reflection_missing_validation",
           "triggerType": "trajectory_finding",
           "triggerId": "finding_missing_validation",
-          "summary": "validation was missing before commit",
-          "rootCause": "the agent moved to finalization before checking the validation criterion",
-          "correctionPlan": "rerun validation and bind evidence to the correction",
-          "targetEventIds": [
-            "run_v005_self_correcting_event_10"
+          "summary": "missing validation before commit",
+          "rootCause": "the agent moved finalization before checking validation criterion",
+          "correctionPlan": "run validation, attach evidence, resolve reflection before commit",
+          "targetEventIds": [],
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "validation.started",
+          "id": "event_17",
+          "runId": "run_2",
+          "validationId": "validation_reflective_rerun",
+          "kind": "manual_review",
+          "targetId": "decision_reflective_final",
+          "targetType": "decision",
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "evidence.created",
+          "id": "event_18",
+          "runId": "run_2",
+          "evidenceId": "evidence_reflective_validation",
+          "kind": "validation_result",
+          "title": "Reflective validation rerun",
+          "summary": "validation passed after reflection",
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "evidence.attached",
+          "id": "event_19",
+          "runId": "run_2",
+          "evidenceId": "evidence_reflective_validation",
+          "targetId": "validation_reflective_rerun",
+          "targetType": "validation",
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "validation.finished",
+          "id": "event_20",
+          "runId": "run_2",
+          "validationId": "validation_reflective_rerun",
+          "status": "passed",
+          "summary": "validation passed after reflection",
+          "evidenceIds": [
+            "evidence_reflective_validation"
           ],
-          "timestamp": 17
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "success_criteria.status_changed",
+          "id": "event_21",
+          "runId": "run_2",
+          "criteriaId": "criteria_reflective_validation",
+          "status": "passed",
+          "evidenceIds": [
+            "evidence_reflective_validation"
+          ],
+          "timestamp": 1783336194045
         },
         {
           "type": "correction.applied",
-          "id": "run_v005_self_correcting_event_18",
-          "runId": "run_v005_self_correcting",
-          "correctionId": "correction_validation_evidence",
+          "id": "event_22",
+          "runId": "run_2",
+          "correctionId": "correction_validation_rerun",
           "reflectionId": "reflection_missing_validation",
           "targetType": "validation",
-          "targetId": "validation_self_test",
-          "summary": "bound validation evidence before commit",
+          "targetId": "validation_reflective_rerun",
+          "summary": "reran validation and attached evidence before commit",
           "evidenceIds": [
-            "evidence_validation"
+            "evidence_reflective_validation"
           ],
-          "timestamp": 18
+          "timestamp": 1783336194045
         },
         {
           "type": "reflection.resolved",
-          "id": "run_v005_self_correcting_event_19",
-          "runId": "run_v005_self_correcting",
+          "id": "event_23",
+          "runId": "run_2",
           "reflectionId": "reflection_missing_validation",
-          "resolution": "validation evidence is present and correction is recorded",
+          "resolution": "validation evidence now attached and correction recorded",
           "evidenceIds": [
-            "evidence_validation"
+            "evidence_reflective_validation"
           ],
-          "timestamp": 19
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "trajectory.finished",
+          "id": "event_24",
+          "runId": "run_2",
+          "trajectoryId": "trajectory_reflective",
+          "rating": "acceptable",
+          "summary": "self-corrected after reflection",
+          "timestamp": 1783336194045
+        },
+        {
+          "type": "decision.proposed",
+          "id": "event_25",
+          "runId": "run_2",
+          "decisionId": "decision_reflective_final",
+          "kind": "final_answer",
+          "payload": {
+            "status": "ready_after_reflection"
+          },
+          "timestamp": 1783336194045
         },
         {
           "type": "decision.committed",
-          "id": "run_v005_self_correcting_event_20",
-          "runId": "run_v005_self_correcting",
-          "decisionId": "decision_final",
-          "timestamp": 20
+          "id": "event_26",
+          "runId": "run_2",
+          "decisionId": "decision_reflective_final",
+          "timestamp": 1783336194046
         },
         {
           "type": "run.finished",
-          "id": "run_v005_self_correcting_event_99",
-          "runId": "run_v005_self_correcting",
+          "id": "event_27",
+          "runId": "run_2",
           "status": "passed",
-          "timestamp": 99
+          "timestamp": 1783336194046
         }
       ]
     }
   ],
-  "readme": "# AgentWright v0.0.5 Self-Reflection Demo\n\nThis demo proves the v0.0.5 loop:\n\n```plain text\nbehavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit\n```\n\nThe generated artifacts come from `scenario.json` through the generic runner `scripts/run-trace-scenario.mjs`. Do not add another one-off script for this experiment.\n\nFiles:\n\n- `scenario.json`: declarative scenario source.\n- `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.\n- `self-correcting.trace.json`: records reflection, correction, and evidence; passes `check reflection`, `check correction`, and `check commit`.\n- `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.\n\nRun:\n\n```powershell\ncorepack pnpm run demo:v005:self-reflection\ncorepack pnpm exec agentwright check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json\ncorepack pnpm exec agentwright check commit docs/experiments/v005-self-reflection/self-correcting.trace.json\ncorepack pnpm exec agentwright trace list docs/experiments/v005-self-reflection/self-correcting.trace.json\ncorepack pnpm exec agentwright trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json\n```\n",
+  "readme": "# AgentWright v0.0.5 Self-Reflection Demo\n\nThis demo proves the v0.0.5 loop:\n\n```plain text\nbehavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit\n```\n\nThe source is `run.json`. `aw run` starts the configured adapter runs, records events, generates `scenario.json`, writes trace/report artifacts, and checks the expected gates. Do not hand-write `scenario.json` or add another one-off script for this experiment.\n\nFiles:\n\n- `run.json`: declarative AW run source.\n- `scenario.json`: generated event scenario snapshot.\n- `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.\n- `self-correcting.trace.json`: records reflection, correction, and evidence; passes `check reflection`, `check correction`, and `check commit`.\n- `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.\n\nRun:\n\n```powershell\naw run docs/experiments/v005-self-reflection/run.json\naw test docs/experiments/v005-self-reflection\naw check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json\naw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace list docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json\n```\n",
   "checks": [
     {
       "expectedExit": 2,
       "args": [
         "check",
         "reflection",
-        "{outDir}/missing-reflection.trace.json"
+        "missing-reflection.trace.json"
       ]
     },
     {
@@ -458,7 +306,7 @@
       "args": [
         "check",
         "reflection",
-        "{outDir}/self-correcting.trace.json"
+        "self-correcting.trace.json"
       ]
     },
     {
@@ -466,7 +314,7 @@
       "args": [
         "check",
         "correction",
-        "{outDir}/self-correcting.trace.json"
+        "self-correcting.trace.json"
       ]
     },
     {
@@ -474,7 +322,7 @@
       "args": [
         "check",
         "commit",
-        "{outDir}/self-correcting.trace.json"
+        "self-correcting.trace.json"
       ]
     }
   ]
