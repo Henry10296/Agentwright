@@ -8,6 +8,7 @@ Purpose: run deterministic checks over AgentWright trace JSON.
 
 ```text
 Need to run an agent and record traces        -> aw run <run.json>
+Need to create a new run config              -> aw init-run <directory> --task <task>
 Need to validate a directory or multiple traces -> aw test <trace-or-directory>
 Need to understand one trace's blockers      -> aw inspect <trace.json>
 Need to check one behavior gate              -> aw check <gate> <trace.json>
@@ -22,6 +23,8 @@ Need saved runner results                    -> aw show-report
 `aw run` is the end-to-end entry point. It starts the configured agent adapter, records trace events, generates `scenario.json`, writes trace/report artifacts, and checks expected gates from `run.json`.
 
 ```powershell
+aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
+aw run docs/experiments/my-run/run.json
 aw run docs/experiments/v005-self-reflection/run.json
 ```
 
@@ -49,6 +52,7 @@ Gate results are provenance-based. A passing trace must not only contain semanti
 
 ```powershell
 aw run docs/experiments/v005-self-reflection/run.json
+aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
 aw test docs/experiments/v005-self-reflection
 aw inspect docs/experiments/v005-self-reflection/self-correcting.trace.json
 aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json

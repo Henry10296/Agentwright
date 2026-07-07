@@ -26,5 +26,18 @@ export function isHelpFlag(arg: string): boolean {
 }
 
 function flagTakesValue(flag: string): boolean {
-  return ["--config", "--out", "--output", "--report", "--reporter"].includes(flag);
+  return [
+    "--adapter",
+    "--config",
+    "--expected-exit",
+    "--gate",
+    "--name",
+    "--out",
+    "--output",
+    "--reflect",
+    "--report",
+    "--reporter",
+    "--task",
+    "--trace"
+  ].includes(flag);
 }

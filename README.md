@@ -41,6 +41,7 @@ agentwright-mcp  MCP stdio server
 ## CLI
 
 ```powershell
+aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
 aw run docs/experiments/v005-self-reflection/run.json
 aw test docs/experiments/v004-five-websites
 aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
@@ -50,6 +51,7 @@ aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out
 Choose the next action:
 
 ```text
+aw init-run <directory>                    Create a minimal run.json
 aw run <run.json>                            Run agent adapter, record traces, write reports
 aw test <trace-or-directory>              Validate a directory or multiple traces
 aw inspect <trace.json>                   Understand one trace's blockers
