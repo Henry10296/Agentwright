@@ -156,6 +156,18 @@ test("agentwright run records agent runs and generates scenario artifacts", asyn
   assert.equal(selfCorrecting.events.some((event) => event.type === "decision.committed"), true);
 });
 
+test("agentwright init-run creates runnable run config", async () => {
+  const dir = `${fixtureDir}/init-run`;
+  const init = await runCli(["init-run", dir, "--task", "Fix behavior after missing validation."]);
+  const spec = JSON.parse(await readFile(`${dir}/run.json`, "utf8"));
+  const run = await runCli(["run", `${dir}/run.json`]);
+
+  assert.equal(init.code, 0);
+  assert.equal(spec.runs[0].adapter, "reflective-self-correction");
+  assert.equal(spec.checks[0].gate, "commit");
+  assert.equal(run.code, 0);
+});
+
 test("agentwright fine-grained reflection checks detect missing self-correction", async () => {
   await mkdir(fixtureDir, { recursive: true });
   const tracePath = `${fixtureDir}/missing-reflection.trace.json`;

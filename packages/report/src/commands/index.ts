@@ -6,6 +6,7 @@ import { checkIntentCommand } from "./check-intent.js";
 import { checkReflectionCommand } from "./check-reflection.js";
 import { checkTrajectoryCommand } from "./check-trajectory.js";
 import { initCommand } from "./init.js";
+import { initRunCommand } from "./init-run.js";
 import { inspectCommand } from "./inspect.js";
 import { reportCommand } from "./report.js";
 import { runCommand } from "./run.js";
@@ -27,6 +28,7 @@ export const commandList: CliCommand[] = [
   checkCommitCommand,
   traceCommand,
   reportCommand,
+  initRunCommand,
   initCommand,
   showReportCommand
 ];
