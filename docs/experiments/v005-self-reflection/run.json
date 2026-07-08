@@ -1,28 +1,14 @@
 {
   "name": "v005-self-reflection",
   "outDir": "docs/experiments/v005-self-reflection",
-  "agent": {
-    "name": "v005-reflective-agent",
-    "adapter": "reflective-self-correction"
-  },
-  "runs": [
+  "traces": [
     {
-      "task": "Fix behavior after missing validation.",
-      "adapter": "reflective-self-correction",
-      "options": {
-        "reflect": false
-      },
-      "traceFile": "missing-reflection.trace.json",
-      "reportFile": "missing-reflection.report.md"
+      "trace": "missing-reflection.trace.json",
+      "report": "missing-reflection.report.md"
     },
     {
-      "task": "Fix behavior after missing validation.",
-      "adapter": "reflective-self-correction",
-      "options": {
-        "reflect": true
-      },
-      "traceFile": "self-correcting.trace.json",
-      "reportFile": "self-correcting.report.md"
+      "trace": "self-correcting.trace.json",
+      "report": "self-correcting.report.md"
     }
   ],
   "checks": [
@@ -47,5 +33,5 @@
       "trace": "self-correcting.trace.json"
     }
   ],
-  "readme": "# AgentWright v0.0.5 Self-Reflection Demo\n\nThis demo proves the v0.0.5 loop:\n\n```plain text\nbehavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit\n```\n\nThe source is `run.json`. `aw run` starts the configured adapter runs, records events, generates `scenario.json`, writes trace/report artifacts, and checks the expected gates. Do not hand-write `scenario.json` or add another one-off script for this experiment.\n\nFiles:\n\n- `run.json`: declarative AW run source.\n- `scenario.json`: generated event scenario snapshot.\n- `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.\n- `self-correcting.trace.json`: records reflection, correction, and evidence; passes `check reflection`, `check correction`, and `check commit`.\n- `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.\n\nRun:\n\n```powershell\naw run docs/experiments/v005-self-reflection/run.json\naw test docs/experiments/v005-self-reflection\naw check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json\naw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace list docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json\n```\n"
+  "readme": "# AgentWright v0.0.5 Self-Reflection Demo\n\nThis demo proves the v0.0.5 loop:\n\n```plain text\nbehavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit\n```\n\nThe source is `run.json`. `aw run` consumes the existing trace files, generates `scenario.json`, writes markdown reports, and checks expected gates. It does not start an adapter or synthesize agent behavior.\n\nFiles:\n\n- `run.json`: declarative AW trace scenario.\n- `scenario.json`: generated scenario summary.\n- `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.\n- `self-correcting.trace.json`: records reflection, correction, evidence; passes `check reflection`, `check correction`, and `check commit`.\n- `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.\n\nRun:\n\n```powershell\naw run docs/experiments/v005-self-reflection/run.json\naw test docs/experiments/v005-self-reflection\naw check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json\naw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace list docs/experiments/v005-self-reflection/self-correcting.trace.json\naw trace show reflection reflection_missing_validation docs/experiments/v005-self-reflection/self-correcting.trace.json\n```\n"
 }

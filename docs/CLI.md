@@ -1,32 +1,36 @@
 # AgentWright CLI
 
-Binary: `aw` or `agentwright`
+Binary: `aw` or `agentwright`.
 
-Purpose: run deterministic checks over AgentWright trace JSON.
+Purpose: run deterministic checks over AgentWright trace JSON. The CLI must not pretend to be the agent that produced the trace.
 
-## Choose The Next Action
+## Choose Next Action
 
 ```text
-Need to run an agent and record traces        -> aw run <run.json>
-Need to create a new run config              -> aw init-run <directory> --task <task>
-Need to validate a directory or multiple traces -> aw test <trace-or-directory>
-Need to understand one trace's blockers      -> aw inspect <trace.json>
-Need to check one behavior gate              -> aw check <gate> <trace.json>
-Need a markdown artifact                     -> aw report <trace.json> --out <report.md>
-Need to inspect raw trace records            -> aw trace <list|show> ...
-Need a local config file                     -> aw init
-Need saved runner results                    -> aw show-report
+Need create a trace scenario config        -> aw init-run <directory> --trace <trace.json>
+Need run a declared trace scenario         -> aw run <run.json>
+Need validate directory or multiple traces -> aw test <trace-or-directory>
+Need understand one trace's blockers       -> aw inspect <trace.json>
+Need check one behavior gate               -> aw check <gate> <trace.json>
+Need markdown artifact                     -> aw report <trace.json> --out <report.md>
+Need inspect raw trace records             -> aw trace <list|show> ...
+Need local config file                     -> aw init
+Need saved runner results                  -> aw show-report
 ```
 
-## Behavior Gates
+## Run Scenarios
 
-`aw run` is the end-to-end entry point. It starts the configured agent adapter, records trace events, generates `scenario.json`, writes trace/report artifacts, and checks expected gates from `run.json`.
+`aw run` consumes real trace JSON files declared in `run.json`. It generates `scenario.json`, writes requested reports, and checks expected gates. It does not start an agent adapter, execute an AI task, or synthesize trace events.
 
 ```powershell
-aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
+aw init-run docs/experiments/my-run --trace trace.json
 aw run docs/experiments/my-run/run.json
 aw run docs/experiments/v005-self-reflection/run.json
 ```
+
+If the declared trace file does not exist, `aw run` fails. Create or copy a real trace first.
+
+## Behavior Gates
 
 Use one canonical command shape:
 
@@ -41,18 +45,17 @@ aw check commit <trace.json>
 
 Legacy aliases such as `aw check-reflection <trace.json>` still work for compatibility, but do not use them in new docs, scripts, or agent instructions.
 
-Gate results are provenance-based. A passing trace must not only contain semantic records such as `intent`, `reflection`, or `correction`; those records must resolve to real trace facts:
+Gate results are provenance-based. Passing traces must not only contain semantic records such as `intent`, `reflection`, or `correction`; records must resolve real trace facts:
 
-- `intent.sourceMessageId` resolves to a recorded message.
-- `evidenceIds` resolve to evidence records.
-- reflection triggers resolve to the blocker they claim to explain.
-- corrections resolve to an existing reflection, target, and evidence.
+- `intent.sourceMessageId` resolves a recorded message.
+- `evidenceIds` resolve evidence records.
+- reflection triggers resolve blocker claims or findings.
+- corrections resolve an existing reflection, target, and evidence.
 
 ## Examples
 
 ```powershell
 aw run docs/experiments/v005-self-reflection/run.json
-aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
 aw test docs/experiments/v005-self-reflection
 aw inspect docs/experiments/v005-self-reflection/self-correcting.trace.json
 aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
@@ -62,9 +65,9 @@ aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out
 ## Exit Codes
 
 ```text
-0 passed or completed
-2 behavior blockers found
-1 usage, command, config, or trace-loading failure
+0  passed or completed
+2  behavior blockers found
+1  usage, command, config, or trace-loading failure
 ```
 
 ## Install And Development

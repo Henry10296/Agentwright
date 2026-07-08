@@ -109,30 +109,31 @@ test("agentwright init writes a config file", async () => {
   assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"]);
 });
 
-test("agentwright run records agent runs and generates scenario artifacts", async () => {
+test("agentwright run checks declared real traces and generates scenario artifacts", async () => {
   const dir = `${fixtureDir}/aw-run`;
   await mkdir(dir, { recursive: true });
   const runPath = `${dir}/run.json`;
+  const missingReflection = createSelfCorrectingTrace();
+  missingReflection.runId = "run_missing_reflection_fixture";
+  missingReflection.reflections = [];
+  missingReflection.corrections = [];
+  missingReflection.result = { status: "blocked", summary: "missing reflection" };
+  await writeFile(`${dir}/missing-reflection.trace.json`, `${JSON.stringify(missingReflection, null, 2)}\n`, "utf8");
+  await writeFile(`${dir}/self-correcting.trace.json`, `${JSON.stringify(createSelfCorrectingTrace(), null, 2)}\n`, "utf8");
   await writeFile(
     runPath,
     `${JSON.stringify(
       {
         name: "cli-aw-run",
         outDir: dir,
-        runs: [
+        traces: [
           {
-            task: "Fix behavior after missing validation.",
-            adapter: "reflective-self-correction",
-            options: { reflect: false },
-            traceFile: "missing-reflection.trace.json",
-            reportFile: "missing-reflection.report.md"
+            trace: "missing-reflection.trace.json",
+            report: "missing-reflection.report.md"
           },
           {
-            task: "Fix behavior after missing validation.",
-            adapter: "reflective-self-correction",
-            options: { reflect: true },
-            traceFile: "self-correcting.trace.json",
-            reportFile: "self-correcting.report.md"
+            trace: "self-correcting.trace.json",
+            report: "self-correcting.report.md"
           }
         ],
         checks: [
@@ -148,23 +149,28 @@ test("agentwright run records agent runs and generates scenario artifacts", asyn
 
   const result = await runCli(["run", runPath]);
   const scenario = JSON.parse(await readFile(`${dir}/scenario.json`, "utf8"));
-  const selfCorrecting = JSON.parse(await readFile(`${dir}/self-correcting.trace.json`, "utf8"));
+  const report = await readFile(`${dir}/self-correcting.report.md`, "utf8");
 
   assert.equal(result.code, 0);
-  assert.match(result.stdout, /AgentWright run generated/);
+  assert.match(result.stdout, /AgentWright run checked/);
   assert.equal(scenario.traces.length, 2);
-  assert.equal(selfCorrecting.events.some((event) => event.type === "decision.committed"), true);
+  assert.match(report, /AgentWright Trace Report/);
 });
 
-test("agentwright init-run creates runnable run config", async () => {
-  const dir = `${fixtureDir}/init-run`;
-  const init = await runCli(["init-run", dir, "--task", "Fix behavior after missing validation."]);
+test("agentwright init-run creates trace scenario config without adapters", async () => {
+  const dir = `${fixtureDir}/init-run-${Date.now()}`;
+  const init = await runCli(["init-run", dir, "--trace", "trace.json"]);
   const spec = JSON.parse(await readFile(`${dir}/run.json`, "utf8"));
+  const missingTraceRun = await runCli(["run", `${dir}/run.json`]);
+  await writeFile(`${dir}/trace.json`, `${JSON.stringify(createSelfCorrectingTrace(), null, 2)}\n`, "utf8");
   const run = await runCli(["run", `${dir}/run.json`]);
 
   assert.equal(init.code, 0);
-  assert.equal(spec.runs[0].adapter, "reflective-self-correction");
+  assert.equal(spec.traces[0].trace, "trace.json");
+  assert.equal("runs" in spec, false);
   assert.equal(spec.checks[0].gate, "commit");
+  assert.equal(missingTraceRun.code, 1);
+  assert.match(missingTraceRun.stderr, /Trace file not found/);
   assert.equal(run.code, 0);
 });
 
