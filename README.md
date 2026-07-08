@@ -2,14 +2,14 @@
 
 CI-grade AI agent trace testing.
 
-AgentWright validates agent behavior before a commit or final answer. It checks declared intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness, but those semantic records only count when they resolve back to trace facts.
+AgentWright validates agent behavior before commit or final answer. It checks declared intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness. Semantic records only count when they resolve back to trace facts.
 
 ```text
 Playwright tests UI behavior.
 AgentWright tests agent-internal behavior.
 ```
 
-AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but a model should not decide the final pass or fail state.
+AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but the model should not decide the final pass or fail state.
 
 ## Install And Pack
 
@@ -30,18 +30,10 @@ aw -h
 agentwright-mcp --help
 ```
 
-Binaries:
-
-```text
-agentwright      CLI: test, check, inspect, report
-aw               CLI alias: same commands as agentwright
-agentwright-mcp  MCP stdio server
-```
-
 ## CLI
 
 ```powershell
-aw init-run docs/experiments/my-run --task "Fix behavior after missing validation."
+aw init-run docs/experiments/my-run --trace trace.json
 aw run docs/experiments/v005-self-reflection/run.json
 aw test docs/experiments/v004-five-websites
 aw check commit docs/experiments/v005-self-reflection/self-correcting.trace.json
@@ -51,12 +43,12 @@ aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out
 Choose the next action:
 
 ```text
-aw init-run <directory>                    Create a minimal run.json
-aw run <run.json>                            Run agent adapter, record traces, write reports
-aw test <trace-or-directory>              Validate a directory or multiple traces
-aw inspect <trace.json>                   Understand one trace's blockers
-aw check <gate> <trace.json>              Check one behavior gate
-aw report <trace.json> --out <report.md>  Write a markdown report
+aw init-run <directory>                    Create run.json for real trace files
+aw run <run.json>                          Check declared traces and write reports
+aw test <trace-or-directory>               Validate directory multiple traces
+aw inspect <trace.json>                    Understand one trace's blockers
+aw check <gate> <trace.json>               Check one behavior gate
+aw report <trace.json> --out <report.md>   Write markdown report
 ```
 
 Gate names:
@@ -68,16 +60,9 @@ intent evidence trajectory reflection correction commit
 Exit codes:
 
 ```text
-0  passed or completed
-2  behavior blockers found
-1  usage, command, config, or trace-loading failure
-```
-
-Repo-local shim:
-
-```powershell
-corepack pnpm run build
-.\agentwright.cmd test docs/experiments/v004-five-websites
+0 passed or completed
+2 behavior blockers found
+1 usage, command, config, or trace-loading failure
 ```
 
 ## MCP
@@ -100,19 +85,6 @@ Host config:
 }
 ```
 
-Repo-local config:
-
-```json
-{
-  "mcpServers": {
-    "agentwright": {
-      "command": "node",
-      "args": ["ABSOLUTE_PATH_TO_REPO/dist/mcp.js"]
-    }
-  }
-}
-```
-
 Tools:
 
 ```text
@@ -122,44 +94,13 @@ agentwright_inspect  Inspect blockers and reflection hints
 agentwright_report   Return a markdown trace report
 ```
 
-Details: `docs/MCP.md`.
-
-## API
-
-```typescript
-import { readFile } from "node:fs/promises";
-import {
-  generateMarkdownReport,
-  generateReportForTrace,
-  runFineCheckForTrace,
-  runTraceTests,
-  type AgentWrightTrace
-} from "agentwright";
-
-const suite = await runTraceTests(["docs/experiments/v004-five-websites"]);
-const check = await runFineCheckForTrace(
-  "docs/experiments/v005-self-reflection/self-correcting.trace.json",
-  "commit"
-);
-const report = await generateReportForTrace(
-  "docs/experiments/v005-self-reflection/self-correcting.trace.json"
-);
-
-const trace = JSON.parse(
-  await readFile("docs/experiments/v005-self-reflection/self-correcting.trace.json", "utf8")
-) as AgentWrightTrace;
-const markdown = generateMarkdownReport(trace);
-```
-
 ## Core Loop
 
 ```text
-AgentRun -> AgentEvent[] -> AgentTraceGraph / EvidenceGraph -> Deterministic Gate
-                         -> AgentDOM compatibility view -> Locator / Action / Expect
-                         -> Trace JSON -> CLI or MCP Gate
+AgentEvent[] -> AgentTraceGraph / EvidenceGraph -> Deterministic Gate -> AgentDOM compatibility view -> Locator / Action / Expect -> Trace JSON -> CLI or MCP Gate
 ```
 
-`AgentDOM` remains the locator/query view for runtime ergonomics. It is not the trusted proof layer. Gates project an `AgentTraceGraph` from events, trace records, and snapshots, then require semantic annotations such as intent, reflection, and correction to point back to real messages, blockers, targets, and evidence records.
+`AgentDOM` remains a locator/query view for runtime ergonomics. It is not the trusted proof layer. Gates project an `AgentTraceGraph` from events, trace records, and snapshots, then require semantic annotations such as intent, reflection, and correction to point back to real messages, blockers, targets, and evidence records.
 
 ## Validation
 
@@ -175,9 +116,9 @@ npm pack
 ## Docs
 
 ```text
-docs/INDEX.md        Documentation index
-docs/CLI.md          CLI reference
-docs/MCP.md          MCP tool reference
-docs/V0_0_4_DESIGN.md Contract-gate design
-docs/V0_0_5_DESIGN.md Reflection correction design
+docs/INDEX.md          Documentation index
+docs/CLI.md            CLI reference
+docs/MCP.md            MCP tool reference
+docs/V0_0_4_DESIGN.md  Contract-gate design
+docs/V0_0_5_DESIGN.md  Reflection correction design
 ```

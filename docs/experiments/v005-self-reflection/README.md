@@ -6,14 +6,14 @@ This demo proves the v0.0.5 loop:
 behavior blocker -> reflection.created -> correction.applied -> reflection.resolved -> check commit
 ```
 
-The source is `run.json`. `aw run` starts the configured adapter runs, records events, generates `scenario.json`, writes trace/report artifacts, and checks the expected gates. Do not hand-write `scenario.json` or add another one-off script for this experiment.
+The source is `run.json`. `aw run` consumes the existing trace files, generates `scenario.json`, writes markdown reports, and checks expected gates. It does not start an adapter or synthesize agent behavior.
 
 Files:
 
-- `run.json`: declarative AW run source.
-- `scenario.json`: generated event scenario snapshot.
+- `run.json`: declarative AW trace scenario.
+- `scenario.json`: generated scenario summary.
 - `missing-reflection.trace.json`: has a major trajectory finding and fails `check reflection`.
-- `self-correcting.trace.json`: records reflection, correction, and evidence; passes `check reflection`, `check correction`, and `check commit`.
+- `self-correcting.trace.json`: records reflection, correction, evidence; passes `check reflection`, `check correction`, and `check commit`.
 - `missing-reflection.report.md` and `self-correcting.report.md`: generated markdown reports.
 
 Run:
