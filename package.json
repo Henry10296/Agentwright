@@ -62,11 +62,11 @@
     "mcp": "node dist/mcp.js"
   },
   "dependencies": {
-    "@agentwright/report": "workspace:*",
     "@modelcontextprotocol/sdk": "1.29.0",
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@agentwright/report": "workspace:*",
     "@types/node": "^22.15.30",
     "esbuild": "0.25.0",
     "typescript": "^5.8.3"
