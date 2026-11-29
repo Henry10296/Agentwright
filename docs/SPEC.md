@@ -1,0 +1,70 @@
+# AgentWright 功能规格（SPEC）
+
+> 文档类型：**SPEC**（功能契约：系统各部分必须表现为什么行为）。产品定位见 `docs/PRD.md`，里程碑见 `docs/PLAN.md`，执行流程见 skill `aw-dev-workflow`。
+> 状态标记：✅ 已实现（有代码+测试）/ 🚧 计划中（本 spec 约束其实现）/ 📋 待定义。
+> 变更规则：任何功能行为变更先改本文件再改代码（Coding 是受限转写）；每条契约变更须查 `FORMAL-ENGINEERING-CROSSWALK.md` 对应行。
+
+## 1. 范围与总契约
+
+系统 = 确定性 agent 行为门禁。输入 agent trace，输出 pass/fail 判定与报告。**模型不参与判定**（信任边界，v0.0.5 起 binding）。✅
+
+## 2. Canonical 事件模型（AgentEvent）
+
+- AgentEvent 为全系统唯一 canonical 事件模型；gate 层只依赖它，不依赖任何平台格式。✅（代码 `packages/core/src/agent-event.ts`）
+- 🚧 **versioned 公开规范**（`docs/SCHEMA.md`，v0.5）：字段表 + 三态语义（provided/not_provided/unmapped）+ 演进与兼容规则（Sprint 1 交付）。
+
+## 3. Trace Adapter 契约（平台 → canonical）
+
+处理管线：**Raw Session JSONL（原样不动）→ Adapter + Mapping → Canonical AgentEvent → aw test**。✅（ollama/mock 先例）/ 🚧（claude-code、codex、OTel）
+
+1. 双层存储：Raw 不可变存档；Normalized 附逐字段 mapping table（source event id → normalized id）。
+2. 字段三态显式：`provided` / `not_provided` / `unmapped`——**禁止 inferred 冒充 provided**。
+3. 完整性双 checksum 分算：raw 层 = 原始文件字节；normalized 层 = 规范化事件。丢弃/截断计数必须上报；时序保留原始顺序。
+4. Round-trip provenance：任意规范化事件可追溯到原始 JSONL 具体记录行。
+5. Unknown preservation：未知事件类型禁止静默丢弃——原始内容 + `unmapped` 状态进规范化层。
+6. 安全红线：原始 session 文件（含用户输入/代码/路径/凭据）只本地处理，永不进公开仓库；上游 schema 变更 → 版本探测 + 显式 unsupported 报错，禁 silent 误读。
+
+**理论对应**：adapter ∈ trusted harness，定义可信事件层 E；注入推断 = 掏空 T-sep/T-ρ 实验前提（产品 bug 与理论破坏同一点）。
+
+**非空洞判定条款（2026-11-26 实测驱动，binding）**：导入 trace 必须携带已声明合同（default import contract），否则 gate 评估空洞（无合同 → 无 gate 被评估 → "没查到问题"被读成"通过"）。实测：未声明合同的 447 事件真实 session 通过了 meta-test（vacuous pass）——这是 false-pass 来源 (i)（合同缺失/太弱）的活体实例。凡导入产物必须声明 default import contract；无合同 trace 的 meta-test 结果必须显式标记 vacuous，不得输出裸 PASS。
+
+## 4. Gate 语义（确定性检查）
+
+六个 fine check，全部确定性规则、跑在 AgentTraceGraph 投影上：✅（`packages/core/src/gate-engine.ts`）
+
+| Gate | 语义 | 核心判据 |
+|---|---|---|
+| intent | 意图对齐 | intent 自述必须解析回真实 message.sent |
+| evidence | 证据链 | claim 必须引用可解析的真实 evidence 记录 |
+| trajectory | 轨迹质量 | 过程顺序（inspect-before-act 等）+ 完成度 |
+| reflection | 反省真实性 | blocker 必须有 reflection 记录且 trigger 可解析 |
+| correction | 修正闭环 | reflection → correction → evidence → resolved 闭环 |
+| commit | 提交就绪 | 全部 slice 无 blocker + provenance 检查过 |
+
+- 🚧 witness-typing 加固（correction 引用 reflection 后事件、evidence 须为 scope 内观察事件、root cause 须指向真实错误事件等）：v0.2 交付，**不改既有 gate 语义，只新增检查**。
+- ❌ 永不做：LLM-judge 打分、任何非确定性判定。**裁决权边界（binding，PRD 设计原则 #1）**：三层权责——理解层（LLM）输出分级疑点+触发器（只能触发更严确定性检查，不能改红绿）；验证层（规则引擎）唯一合法判定；放行层（确定性门禁）综合裁决。LLM 理解层 = 原则已确定、**交付排期后置**（v0.x 主线不含）；若实现，必须与裁决层物理分离（独立输出通道，无权写 blocker）。
+
+## 5. CLI 契约 ✅
+
+- 命令面：`aw init-run` / `aw run` / `aw test <trace-or-dir>` / `aw inspect` / `aw check <gate>` / `aw report`。
+- 退出码：`0` 通过 / `2` 行为 blocker / `1` 用法或加载错误。
+- 输出：人读 `blocker:` / `hint:` 行 + `--json`（供其他 agent/CI）+ `--report <md>`。
+- 🚧 `aw init` 默认 contract 生成（dogfooding 数据驱动调优，Sprint 3）。
+
+## 6. MCP 契约 ✅
+
+工具面：`agentwright_test` / `agentwright_check` / `agentwright_inspect` / `agentwright_report`。语义与 CLI 同一 gate 引擎（不得漂移成两套规则，v0.0.5 起 binding）。
+
+## 7. 合同 DSL ✅（🚧 首写体验）
+
+`aw.contract({intent, boundaries, checkpoints, gates})` 声明行为合同；checkpoints 六阶段（understand/inspect/plan/act/verify/commit）；boundaries 六类（scope/filesystem/claim/tool/time/budget）。🚧 Sprint 3：首写 ≤10 行 + 默认值经 dogfooding 调优。
+
+## 8. 版本与兼容策略
+
+- v0.x：API 显式标注 experimental，允许破坏性变更但须 changelog 声明。
+- AgentEvent schema：versioned；adapter 按版本探测，unsupported 显式报错。
+- 冻结版本（v0.0.4 / v0.0.5）语义不回改；新语义走新版本线。
+
+## 9. 明确非目标（防范围膨胀）
+
+仪表盘/observability、LLM-judge 打分、训练闭环、多 agent 编排——见 PRD out 清单。
