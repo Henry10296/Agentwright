@@ -11,6 +11,31 @@ AgentWright tests agent-internal behavior.
 
 AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but the model should not decide the final pass or fail state.
 
+<!-- TODO(gif): 30s screen capture — `aw test docs/experiments/p1-demo` → report output. Gate: README 三件套 #3 -->
+
+## This is NOT
+
+- **Not observability.** Observability tools show you what happened. AgentWright decides whether what happened is acceptable, before commit — pass/fail, not dashboards.
+- **Not an LLM judge.** No model scores your agent's output. Evaluation is deterministic rule evaluation over the trace; the same trace always gets the same verdict.
+- **Not input/output filtering.** Guardrails filter what goes in and out of a model call. AgentWright checks the process between calls: declared intent, constraints, evidence, trajectory, and whether self-reported reflection resolves back to trace facts.
+
+## Quickstart
+
+Five minutes from install to a gate verdict on a real trace:
+
+```bash
+# 1. install (after publish; before that, see "Install And Pack" below)
+npm i -g agentwright
+
+# 2. point it at a real Claude Code session trace (sanitized demo included in-repo)
+aw test docs/experiments/p1-demo
+
+# 3. read the verdict: PASS / FAIL with named blockers, every semantic
+#    claim resolved back to trace events
+```
+
+What you just ran: the demo trace is a real (sanitized) agent session; the gate checked its declared contract — and the demo intentionally FAILs, because the agent claimed work it never evidenced. That is the product: honest rejection.
+
 ## Install And Pack
 
 Build and pack:
