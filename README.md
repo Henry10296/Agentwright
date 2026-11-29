@@ -18,6 +18,7 @@ AgentWright is a deterministic gate. A model may produce traces or call the MCP 
 - **Not observability.** Observability tools show you what happened. AgentWright decides whether what happened is acceptable, before commit — pass/fail, not dashboards.
 - **Not an LLM judge.** No model scores your agent's output. Evaluation is deterministic rule evaluation over the trace; the same trace always gets the same verdict.
 - **Not input/output filtering.** Guardrails filter what goes in and out of a model call. AgentWright checks the process between calls: declared intent, constraints, evidence, trajectory, and whether self-reported reflection resolves back to trace facts.
+- **Not a lie-detector.** Structural honesty checking has a provable floor: for any finite rule set there exist self-reports that satisfy the rules without the underlying facts holding. AgentWright does not claim to close that gap — it claims something rarer: its checking limits are explicit, declared in a manifest, and derived from a formal bound. It is the only gate that states, as a theorem, where it can be fooled.
 
 ## Quickstart
 

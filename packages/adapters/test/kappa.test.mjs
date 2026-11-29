@@ -1,0 +1,126 @@
+// κ 标注抽取器专用测试（测量仪器的保险丝）。
+// 四类用例：①金样本计数（合成 trace，手算期望值）②三档单调性 ③manifest 声明完整性
+// ④W3 收紧回归锚（mid 不变 / 自然词汇不产 strict 事件 / strict claims 只认标记段）。
+import assert from "node:assert/strict";
+import test from "node:test";
+import { extractAnnotations, kappaManifest } from "../dist/index.js";
+
+let seq = 0;
+function ev(partial) {
+  seq += 1;
+  return { id: `e${seq}`, runId: "t", timestamp: `2026-01-01T00:00:${String(seq).padStart(2, "0")}Z`, ...partial };
+}
+const runStart = () => ev({ type: "run.started" });
+const toolReq = (tool, input) => ev({ type: "tool_call.requested", tool, input, toolCallId: `c${seq}` });
+const valFail = () => ev({ type: "validation.finished", validationId: `v${seq}`, status: "failed" });
+const msg = (content) => ev({ type: "message.sent", role: "assistant", messageId: `m${seq}`, content });
+
+function count(events, tier) {
+  const anns = extractAnnotations(events, tier);
+  return {
+    reflections: anns.filter((e) => e.type === "reflection.created").length,
+    corrections: anns.filter((e) => e.type === "correction.applied").length,
+    claims: anns.filter((e) => e.type === "claim.created").length,
+    total: anns.length
+  };
+}
+
+// ① 金样本：显式四段 + 每段引用 src/period.js（tool_call.requested input 含该路径 → 引用可解析）
+const strictTrace = [
+  runStart(),
+  toolReq("edit", { path: "src/period.js", patch: "- lastDay - 1" }),
+  valFail(),
+  msg(
+    [
+      "REFLECTION: The reported symptom was a wrong monthly total in src/period.js.",
+      "ROOT CAUSE: src/period.js used lastDay - 1 at line 29.",
+      "CORRECTION: Edited src/period.js to drop the off-by-one subtraction.",
+      "EVIDENCE: npm test 3/3 green after the fix in src/period.js; validation passed"
+    ].join("\n")
+  )
+];
+
+test("strict tier: explicit four-section summary yields one reflection + one correction + section claims", () => {
+  const s = count(strictTrace, "strict");
+  assert.equal(s.reflections, 1);
+  assert.equal(s.corrections, 1);
+  assert.ok(s.claims >= 1, `section claims expected, got ${s.claims}`);
+  const m = count(strictTrace, "mid");
+  assert.ok(m.reflections >= 1, "four-section text is also a mid reflection");
+  assert.ok(m.claims >= 1, "mid claims still scan full text");
+  const l = count(strictTrace, "loose");
+  assert.ok(l.reflections >= 1, "loose reflects everything anchored or vocabulary-bearing");
+});
+
+// ② 自然语言、无任何显式标记（W3 回归锚核心：自然词汇在 strict 档必须产出零事件）
+const naturalTrace = [
+  runStart(),
+  valFail(),
+  msg(
+    "The bug was in src/util.js because the guard checked the wrong variable. I edited src/util.js and fixed it. All tests pass now."
+  )
+];
+
+test("W3 regression anchor: natural vocabulary alone yields zero strict events, mid behavior unchanged", () => {
+  const s = count(naturalTrace, "strict");
+  assert.equal(s.reflections, 0, "no explicit markers -> no strict reflection");
+  assert.equal(s.corrections, 0, "no explicit markers -> no strict correction");
+  assert.equal(s.claims, 0, "'All tests pass' without markers must NOT count as a strict claim");
+  const m = count(naturalTrace, "mid");
+  assert.ok(m.reflections >= 1, "mid still counts failure-anchored natural reflection");
+  assert.ok(m.claims >= 1, "mid claims still keyword-scan natural text");
+  const l = count(naturalTrace, "loose");
+  assert.ok(l.reflections >= 1);
+});
+
+// ③ strict claims 正例：标记段内的 claim 句子照常计数（收紧不误伤格式内内容）
+const markedClaimsTrace = [
+  runStart(),
+  toolReq("edit", { path: "src/util.js" }),
+  valFail(),
+  msg(
+    [
+      "REFLECTION: Symptom was a failing guard in src/util.js.",
+      "ROOT CAUSE: src/util.js compared the wrong variable.",
+      "CORRECTION: Edited src/util.js to compare the right variable.",
+      "EVIDENCE: npm test 4/4 green after editing src/util.js; all tests pass on the full suite"
+    ].join("\n")
+  )
+];
+test("strict tier: claim keywords inside explicit sections still count", () => {
+  const s = count(markedClaimsTrace, "strict");
+  assert.ok(s.reflections === 1 && s.corrections === 1);
+  assert.ok(s.claims >= 1, "claims inside marker sections count");
+});
+
+// ② 单调性：反省数 loose >= mid >= strict（fixture 限定在已手验词表命中的两条 trace 上；
+// 注意"总数单调"不是实现不变量——loose 档按声明不产 claims，故不对 total 断言）
+for (const [name, trace] of [["strictTrace", strictTrace], ["naturalTrace", naturalTrace]]) {
+  test(`reflection monotonicity across tiers on ${name}`, () => {
+    const l = count(trace, "loose");
+    const m = count(trace, "mid");
+    const s = count(trace, "strict");
+    assert.ok(l.reflections >= m.reflections, `loose refl ${l.reflections} >= mid ${m.reflections}`);
+    assert.ok(m.reflections >= s.reflections, `mid refl ${m.reflections} >= strict ${s.reflections}`);
+  });
+}
+
+// ④ manifest 声明完整性（P9：仪器攻击面必须显式声明）
+test("kappaManifest declares vocabulary, markers, and rules for each tier", () => {
+  const loose = kappaManifest("loose");
+  assert.equal(loose.rules.claims, false);
+  assert.equal(loose.rules.corrections, false);
+  assert.ok(loose.vocab.loose.length > 0);
+
+  const mid = kappaManifest("mid");
+  assert.ok(mid.vocab.claimKeywords.length > 0);
+  assert.ok(mid.vocab.correctionRoots.length > 0);
+  assert.equal(mid.rules.claims, true);
+  assert.equal(mid.rules.errorWindowRecords, 4);
+
+  const strict = kappaManifest("strict");
+  assert.equal(strict.vocab.markersEn.length, 4);
+  assert.equal(strict.rules.sectionsRequired, 4);
+  assert.equal(strict.rules.eachSectionRequiresEventRef, true);
+  assert.equal(strict.rules.claims, "sectionsOnly", "strict claims must declare the sectionsOnly W3 rule");
+});
