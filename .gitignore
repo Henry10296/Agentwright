@@ -6,3 +6,12 @@ dist/
 outputs/
 work/
 test-results/
+
+# --- private research/work materials (public repo split, 2026-11-29) ---
+.claude/
+scripts/research/
+docs/research-scan/
+docs/adapter-notes/
+docs/PLAN.md
+docs/experiments/p1-tasks/
+docs/experiments/beyond-hard/
