@@ -34,7 +34,7 @@ aw test
 
 Options: `--adapter <auto|claude-code|codex>` (which converter runs; `auto` sniffs the file signature — `.zst` or dual-layer `{timestamp, ordinal, type, payload}` records mean Codex, `sessionId`/`uuid` records mean Claude Code), `--out <dir>` (output directory), `--status <passed|failed|blocked|cancelled>` (declared finish status; defaults to `cancelled` — AgentWright does not infer that a session completed), `--task "<text>"` (override the task label taken from the first user message), `--contract <file>` (replace the default import contract with your own — see below; works for both adapters).
 
-Codex caveat: the κ reflection extractor keys on validation/contract-violation anchor events that only Claude Code traces carry today, so Codex traces have no κ annotations; their checkpoint evidence comes from the deterministic wire rules alone (messages, tool calls, test events).
+Codex caveat: Codex traces carry no `validation_failure` / `contract_violation` anchor events, so κ reflection candidates trigger less often than on Claude Code traces (tool-failure anchors, loose-tier vocabulary, and reference resolution still produce annotations); checkpoint evidence always comes from the deterministic wire rules (messages, tool calls, test events).
 
 ## Block Commits Locally
 

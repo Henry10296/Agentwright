@@ -70,7 +70,7 @@ jobs:
 
 Behavior:
 
-- Gate exit `2` fails the job (the action re-checks the captured exit code and exits non-zero).
+- Gate exit `2` fails the job (the action reads the gate step's outcome and exits non-zero on failure).
 - Step outputs: `verdict` (`passed` / `failed`) and `blockers` (number of traces with blockers).
 - A per-trace results table is appended to the job summary via `GITHUB_STEP_SUMMARY`, read with `node -e` (no `jq` on Windows runners).
 
@@ -132,6 +132,7 @@ A non-zero script exit fails the job. `when: always` uploads `results.json` on p
 
 - `kappaTier` is not a CLI flag. It is a field in the contract config JSON; set it there and pass the file with `--contract`.
 - `agentwright` is not published to npm yet, so the default install command (`npm install -g agentwright@latest`) fails until the first publish. Override it with a tarball URL, `npm install -g .` against a checkout, or an internal registry mirror.
-- Codex-imported traces carry structurally zero κ annotations. κ mid candidates need `validation_failure` / `contract_violation` anchor events, and the codex converter does not emit those anchors. Checkpoint evidence on codex traces therefore comes only from wire rules over message, tool, and test events (for example the verify rule `acceptSessionAnyTest`). Claude Code traces get the full annotation path.
+- Codex-imported traces carry no `validation_failure` / `contract_violation` anchor events (the codex converter does not emit them), so κ mid reflection candidates trigger less often than on Claude Code traces; `tool_failure` anchors, loose-tier vocabulary hits, and reference resolution still produce annotations. Checkpoint evidence always comes from the deterministic wire rules over message, tool, and test events (for example the verify rule `acceptSessionAnyTest`).
+- Trace semantics differ by surface when no traces exist: the pre-commit gate passes an empty trace directory (nothing to test), while a CI gate step fails on the "no trace files found" load error. Pick the surface that matches your intent.
 - Never upload `raw/` layers as CI artifacts. `aw import` writes `raw/session.jsonl`, a byte-identical copy of the source session, under `.agentwright/traces/<session>/raw/`; it is gitignored for the same privacy reason. Upload `trace.json`, `results.json`, and reports only.
-- `aw check <gate> <trace.json> --json`: in v0.1.0 the flag parser reads the token after a flag, so `--json` must not be the last argument (`aw check commit --json <trace>` works). The trailing form `aw check <gate> <trace.json> --reporter json` always works.
+- `aw check <gate> <trace.json> --json` works in any argument order; only `--reporter` takes a value token.

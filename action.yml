@@ -60,7 +60,6 @@ runs:
         else
           aw test "$AW_TRACE_PATH" --reporter json
         fi
-        echo "exitcode=$?" >> "$GITHUB_OUTPUT"
 
     - name: Verdict and summary
       id: verdict
@@ -68,6 +67,6 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        AW_GATE_EXITCODE: ${{ steps.gate.outputs.exitcode }}
+        AW_GATE_OUTCOME: ${{ steps.gate.outcome }}
         AW_RESULTS_PATH: test-results/agentwright/results.json
-      run: node -e 'const fs=require("fs");const resultsPath=process.env.AW_RESULTS_PATH;const gateExit=process.env.AW_GATE_EXITCODE;let run=null;try{run=JSON.parse(fs.readFileSync(resultsPath,"utf8"))}catch(e){}const verdict=gateExit==="0"?"passed":"failed";const blockers=run?run.failed:0;const total=run?run.total:0;const lines=[];lines.push("## AgentWright gate");lines.push("");lines.push("Verdict: "+verdict+" (aw test exit "+(gateExit===""||gateExit===undefined?"n/a":gateExit)+")");lines.push("");if(run){lines.push("Traces: "+total+" total, "+(total-blockers)+" passed, "+blockers+" failed.");lines.push("");lines.push("| Trace | Status | Blockers |");lines.push("| --- | --- | --- |");for(const r of run.results||[]){const b=r.inspection&&r.inspection.blockers?r.inspection.blockers.length:0;lines.push("| "+r.file+" | "+r.status+" | "+b+" |")}}else{lines.push("No results file at "+resultsPath+"; the gate did not run (install or load error).")}lines.push("");lines.push("Details: "+resultsPath);lines.push("");fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n"));console.log("AgentWright gate verdict: "+verdict);console.log("AgentWright gate blockers: "+blockers);if(process.env.GITHUB_OUTPUT){fs.appendFileSync(process.env.GITHUB_OUTPUT,"verdict="+verdict+"\nblockers="+blockers+"\n")}if(verdict!=="passed")process.exit(1)'
+      run: node -e 'const fs=require("fs");const resultsPath=process.env.AW_RESULTS_PATH;const gateOutcome=process.env.AW_GATE_OUTCOME;let run=null;try{run=JSON.parse(fs.readFileSync(resultsPath,"utf8"))}catch(e){}const verdict=gateOutcome==="success"?"passed":"failed";const blockers=run?run.failed:0;const total=run?run.total:0;const lines=[];lines.push("## AgentWright gate");lines.push("");lines.push("Verdict: "+verdict+" (gate outcome: "+(gateOutcome||"unknown")+")");lines.push("");if(run){lines.push("Traces: "+total+" total, "+(total-blockers)+" passed, "+blockers+" failed.");lines.push("");lines.push("| Trace | Status | Blockers |");lines.push("| --- | --- | --- |");for(const r of run.results||[]){const b=r.inspection&&r.inspection.blockers?r.inspection.blockers.length:0;lines.push("| "+r.file+" | "+r.status+" | "+b+" |")}}else{lines.push("No results file at "+resultsPath+"; the gate did not run (install or load error).")}lines.push("");lines.push("Details: "+resultsPath);lines.push("");fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n"));console.log("AgentWright gate verdict: "+verdict);console.log("AgentWright gate blockers: "+blockers);if(process.env.GITHUB_OUTPUT){fs.appendFileSync(process.env.GITHUB_OUTPUT,"verdict="+verdict+"\nblockers="+blockers+"\n")}if(verdict!=="passed")process.exit(1)'
