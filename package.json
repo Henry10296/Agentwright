@@ -42,7 +42,8 @@
     "docs/V0_0_4_DESIGN.md",
     "docs/V0_0_5_DESIGN.md",
     "agentwright.cmd",
-    "agentwright.ps1"
+    "agentwright.ps1",
+    "demos"
   ],
   "packageManager": "pnpm@9.15.0",
   "scripts": {

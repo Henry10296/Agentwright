@@ -1,0 +1,130 @@
+[
+  {
+    "label": "#1 0951eb98(13KB)",
+    "sizeKB": 13,
+    "events": 7,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "FAIL"
+      }
+    }
+  },
+  {
+    "label": "#2 e4236328(63KB)",
+    "sizeKB": 63,
+    "events": 29,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "PASS"
+      }
+    }
+  },
+  {
+    "label": "#3 bb77bcce(71KB)",
+    "sizeKB": 71,
+    "events": 37,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "PASS"
+      }
+    }
+  },
+  {
+    "label": "#4 b4bffc85(77KB)",
+    "sizeKB": 77,
+    "events": 47,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "PASS"
+      },
+      "strict": {
+        "verdict": "PASS"
+      }
+    }
+  },
+  {
+    "label": "#5 da563da9(89KB)",
+    "sizeKB": 89,
+    "events": 46,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "PASS"
+      }
+    }
+  },
+  {
+    "label": "#6 cc23e50a(437KB)",
+    "sizeKB": 437,
+    "events": 19,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "FAIL"
+      }
+    }
+  },
+  {
+    "label": "#7 cc1aa77b(1064KB)",
+    "sizeKB": 1064,
+    "events": 84,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "FAIL"
+      }
+    }
+  },
+  {
+    "label": "#8 c5561620(1962KB)",
+    "sizeKB": 1962,
+    "events": 285,
+    "tiers": {
+      "loose": {
+        "verdict": "FAIL"
+      },
+      "mid": {
+        "verdict": "FAIL"
+      },
+      "strict": {
+        "verdict": "FAIL"
+      }
+    }
+  }
+]

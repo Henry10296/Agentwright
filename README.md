@@ -22,20 +22,31 @@ AgentWright is a deterministic gate. A model may produce traces or call the MCP 
 
 ## Quickstart
 
-Five minutes from install to a gate verdict on a real trace:
+Five minutes from install to a gate verdict on a real session of your own:
 
 ```bash
-# 1. install (after publish; before that, see "Install And Pack" below)
+# 1. install
 npm i -g agentwright
 
-# 2. point it at a real Claude Code session trace (sanitized demo included in-repo)
-aw test docs/experiments/p1-demo
+# 2. one-time setup: config + trace directory + next-step hints
+aw init
 
-# 3. read the verdict: PASS / FAIL with named blockers, every semantic
-#    claim resolved back to trace events
+# 3. convert one of your real Claude Code sessions (no scripts needed)
+aw import ~/.claude/projects/<project>/<session>.jsonl
+
+# 4. run the gates on everything imported
+aw test
+
+# → PASS / FAIL with named blockers, every claim resolved back to trace events
 ```
 
-What you just ran: the demo trace is a real (sanitized) agent session; the gate checked its declared contract — and the demo intentionally FAILs, because the agent claimed work it never evidenced. That is the product: honest rejection.
+No session handy? The package bundles a sanitized demo trace:
+
+```bash
+aw test "$(npm root -g)/agentwright/demos/p1-demo.trace.json"
+```
+
+What you get: the demo intentionally FAILs — the agent claimed work it never evidenced. That is the product: honest rejection. Your own honest sessions (work → reflection → verification) PASS with named evidence per checkpoint; sessions that only talk fail honestly too.
 
 ## Install And Pack
 

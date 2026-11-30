@@ -45,6 +45,9 @@ importers:
       '@agentwright/core':
         specifier: workspace:*
         version: link:../core
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
   packages/artifact:
     dependencies:
@@ -71,6 +74,9 @@ importers:
 
   packages/report:
     dependencies:
+      '@agentwright/adapters':
+        specifier: workspace:*
+        version: link:../adapters
       '@agentwright/core':
         specifier: workspace:*
         version: link:../core
