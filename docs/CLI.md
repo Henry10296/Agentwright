@@ -15,6 +15,7 @@ Need understand one trace's blockers       -> aw inspect <trace.json>
 Need check one behavior gate               -> aw check <gate> <trace.json>
 Need markdown artifact                     -> aw report <trace.json> --out <report.md>
 Need inspect raw trace records             -> aw trace <list|show> ...
+Need block bad commits locally             -> aw hook install
 Need local config file                     -> aw init
 Need saved runner results                  -> aw show-report
 ```
@@ -31,7 +32,19 @@ aw test
 
 `aw import` writes a dual-layer output to `.agentwright/traces/<session>/`: `raw/` (byte-identical copy of your session — never committed, the folder is gitignored), `trace.json` (canonical trace), and `mapping.jsonl` (per-event provenance). The imported trace carries a default import contract, so `aw test` evaluates real gates — an empty "no findings" is never reported as pass.
 
-Options: `--out <dir>` (output directory), `--status <passed|failed|blocked|cancelled>` (declared finish status; defaults to `cancelled` — AgentWright does not infer that a session completed), `--task "<text>"` (override the task label taken from the first user message), `--contract <file>` (replace the default import contract with your own — see below).
+Options: `--adapter <auto|claude-code|codex>` (which converter runs; `auto` sniffs the file signature — `.zst` or dual-layer `{timestamp, ordinal, type, payload}` records mean Codex, `sessionId`/`uuid` records mean Claude Code), `--out <dir>` (output directory), `--status <passed|failed|blocked|cancelled>` (declared finish status; defaults to `cancelled` — AgentWright does not infer that a session completed), `--task "<text>"` (override the task label taken from the first user message), `--contract <file>` (replace the default import contract with your own — see below; works for both adapters).
+
+Codex caveat: the κ reflection extractor keys on validation/contract-violation anchor events that only Claude Code traces carry today, so Codex traces have no κ annotations; their checkpoint evidence comes from the deterministic wire rules alone (messages, tool calls, test events).
+
+## Block Commits Locally
+
+```powershell
+aw hook install
+```
+
+Writes a managed block into `.git/hooks/pre-commit`. Before every commit, the gate runs `aw test` when `.agentwright/traces` exists and is non-empty; a failing gate (exit 2) blocks the commit. `aw hook uninstall` removes the managed block and preserves your own hook content. An existing pre-commit hook without AgentWright markers is never overwritten — the block is printed so you can wire it in manually. Works on Windows through Git for Windows' bundled `sh`.
+
+For CI wiring (GitHub Actions, Jenkins, GitLab CI, plain shell), see `docs/CI-CD.md`.
 
 First-time setup: `aw init` writes `agentwright.config.json` (default trace directory: `.agentwright/traces`), creates the directory, writes `agentwright.contract.json` (a copy of the default contract — edit its checkpoints/gates and a bare `aw test` applies your changes automatically), and prints the next steps.
 

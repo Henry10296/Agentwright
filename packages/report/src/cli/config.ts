@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { parseContractConfig, type ContractConfig } from "@agentwright/adapters";
 import type { AgentWrightConfig } from "./types.js";
 
 export const defaultConfig: Required<AgentWrightConfig> = {
@@ -19,4 +20,15 @@ export async function loadConfig(configPath?: string): Promise<AgentWrightConfig
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { ...defaultConfig };
     throw error;
   }
+}
+
+/** Shared by `aw test --contract` and `aw import --contract` so both chains wrap errors identically (review F12). */
+export async function loadContractConfig(path: string): Promise<ContractConfig> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    throw new Error(`Cannot read contract config ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return parseContractConfig(parsed);
 }

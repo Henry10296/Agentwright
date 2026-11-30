@@ -1,4 +1,4 @@
-import { positionalArgs } from "../cli/args.js";
+import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { formatFineCheck, runFineCheck, type FineCheckName } from "../cli/checks.js";
 import { readTrace } from "../cli/traces.js";
 import type { CliCommand } from "../cli/types.js";
@@ -23,7 +23,11 @@ export const checkCommand: CliCommand = {
     }
 
     const result = runFineCheck(await readTrace(input), name as FineCheckName);
-    console.log(formatFineCheck(result));
+    if (hasFlag(args, "--json") || flagValue(args, "--reporter") === "json") {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(formatFineCheck(result));
+    }
     process.exitCode = result.status === "passed" ? 0 : 2;
   }
 };

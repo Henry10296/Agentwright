@@ -186,6 +186,20 @@ test("agentwright fine-grained reflection checks detect missing self-correction"
   assert.match(result.stdout, /trace has no v0\.0\.5 reflection surface|missing reflection/);
 });
 
+test("agentwright fine-grained checks emit machine-readable JSON with --json", async () => {
+  await mkdir(fixtureDir, { recursive: true });
+  const tracePath = `${fixtureDir}/check-json-trace.json`;
+  await writeFile(tracePath, `${JSON.stringify(createTrace({ blocked: true }), null, 2)}\n`, "utf8");
+
+  const result = await runCli(["check", "reflection", tracePath, "--json"]);
+  const payload = JSON.parse(result.stdout);
+
+  assert.equal(result.code, 2);
+  assert.equal(payload.status, "failed");
+  assert.ok(Array.isArray(payload.blockers));
+  assert.ok(Array.isArray(payload.hints));
+});
+
 test("agentwright fine-grained checks pass an evidence-backed self-correction trace", async () => {
   await mkdir(fixtureDir, { recursive: true });
   const tracePath = `${fixtureDir}/self-correcting.trace.json`;

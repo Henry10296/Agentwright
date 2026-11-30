@@ -42,3 +42,15 @@ jobs:
       - name: Package smoke
         run: pnpm smoke:package
 
+      # Dogfood the gate itself: the shipped demo trace fails honestly (exit 2),
+      # the self-correcting v005 trace passes (exit 0). Anything else is a regression.
+      - name: Dogfood gate on demo traces
+        run: |
+          node packages/report/dist/cli.js test demos/p1-demo.trace.json >/dev/null 2>&1; demo=$?
+          node packages/report/dist/cli.js test docs/experiments/v005-self-reflection/self-correcting.trace.json >/dev/null 2>&1; v005=$?
+          if [ "$demo" != "2" ] || [ "$v005" != "0" ]; then
+            echo "Dogfood mismatch: demo exit=$demo (want 2), v005 exit=$v005 (want 0)"
+            exit 1
+          fi
+          echo "Dogfood OK: demo honestly rejected (2), v005 passed (0)"
+
