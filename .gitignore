@@ -15,3 +15,7 @@ docs/adapter-notes/
 docs/PLAN.md
 docs/experiments/p1-tasks/
 docs/experiments/beyond-hard/
+
+# local artifacts from aw init (user-local, never commit)
+/agentwright.config.json
+/agentwright.contract.json
