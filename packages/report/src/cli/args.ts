@@ -29,6 +29,7 @@ function flagTakesValue(flag: string): boolean {
   return [
     "--adapter",
     "--config",
+    "--contract",
     "--expected-exit",
     "--gate",
     "--name",
@@ -37,6 +38,7 @@ function flagTakesValue(flag: string): boolean {
     "--reflect",
     "--report",
     "--reporter",
+    "--status",
     "--task",
     "--trace"
   ].includes(flag);

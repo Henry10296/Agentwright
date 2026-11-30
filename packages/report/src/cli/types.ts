@@ -8,6 +8,8 @@ export type AgentWrightConfig = {
   reporter?: Reporter;
   outputDir?: string;
   report?: string;
+  /** Contract config file to apply when testing traces that carry no wiring (aw init writes agentwright.contract.json). */
+  contractPath?: string;
 };
 
 export type TraceInspection = {

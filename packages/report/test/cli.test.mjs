@@ -105,7 +105,7 @@ test("agentwright init writes a config file", async () => {
   const config = JSON.parse(await readFile(configPath, "utf8"));
 
   assert.equal(result.code, 0);
-  assert.equal(config.testDir, "docs/experiments");
+  assert.equal(config.testDir, ".agentwright/traces");
   assert.deepEqual(config.testMatch, ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"]);
 });
 
