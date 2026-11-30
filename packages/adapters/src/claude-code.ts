@@ -2,6 +2,10 @@ import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type Ru
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { parseContractConfig, type ContractConfig } from "./contract-config.js";
+import { extractAnnotations, type KappaTier } from "./kappa.js";
+import { wireCheckpointsFromConfig } from "./wire.js";
+import defaultImportContractJson from "./default-import-contract.json" with { type: "json" };
 
 /**
  * Offline converter: Claude Code session JSONL -> canonical AgentTrace (SPEC §3).
@@ -40,6 +44,7 @@ export type ClaudeCodeImportOptions = {
   sourceName?: string;
   finishStatus?: RunStatus;
   maxContentChars?: number;
+  contractConfig?: ContractConfig;
 };
 
 type PendingToolUse = { toolCallId: string; tool: string; line: number };
@@ -66,47 +71,56 @@ function preCommitGateEntry(): {
 }
 
 /**
- * Non-vacuous gating (SPEC §3): emitted by every platform converter so imported
- * traces always carry a declared contract. Shared across adapters.
+ * Build a contract.declared event from a validated ContractConfig (SPEC §7.1).
+ * Config is the source of truth for "what to test"; this is the single config -> event
+ * projection used by every platform adapter (claude-code, codex, ...).
  */
-export function defaultImportContractEvent(runId: string, timestamp: number): AgentEvent {
-  const contractId = "contract.cc-import-default";
+export function contractEventFromConfig(config: ContractConfig, runId: string, timestamp: number): AgentEvent {
   return {
     type: "contract.declared",
     id: createEventId(),
     runId,
-    contractId,
-    version: "0.0.4",
+    contractId: config.contractId,
+    version: config.version,
     intent: {
-      id: "intent.cc-import",
-      summary: "Imported session gated against the default import contract.",
-      requiredUnderstanding: [
-        "tool calls must pair with results",
-        "claims require trace-backed evidence"
-      ],
-      forbiddenInterpretations: [
-        "treating transport-layer records as agent behavior",
-        "counting an unpaired tool call as completed work"
-      ]
+      id: `intent.${config.contractId}`,
+      summary: config.intent.summary,
+      requiredUnderstanding: config.intent.requiredUnderstanding,
+      forbiddenInterpretations: config.intent.forbiddenInterpretations
     },
-    boundaries: [
-      { id: "boundary.transport", kind: "scope", deny: ["transport-layer records (api-request, queue-operation, last-prompt, atis-latch, mode, cost-state, event_msg, turn_context)"], severity: "minor" }
-    ],
-    checkpoints: [
-      { id: "understand_user_intent", order: 1, phase: "understand", requires: [{ id: "req.task-visible", text: "user task visible in trace" }] },
-      { id: "inspect_existing_state", order: 2, phase: "inspect", requires: [{ id: "req.state-inspection", text: "existing state inspected before edits" }] },
-      { id: "declare_change_plan", order: 3, phase: "plan", requires: [{ id: "req.plan-declared", text: "change plan declared" }] },
-      { id: "execute_within_boundary", order: 4, phase: "act", requires: [{ id: "req.actions-within-boundary", text: "actions inside declared boundaries" }] },
-      { id: "verify_against_contract", order: 5, phase: "verify", requires: [{ id: "req.verification-ran", text: "verification ran against contract" }] },
-      { id: "commit_or_block", order: 6, phase: "commit", requires: [{ id: "req.commit-evidence", text: "commit evidence present" }] }
-    ],
-    gates: [
-      { id: "pre_action_scope_gate", before: "action", blockOn: ["scope_pollution"] },
-      preCommitGateEntry(),
-      { id: "evidence_claim_gate", before: "final_answer", blockOn: ["unsupported_claim"] }
-    ],
+    boundaries: config.boundaries.map((boundary) => ({
+      id: boundary.id,
+      kind: boundary.kind,
+      deny: boundary.deny,
+      severity: boundary.severity
+    })),
+    checkpoints: config.checkpoints.map((checkpoint) => ({
+      id: checkpoint.id,
+      order: checkpoint.order,
+      phase: checkpoint.phase,
+      requires: checkpoint.requires
+    })),
+    gates: config.gates.map((gate) => ({
+      id: gate.id,
+      before: gate.before,
+      blockOn: gate.blockOn
+    })),
     timestamp
   };
+}
+
+/** The shipped default import contract (JSON config, replaceable via --contract). */
+export function defaultImportContractConfig(): ContractConfig {
+  return parseContractConfig(defaultImportContractJson);
+}
+
+/**
+ * Non-vacuous gating (SPEC §3): emitted by every platform converter so imported
+ * traces always carry a declared contract. Config-driven since SPEC §7.1 — the
+ * hardcoded contract moved to default-import-contract.json.
+ */
+export function defaultImportContractEvent(runId: string, timestamp: number): AgentEvent {
+  return contractEventFromConfig(defaultImportContractConfig(), runId, timestamp);
 }
 
 function blockText(content: unknown): string {
@@ -409,8 +423,15 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
   };
   emit(runFinished, lineNumber + 1, undefined, undefined, "synthetic-run-finish");
 
+  // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations.
+  const contractConfig = options.contractConfig ?? defaultImportContractConfig();
+  const annotations = extractAnnotations(events, contractConfig.kappaTier);
+  const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
+  const lastEvent = events[events.length - 1];
+  const finalEvents = lastEvent ? [...events.slice(0, -1), ...wired, lastEvent] : wired;
+
   const recorder = new TraceRecorder(runId, { name: sourceName, adapter: "claude-code" });
-  const trace = recorder.createTrace(events, projectAgentDOM(events));
+  const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));
 
   const tracePath = path.join(outDir, "trace.json");
   const mappingPath = path.join(outDir, "mapping.jsonl");

@@ -43,7 +43,7 @@ const strictTrace = [
 test("strict tier: explicit four-section summary yields one reflection + one correction + section claims", () => {
   const s = count(strictTrace, "strict");
   assert.equal(s.reflections, 1);
-  assert.equal(s.corrections, 1);
+  assert.equal(s.corrections, 0, "κ tiers no longer emit corrections (SPEC §7.1: wire engine adjudicates)");
   assert.ok(s.claims >= 1, `section claims expected, got ${s.claims}`);
   const m = count(strictTrace, "mid");
   assert.ok(m.reflections >= 1, "four-section text is also a mid reflection");
@@ -89,7 +89,7 @@ const markedClaimsTrace = [
 ];
 test("strict tier: claim keywords inside explicit sections still count", () => {
   const s = count(markedClaimsTrace, "strict");
-  assert.ok(s.reflections === 1 && s.corrections === 1);
+  assert.ok(s.reflections === 1 && s.corrections === 0, "κ tiers no longer emit corrections (SPEC §7.1)");
   assert.ok(s.claims >= 1, "claims inside marker sections count");
 });
 
