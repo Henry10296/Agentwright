@@ -8,6 +8,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@agentwright/core": "workspace:*"
+    "@agentwright/core": "workspace:*",
+    "zod": "3.25.76"
   }
 }

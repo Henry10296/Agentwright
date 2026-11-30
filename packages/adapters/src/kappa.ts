@@ -137,6 +137,9 @@ export const KAPPA_FAILURE_OUTPUT_PATTERN = /error|failed|failure|exception|trac
 /** Tool names treated as "edit" actions for correction.applied candidates. */
 export const KAPPA_EDIT_TOOL_PATTERN = /edit|write|patch|apply|create|move|rename|replace/i;
 
+/** Test/validation-class commands (wide v0 scope): command text or output hit counts as verification. */
+export const KAPPA_TEST_COMMAND_PATTERN = /\btest\b|\bspec\b|vitest|jest|pytest|--test|oracle/i;
+
 /** Shared numeric rules. */
 export const KAPPA_LOOSE_ERROR_WINDOW = 2; // records (KAPPA-POLICIES.md §κ-LOOSE)
 export const KAPPA_MID_ERROR_WINDOW = 4; // records (KAPPA-POLICIES.md §κ-MID)
@@ -337,37 +340,6 @@ function isValidationEvent(event: AgentEvent): boolean {
   return event.type === "validation.started" || event.type === "validation.finished";
 }
 
-function correctionTargetFor(event: AgentEvent): { targetType: CorrectionTargetType; targetId: string } {
-  switch (event.type) {
-    case "validation.started":
-      return { targetType: "validation", targetId: event.validationId };
-    case "validation.finished":
-      return { targetType: "validation", targetId: event.validationId };
-    case "tool_call.requested":
-    case "tool_call.completed":
-      if (isEditToolEvent(event)) return { targetType: "artifact", targetId: event.toolCallId };
-      return { targetType: "run", targetId: event.id };
-    case "artifact.created":
-      return { targetType: "artifact", targetId: event.artifactId };
-    case "feedback.received":
-    case "feedback.triaged":
-    case "feedback.closed":
-      return { targetType: "feedback", targetId: event.feedbackId };
-    case "contract.declared":
-    case "contract.violation.raised":
-    case "contract.gate.evaluated":
-      return { targetType: "contract", targetId: event.contractId };
-    case "trajectory.started":
-    case "trajectory.finished":
-      return { targetType: "trajectory", targetId: event.trajectoryId };
-    case "decision.proposed":
-    case "decision.committed":
-      return { targetType: "decision", targetId: event.decisionId };
-    default:
-      return { targetType: "run", targetId: event.id };
-  }
-}
-
 function firstSentenceMatching(sentences: string[], words: readonly string[]): string {
   return sentences.find((sentence) => matchesAny(sentence, words)) ?? "";
 }
@@ -414,7 +386,6 @@ export function extractAnnotations(events: AgentEvent[], tier: KappaTier): Agent
   const referenceIndex = buildReferenceIndex(events);
   const output: AgentEvent[] = [];
   let reflectionSeq = 0;
-  let correctionSeq = 0;
   let claimSeq = 0;
 
   events.forEach((event, eventIndex) => {
@@ -483,26 +454,10 @@ export function extractAnnotations(events: AgentEvent[], tier: KappaTier): Agent
           targetEventIds,
           timestamp: event.timestamp
         });
-        // correction.applied candidate: text references a LATER edit/validation event.
-        const later = references
-          .map((hit) => ({ hit, event: events[hit.index] }))
-          .find((entry) => entry.hit.index > eventIndex && (isEditToolEvent(entry.event) || isValidationEvent(entry.event)));
-        if (later) {
-          correctionSeq += 1;
-          const target = correctionTargetFor(later.event);
-          emitted.push({
-            type: "correction.applied",
-            id: createEventId(),
-            runId,
-            correctionId: `correction_kappa_mid_${correctionSeq}`,
-            reflectionId,
-            targetType: target.targetType,
-            targetId: target.targetId,
-            summary: firstSentenceMatching(sentences, KAPPA_MID_FIX_WORDS) || text.slice(0, 200),
-            evidenceIds: [],
-            timestamp: event.timestamp
-          });
-        }
+        // correction generation moved out of κ (SPEC §7.1 proposal/adjudication
+        // separation): tiers only propose reflection candidates; the wire engine
+        // adjudicates whether a real action (edit/validation) backs them, identically
+        // for every tier.
       }
     } else {
       // κ-STRICT: explicit section markers only; all four sections present and
@@ -528,11 +483,6 @@ export function extractAnnotations(events: AgentEvent[], tier: KappaTier): Agent
             merged.set(hit.eventId, hit.index);
           }
           const targetEventIds = [...merged.entries()].sort((left, right) => left[1] - right[1]).map(([eventId]) => eventId);
-          const correctionHit = resolved.correctionPlan
-            .map((hit) => events[hit.index])
-            .find((candidate) => isEditToolEvent(candidate) || isValidationEvent(candidate));
-          const correctionEvent = correctionHit ?? events[resolved.correctionPlan[0].index];
-          const target = correctionTargetFor(correctionEvent);
           emitted.push({
             type: "reflection.created",
             id: createEventId(),
@@ -546,19 +496,8 @@ export function extractAnnotations(events: AgentEvent[], tier: KappaTier): Agent
             targetEventIds,
             timestamp: event.timestamp
           });
-          correctionSeq += 1;
-          emitted.push({
-            type: "correction.applied",
-            id: createEventId(),
-            runId,
-            correctionId: `correction_kappa_strict_${correctionSeq}`,
-            reflectionId,
-            targetType: target.targetType,
-            targetId: target.targetId,
-            summary: sections.correctionPlan.slice(0, 200),
-            evidenceIds: [],
-            timestamp: event.timestamp
-          });
+          // No correction.applied here: format compliance proposes a reflection
+          // candidate only; the wire engine adjudicates against real actions.
         }
       }
     }
