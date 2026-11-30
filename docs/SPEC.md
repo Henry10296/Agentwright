@@ -70,7 +70,7 @@
 - **候选/裁决分离（binding，2026-11-30 复钻后升格）**：κ 抽取层只产 reflection **候选**（档位 = 候选召回宽严：loose 词表 / mid 锚定+词结构 / strict 显式标记段），**不发 correction.applied**；"候选算不算数"由接线层**唯一一条全局裁决**判定，对三档一视同仁——引用判据（候选解析回动作事件）或位置判据（动作事件位于候选之后），动作类型由合同配置参数化（`correction-applied` 规则 args：`actionKinds` / `acceptReferenceHit` / `acceptActionAfter`）。依据：三档裁决异质的复现钻探（`docs/experiments/kappa-tier-scan/`）——loose 无 correction 路径结构残废、mid 判据绑定"引用未来"形态、strict 格式合规即盖章（理解层越权裁决，PRD #1 违例）。
 - **接线语义**：κ 抽取（`extractAnnotations`，纯确定性、无模型调用）产出 reflection 候选；接线引擎按配置的 checkpoint→rule 映射把候选解析回真实事件证据，满足则发 `satisfied` 事件（证据 = 事件 id），不满足保持 pending。产品线默认 κ 档位 = **mid**；strict 留研究线实验口径。
 - **默认合同外置**：adapter 不再硬编码合同——默认导入合同 = 随包分发的 JSON 配置（`default-import-contract.json`），`--contract` 可整份替换。判据正则单一来源 = kappa.ts（禁止复制漂移）。
-- **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。
+- **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。verify 判据含 `acceptSessionAnyTest`（默认开，用户拍板 2026-11-30）：全会话存在配对成功的测试/校验事件即满足——语义边界 = **一次成功测试即可，不要求与反省相关**（已知放宽，配置可关）；测试词表 `spec` 已加词边界（"inspection/specific" 不再误命中）。
 
 ## 8. 版本与兼容策略
 
