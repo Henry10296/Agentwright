@@ -2,11 +2,12 @@ import { readFile } from "node:fs/promises";
 import type { AgentWrightConfig } from "./types.js";
 
 export const defaultConfig: Required<AgentWrightConfig> = {
-  testDir: "docs/experiments",
+  testDir: ".agentwright/traces",
   testMatch: ["trace.json", "*-trace.json", "*.trace.json", "*.awtrace.json"],
   reporter: "line",
   outputDir: "test-results/agentwright",
-  report: ""
+  report: "",
+  contractPath: ""
 };
 
 export async function loadConfig(configPath?: string): Promise<AgentWrightConfig> {

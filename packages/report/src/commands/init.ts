@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { flagValue } from "../cli/args.js";
 import { defaultConfig } from "../cli/config.js";
 import type { AgentWrightConfig, CliCommand } from "../cli/types.js";
@@ -10,17 +10,37 @@ export const initCommand: CliCommand = {
     "Usage:",
     "  agentwright init [--config agentwright.config.json]",
     "",
-    "Writes a starter AgentWright CLI config."
+    "Writes a starter AgentWright CLI config, creates the trace directory, writes a",
+    "copy of the default contract you can edit (agentwright.contract.json), and prints",
+    "the next steps (import a session, run aw test)."
   ],
   async run(args: string[]): Promise<void> {
     const output = flagValue(args, "--config") ?? "agentwright.config.json";
     const config: AgentWrightConfig = {
-      testDir: "docs/experiments",
+      testDir: defaultConfig.testDir,
       testMatch: [...defaultConfig.testMatch],
       reporter: "line",
-      outputDir: "test-results/agentwright"
+      outputDir: "test-results/agentwright",
+      contractPath: "agentwright.contract.json"
     };
+    await mkdir(config.testDir!, { recursive: true });
+
+    const { defaultImportContractConfig } = await import("@agentwright/adapters");
+    const contract = defaultImportContractConfig();
+    const contractFile = `${JSON.stringify(contract, null, 2)}\n`;
+    await writeFile("agentwright.contract.json", contractFile, "utf8");
+
     await writeFile(output, `${JSON.stringify(config, null, 2)}\n`, "utf8");
     console.log(`Wrote ${output}`);
+    console.log(`Wrote agentwright.contract.json (edit checkpoints/gates, then rerun: aw test)`);
+    console.log(`Created trace directory: ${config.testDir}`);
+    console.log("");
+    console.log("Next steps:");
+    console.log(`  1. Import a real agent session (Claude Code: ~/.claude/projects/<project>/<session>.jsonl):`);
+    console.log(`       aw import <session.jsonl>`);
+    console.log(`  2. Run the gates (uses agentwright.contract.json automatically):`);
+    console.log(`       aw test`);
+    console.log(`  3. Write a markdown report:`);
+    console.log(`       aw report <trace.json> --out report.md`);
   }
 };

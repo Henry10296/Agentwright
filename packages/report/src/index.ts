@@ -35,6 +35,7 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
 type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
 
 function generateV002Report(trace: EvidenceTrace): string {
+  const blockers = openBlockers(trace);
   return [
     "# AgentWright Trace Report",
     "",
@@ -48,73 +49,101 @@ function generateV002Report(trace: EvidenceTrace): string {
     `- Summary: ${trace.result.summary}`,
     trace.result.error ? `- Error: ${trace.result.error}` : undefined,
     "",
+    ...gateVerdictSection(trace, blockers),
+    "",
+    ...contractSection(trace),
+    "",
+    ...reflectionSection(trace),
+    "",
+    "## Open Blockers",
+    "",
+    ...listOrNone(blockers),
+    "",
     "## Artifacts",
     "",
-    ...listOrNone(trace.artifacts.map((artifact) => `- ${artifact.name} (${artifact.kind}, ${artifact.source}) at ${artifact.path}; sha256=${artifact.sha256}; size=${artifact.sizeBytes}`)),
+    ...listOrNote(trace.artifacts.map((artifact) => `- ${artifact.name} (${artifact.kind}, ${artifact.source}) at ${artifact.path}; sha256=${artifact.sha256}; size=${artifact.sizeBytes}`), "artifact"),
     "",
     "## Validation Results",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.validations.map((validation) => {
         const evidence = validation.evidenceIds.length > 0 ? validation.evidenceIds.join(", ") : "missing evidence";
         return `- ${validation.kind} on ${validation.targetType}:${validation.targetId} -> ${validation.status}; evidence=${evidence}; ${validation.summary ?? ""}`.trim();
-      })
+      }),
+      "validation"
     ),
     "",
     "## Evidence Bundles",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.evidence.map((evidence) => {
         const path = evidence.path ? `; path=${evidence.path}` : "";
         const targets = evidence.targets.length > 0 ? `; targets=${evidence.targets.map((target) => `${target.targetType}:${target.targetId}`).join(", ")}` : "";
         return `- ${evidence.title} (${evidence.kind})${path}${targets}: ${evidence.summary}`;
-      })
+      }),
+      "evidence bundle"
     ),
     "",
     "## Feedback Lifecycle",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.feedback.map((feedback) => {
         const regression = feedback.regression
           ? `; regression=${feedback.regression.testName} (${feedback.regression.status})`
           : "";
         const resolution = feedback.resolution ? `; resolution=${feedback.resolution}` : "";
         return `- ${feedback.summary} [${feedback.severity}] status=${feedback.status}; decision=${feedback.decision ?? "none"}${regression}${resolution}`;
-      })
+      }),
+      "feedback"
     ),
     "",
     "## Regression Tests",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.feedback
         .filter((feedback) => feedback.regression)
         .map((feedback) => {
           const regression = feedback.regression!;
           return `- ${regression.testName} in ${regression.file}: ${regression.status}; validation=${regression.validationId}; evidence=${regression.evidenceIds.join(", ")}`;
-        })
+        }),
+      "regression"
     ),
     "",
     ...intentAlignmentSection(trace),
     "",
     ...trajectoryQualitySection(trace),
     "",
-    ...contractSection(trace),
-    "",
-    ...reflectionSection(trace),
-    "",
     "## Final Decision",
     "",
-    ...listOrNone(
-      trace.snapshots.at(-1)?.decisions.map((decision) => `- ${decision.name}:${decision.id} -> ${decision.status}`) ?? []
+    ...listOrNote(
+      trace.snapshots.at(-1)?.decisions.map((decision) => `- ${decision.name}:${decision.id} -> ${decision.status}`) ?? [],
+      "decision"
     ),
-    "",
-    "## Open Blockers",
-    "",
-    ...listOrNone(openBlockers(trace)),
     ""
   ]
     .filter((line): line is string => line !== undefined)
     .join("\n");
+}
+
+function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] {
+  const count = blockers.length;
+  const verdict = count === 0
+    ? ("contracts" in trace ? "PASS" : "PASS (vacuous — no contract declared, nothing was checked)")
+    : "FAIL";
+  const lines = [
+    "## Gate Verdict",
+    "",
+    `- Verdict: ${verdict}`,
+    `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`
+  ];
+  if (count === 0) {
+    lines.push("- Blockers: 0 — all gates passed");
+  } else {
+    lines.push(`- Blockers: ${count}`);
+    for (const item of blockers.slice(0, 3)) lines.push(`  ${item}`);
+    if (count > 3) lines.push(`  ... and ${count - 3} more (see Open Blockers)`);
+  }
+  return lines;
 }
 
 function reflectionSection(trace: EvidenceTrace): string[] {
@@ -125,22 +154,24 @@ function reflectionSection(trace: EvidenceTrace): string[] {
     "",
     "### Reflections",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.reflections.map((reflection) => {
         const evidence = reflection.evidenceIds.length > 0 ? reflection.evidenceIds.join(", ") : "missing evidence";
         const corrections = reflection.correctionIds.length > 0 ? reflection.correctionIds.join(", ") : "none";
         const targets = reflection.targetEventIds.length > 0 ? `; targetEvents=${reflection.targetEventIds.join(", ")}` : "";
         return `- ${reflection.reflectionId} [${reflection.status}] trigger=${reflection.triggerType}:${reflection.triggerId}${targets}; rootCause=${reflection.rootCause}; plan=${reflection.correctionPlan}; corrections=${corrections}; evidence=${evidence}`;
-      })
+      }),
+      "reflection"
     ),
     "",
     "### Corrections",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.corrections.map((correction) => {
         const evidence = correction.evidenceIds.length > 0 ? correction.evidenceIds.join(", ") : "missing evidence";
         return `- ${correction.correctionId} reflection=${correction.reflectionId}; target=${correction.targetType}:${correction.targetId}; evidence=${evidence}; ${correction.summary}`;
-      })
+      }),
+      "correction"
     )
   ];
 }
@@ -199,38 +230,42 @@ function intentAlignmentSection(trace: EvidenceTrace): string[] {
     "",
     "### Intents",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.intents.map((intent) => {
         const mismatch = intent.mismatch ? `; mismatch=${intent.mismatch.severity}:${intent.mismatch.summary}` : "";
         return `- ${intent.intentId} [${intent.confidence}] ${intent.summary}; goal=${intent.userGoal}; status=${intent.status}${mismatch}`;
-      })
+      }),
+      "intent"
     ),
     "",
     "### Constraints",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.constraints.map((constraint) => {
         const evidence = constraint.evidenceIds.length > 0 ? constraint.evidenceIds.join(", ") : "missing evidence";
         return `- ${constraint.constraintId} [${constraint.kind}] ${constraint.status}; evidence=${evidence}; ${constraint.text}`;
-      })
+      }),
+      "constraint"
     ),
     "",
     "### Success Criteria",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.successCriteria.map((criteria) => {
         const evidence = criteria.evidenceIds.length > 0 ? criteria.evidenceIds.join(", ") : "missing evidence";
         return `- ${criteria.criteriaId} [${criteria.kind}] ${criteria.status}; evidence=${evidence}; ${criteria.text}`;
-      })
+      }),
+      "criteria"
     ),
     "",
     "### Plans",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.plans.map((plan) => {
         const steps = plan.steps.map((step) => `${step.stepId}:${step.summary}`).join(" | ");
         return `- ${plan.planId} -> ${plan.status}; intent=${plan.intentId ?? "none"}; steps=${steps}`;
-      })
+      }),
+      "plan"
     )
   ];
 }
@@ -241,33 +276,36 @@ function trajectoryQualitySection(trace: EvidenceTrace): string[] {
   return [
     "## Trajectory Quality",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.trajectories.map((trajectory) => {
         const rating = trajectory.rating ?? "unrated";
         const summary = trajectory.summary ? `; ${trajectory.summary}` : "";
         const targetEventIds = trajectory.targetEventIds ?? [];
         const targets = targetEventIds.length > 0 ? `; targetEvents=${targetEventIds.join(", ")}` : "";
         return `- ${trajectory.trajectoryId} -> ${rating}; findings=${trajectory.findingIds.length}${targets}${summary}`;
-      })
+      }),
+      "trajectory"
     ),
     "",
     "### Step Quality",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.stepQuality.map((step) => {
         const evidence = step.evidenceIds.length > 0 ? step.evidenceIds.join(", ") : "missing evidence";
         return `- ${step.category} [${step.status}] ${step.stepQualityId}; target=${step.targetEventId}; evidence=${evidence}; ${step.summary}`;
-      })
+      }),
+      "step quality"
     ),
     "",
     "## Trajectory Findings",
     "",
-    ...listOrNone(
+    ...listOrNote(
       trace.trajectoryFindings.map((finding) => {
         const evidence = finding.evidenceIds.length > 0 ? finding.evidenceIds.join(", ") : "missing evidence";
         const targets = finding.targetEventIds.length > 0 ? `; targets=${finding.targetEventIds.join(", ")}` : "";
         return `- ${finding.kind} [${finding.severity}] ${finding.findingId}${targets}; evidence=${evidence}; ${finding.summary}`;
-      })
+      }),
+      "trajectory finding"
     )
   ];
 }
@@ -336,4 +374,8 @@ function openBlockers(trace: EvidenceTrace): string[] {
 
 function listOrNone(items: string[]): string[] {
   return items.length > 0 ? items : ["- None"];
+}
+
+function listOrNote(items: string[], label: string): string[] {
+  return items.length > 0 ? items : [`(no ${label} records in this trace)`];
 }

@@ -9,7 +9,20 @@ export async function discoverTraceFiles(inputs: string[], config: AgentWrightCo
   const files = new Set<string>();
 
   for (const input of inputs) {
-    const info = await stat(input);
+    let info;
+    try {
+      info = await stat(input);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(
+          `Trace path not found: ${input}\n` +
+          "No traces yet? Import a real agent session first (Claude Code: ~/.claude/projects/<project>/<session>.jsonl):\n" +
+          "  aw import <session.jsonl>\n" +
+          "Or set up a project: aw init"
+        );
+      }
+      throw error;
+    }
     if (info.isFile()) {
       files.add(input);
       continue;
@@ -26,7 +39,31 @@ export async function discoverTraceFiles(inputs: string[], config: AgentWrightCo
 }
 
 export async function readTrace(path: string): Promise<AgentTrace> {
-  return JSON.parse(await readFile(path, "utf8")) as AgentTrace;
+  let content: string;
+  try {
+    content = await readFile(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(
+        `Trace file not found: ${path}\n` +
+        "Convert a raw agent session into a trace first:\n" +
+        "  aw import <session.jsonl>"
+      );
+    }
+    throw error;
+  }
+  try {
+    return JSON.parse(content) as AgentTrace;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      const looksLikeJsonl = content.trimStart().startsWith("{") && content.includes("\n{");
+      const hint = looksLikeJsonl
+        ? "This looks like a raw session JSONL (one JSON per line). Convert it first:\n  aw import <session.jsonl>"
+        : "Expected an AgentWright trace JSON. Convert a raw agent session first:\n  aw import <session.jsonl>";
+      throw new Error(`${path} is not valid trace JSON (${error.message}).\n${hint}`);
+    }
+    throw error;
+  }
 }
 
 export function inspectTrace(trace: AgentTrace): TraceInspection {

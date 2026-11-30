@@ -1,5 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace } from "@agentwright/core";
+import { contractEventFromConfig, extractAnnotations, parseContractConfig, wireCheckpointsFromConfig, type ContractConfig } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig } from "../cli/config.js";
@@ -12,9 +14,11 @@ export const testCommand: CliCommand = {
   summary: "Run trace meta-tests",
   help: [
     "Usage:",
-    "  agentwright test [trace-or-dir...] [--config agentwright.config.json] [--reporter line|json] [--output test-results/agentwright] [--report report.md] [--json]",
+    "  agentwright test [trace-or-dir...] [--config agentwright.config.json] [--contract <contract.json>] [--reporter line|json] [--output test-results/agentwright] [--report report.md] [--json]",
     "",
-    "Runs AgentWright meta-tests against trace files or directories."
+    "Runs AgentWright meta-tests against trace files or directories.",
+    "--contract replaces each trace's declared contract with the given contract",
+    "config (JSON), re-wires checkpoint evidence deterministically, and re-evaluates.",
   ],
   async run(args: string[]): Promise<void> {
     const config = await loadConfig(flagValue(args, "--config"));
@@ -30,15 +34,21 @@ export const testCommand: CliCommand = {
       throw new Error(`No AgentWright trace files found. Searched: ${targets.join(", ")}`);
     }
 
-    const results = [];
+    const contractPath = flagValue(args, "--contract") ?? (config.contractPath || undefined);
+    const contractConfig = contractPath ? await loadContractConfig(contractPath) : undefined;
+
+    const results: { file: string; status: "passed" | "failed"; inspection: ReturnType<typeof inspectTrace> }[] = [];
+    const tracesForReport = new Map<string, AgentTrace>();
     for (const file of files) {
-      const trace = await readTrace(file);
+      const loaded = await readTrace(file);
+      const trace = contractConfig ? rebuildTraceWithContract(loaded, contractConfig) : loaded;
+      tracesForReport.set(file, trace);
       const inspection = inspectTrace(trace);
-      results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection } as const);
+      results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection });
     }
 
     const run = summarizeRun(results);
-    await writeOutputArtifacts(outputDir, run, reportOutput, files);
+    await writeOutputArtifacts(outputDir, run, reportOutput, tracesForReport);
 
     if (json) {
       console.log(JSON.stringify(run, null, 2));
@@ -50,20 +60,55 @@ export const testCommand: CliCommand = {
   }
 };
 
+async function loadContractConfig(path: string): Promise<ContractConfig> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    throw new Error(`Cannot read contract config ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return parseContractConfig(parsed);
+}
+
+/**
+ * Contract retest (SPEC §5): strip all contract.* events, declare the given contract,
+ * wire checkpoint evidence deterministically (κ annotations from the trace's own
+ * events), and re-project records. The on-disk trace is never modified.
+ */
+function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): AgentTrace {
+  if (!Array.isArray((trace as { events?: unknown }).events)) {
+    throw new Error(`--contract requires a canonical trace with events (schema 0.0.5); ${trace.runId ?? "(unknown)"} is not.`);
+  }
+  const runId = trace.runId;
+  const kept = trace.events.filter((event: AgentEvent) => !event.type.startsWith("contract."));
+  const contractEvent = contractEventFromConfig(config, runId, Date.now());
+  const annotations = extractAnnotations(kept, config.kappaTier);
+  const wired = wireCheckpointsFromConfig(kept, annotations, config);
+  const lastEvent = kept[kept.length - 1];
+  const finalEvents = lastEvent ? [...kept, contractEvent, ...wired] : [contractEvent, ...wired];
+
+  const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
+  return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents)) as AgentTrace;
+}
+
 function reporterFromArgs(args: string[], config: AgentWrightConfig): Reporter {
   const value = flagValue(args, "--reporter") ?? config.reporter ?? defaultConfig.reporter;
   if (value !== "line" && value !== "json") throw new Error(`Unknown reporter: ${value}`);
   return value;
 }
 
-async function writeOutputArtifacts(outputDir: string, run: TestRunResult, reportOutput: string | undefined, files: string[]): Promise<void> {
+async function writeOutputArtifacts(
+  outputDir: string,
+  run: TestRunResult,
+  reportOutput: string | undefined,
+  tracesForReport: Map<string, AgentTrace>
+): Promise<void> {
   await mkdir(outputDir, { recursive: true });
   await writeFile(join(outputDir, "results.json"), `${JSON.stringify(run, null, 2)}\n`, "utf8");
 
   if (reportOutput) {
     const reports: string[] = [];
-    for (const file of files) {
-      const trace = await readTrace(file);
+    for (const trace of tracesForReport.values()) {
       reports.push(generateMarkdownReport(trace));
     }
     await mkdir(dirname(reportOutput), { recursive: true });
