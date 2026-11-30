@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { defaultImportContractEvent } from "./claude-code.js";
+import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./claude-code.js";
+import type { ContractConfig } from "./contract-config.js";
+import { extractAnnotations } from "./kappa.js";
+import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 
 /**
  * Offline converter: Codex rollout session (.jsonl.zst or decompressed .jsonl) -> canonical AgentTrace (SPEC §3).
@@ -44,6 +47,7 @@ export type CodexImportOptions = {
   sourceName?: string;
   finishStatus?: RunStatus;
   maxContentChars?: number;
+  contractConfig?: ContractConfig;
 };
 
 type PendingToolCall = { tool: string; line: number };
@@ -198,7 +202,15 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
 
   // Non-vacuous gating (SPEC §3): imported traces must carry a declared contract,
   // otherwise gates evaluate vacuously ("no findings" reads as "pass").
-  emit(defaultImportContractEvent(runId, Date.now()), 0, null, null, "default-import-contract");
+  emit(
+    options.contractConfig
+      ? contractEventFromConfig(options.contractConfig, runId, Date.now())
+      : defaultImportContractEvent(runId, Date.now()),
+    0,
+    null,
+    null,
+    options.contractConfig ? "configured-import-contract" : "default-import-contract"
+  );
 
   let lineNumber = 0;
   for (const line of lines) {
@@ -393,8 +405,16 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
   };
   emit(runFinished, lineNumber + 1, null, null, "synthetic-run-finish");
 
+  // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations
+  // (mirrors the claude-code import path; κ proposals splice before run.finished
+  // so the evidence chain is auditable — kappa.ts implementation constraint #3).
+  const contractConfig = options.contractConfig ?? defaultImportContractConfig();
+  const annotations = extractAnnotations(events, contractConfig.kappaTier);
+  const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
+
   const recorder = new TraceRecorder(runId, { name: sourceName, adapter: "codex" });
-  const trace = recorder.createTrace(events, projectAgentDOM(events));
+  const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));
 
   const tracePath = path.join(outDir, "trace.json");
   const mappingPath = path.join(outDir, "mapping.jsonl");

@@ -14,6 +14,7 @@ AgentWright tests agent-internal behavior.
 ```text
 README.md             Install, pack, CLI, MCP, and API
 docs/CLI.md           Packaged CLI reference
+docs/CI-CD.md         CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)
 docs/MCP.md           MCP server reference
 docs/V0_0_4_DESIGN.md Contract-gate design
 docs/V0_0_5_DESIGN.md Reflection correction design

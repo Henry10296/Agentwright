@@ -1,0 +1,73 @@
+name: "AgentWright gate"
+description: "Deterministic behavior gate for AI agent traces"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  trace-path:
+    description: "Trace file or directory passed to `aw test`."
+    required: false
+    default: ".agentwright/traces"
+  contract:
+    description: "Contract config JSON passed as `aw test --contract`. Empty means each trace keeps its declared contract."
+    required: false
+    default: ""
+  node-version:
+    description: "Node.js version the gate runs on."
+    required: false
+    default: "22"
+  install-command:
+    description: "Command that installs the `aw` binary. agentwright is not on npm yet; override with a tarball URL or `npm install -g .`."
+    required: false
+    default: "npm install -g agentwright@latest"
+  working-directory:
+    description: "Directory the gate runs in; trace-path and the results output resolve from here."
+    required: false
+    default: "."
+
+outputs:
+  verdict:
+    description: "Gate verdict: passed or failed."
+    value: ${{ steps.verdict.outputs.verdict }}
+  blockers:
+    description: "Number of traces with behavior blockers."
+    value: ${{ steps.verdict.outputs.blockers }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install AgentWright CLI
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.install-command }}
+
+    - name: Run AgentWright gate
+      id: gate
+      shell: bash
+      continue-on-error: true
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        AW_TRACE_PATH: ${{ inputs.trace-path }}
+        AW_CONTRACT: ${{ inputs.contract }}
+      run: |
+        if [ -n "$AW_CONTRACT" ]; then
+          aw test "$AW_TRACE_PATH" --contract "$AW_CONTRACT" --reporter json
+        else
+          aw test "$AW_TRACE_PATH" --reporter json
+        fi
+        echo "exitcode=$?" >> "$GITHUB_OUTPUT"
+
+    - name: Verdict and summary
+      id: verdict
+      if: always()
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        AW_GATE_EXITCODE: ${{ steps.gate.outputs.exitcode }}
+        AW_RESULTS_PATH: test-results/agentwright/results.json
+      run: node -e 'const fs=require("fs");const resultsPath=process.env.AW_RESULTS_PATH;const gateExit=process.env.AW_GATE_EXITCODE;let run=null;try{run=JSON.parse(fs.readFileSync(resultsPath,"utf8"))}catch(e){}const verdict=gateExit==="0"?"passed":"failed";const blockers=run?run.failed:0;const total=run?run.total:0;const lines=[];lines.push("## AgentWright gate");lines.push("");lines.push("Verdict: "+verdict+" (aw test exit "+(gateExit===""||gateExit===undefined?"n/a":gateExit)+")");lines.push("");if(run){lines.push("Traces: "+total+" total, "+(total-blockers)+" passed, "+blockers+" failed.");lines.push("");lines.push("| Trace | Status | Blockers |");lines.push("| --- | --- | --- |");for(const r of run.results||[]){const b=r.inspection&&r.inspection.blockers?r.inspection.blockers.length:0;lines.push("| "+r.file+" | "+r.status+" | "+b+" |")}}else{lines.push("No results file at "+resultsPath+"; the gate did not run (install or load error).")}lines.push("");lines.push("Details: "+resultsPath);lines.push("");fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n"));console.log("AgentWright gate verdict: "+verdict);console.log("AgentWright gate blockers: "+blockers);if(process.env.GITHUB_OUTPUT){fs.appendFileSync(process.env.GITHUB_OUTPUT,"verdict="+verdict+"\nblockers="+blockers+"\n")}if(verdict!=="passed")process.exit(1)'

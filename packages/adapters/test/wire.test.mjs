@@ -4,7 +4,10 @@ import test from "node:test";
 import {
   defaultImportContractConfig,
   wireCheckpointsFromConfig,
-  listCheckpointRules
+  listCheckpointRules,
+  spliceWiringBeforeRunFinished,
+  stripWiringEvents,
+  WIRING_ANNOTATION_TYPES
 } from "../dist/index.js";
 
 let seq = 0;
@@ -104,4 +107,43 @@ test("gold sample: full honest loop wires all six checkpoints", function () {
   for (const gate of gateEvents) {
     assert.equal(gate.status, "passed");
   }
+});
+
+// Anti-drift parity guard (review F5 fix): import chains and the retest rebuild
+// both route through spliceWiringBeforeRunFinished, so wiring must land before
+// run.finished in both produced shapes. This test pins that property; drift in
+// either chain now turns the suite red instead of silently diverging.
+test("wiring splice lands before run.finished on both import and retest chains (anti-drift parity)", () => {
+  const base = [
+    ev({ type: "run.started", task: "t" }),
+    ev({ type: "message.sent", role: "user", content: "do the work", messageId: "m1" }),
+    ev({ type: "message.sent", role: "assistant", content: "done", messageId: "m2" })
+  ];
+  const annotations = [ev({ type: "reflection.created", reflectionId: "r1", summary: "s" })];
+  const wiring = [
+    ev({ type: "contract.checkpoint.satisfied", checkpointId: "cp1" }),
+    ev({ type: "contract.gate.evaluated", gateId: "g1" })
+  ];
+
+  // Import chain shape: parsed events (run.finished appended as last) + annotations + wired.
+  const importBase = [...base, ev({ type: "run.finished", status: "passed" })];
+  const importShaped = spliceWiringBeforeRunFinished(importBase, [...annotations, ...wiring]);
+  const importFinishIdx = importShaped.findIndex((e) => e.type === "run.finished");
+  for (const wiringEvent of [...annotations, ...wiring]) {
+    assert.ok(importShaped.indexOf(wiringEvent) < importFinishIdx, "import chain: wiring event after run.finished");
+  }
+
+  // Retest chain shape: strip prior wiring, re-splice with a fresh contract declaration.
+  const kept = stripWiringEvents(importShaped);
+  assert.equal(kept.filter((e) => e.type.startsWith("contract.") || WIRING_ANNOTATION_TYPES.includes(e.type)).length, 0);
+  const rebuilt = spliceWiringBeforeRunFinished(kept, [ev({ type: "contract.declared", contractId: "c" }), ...annotations, ...wiring]);
+  const rebuiltFinishIdx = rebuilt.findIndex((e) => e.type === "run.finished");
+  for (const wiringEvent of rebuilt.filter((e) => e.type.startsWith("contract."))) {
+    assert.ok(rebuilt.indexOf(wiringEvent) < rebuiltFinishIdx, "retest chain: contract event after run.finished");
+  }
+
+  // Edge: no run.finished -> wiring appended at the end; empty events -> wiring alone.
+  assert.deepEqual(spliceWiringBeforeRunFinished([], wiring), wiring);
+  const tailAppended = spliceWiringBeforeRunFinished(base, wiring);
+  assert.deepEqual(tailAppended.slice(base.length), wiring);
 });

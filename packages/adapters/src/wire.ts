@@ -316,3 +316,38 @@ export function wireCheckpointsFromConfig(
 
   return [...wired, ...evaluatedGates];
 }
+
+/** κ annotation event types owned by the wiring layer (stripped/re-derived on retest). */
+export const WIRING_ANNOTATION_TYPES: readonly string[] = [
+  "reflection.created",
+  "reflection.resolved",
+  "correction.applied",
+  "claim.created"
+];
+
+/**
+ * Strip prior wiring (contract.* + κ annotations). Retest path only — fresh
+ * imports must keep their declared contract event (it carries mapping provenance).
+ */
+export function stripWiringEvents(events: AgentEvent[]): AgentEvent[] {
+  return events.filter(
+    (event) => !event.type.startsWith("contract.") && !WIRING_ANNOTATION_TYPES.includes(event.type)
+  );
+}
+
+/**
+ * Terminal trace assembly — single source for kappa.ts implementation constraint #3
+ * (κ proposals splice before run.finished). Both import chains and the retest
+ * rebuild route through this, so the two produced array shapes cannot drift.
+ */
+export function spliceWiringBeforeRunFinished(events: AgentEvent[], wiring: AgentEvent[]): AgentEvent[] {
+  let lastIdx = -1;
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    if (events[i].type === "run.finished") {
+      lastIdx = i;
+      break;
+    }
+  }
+  if (lastIdx === -1) return [...events, ...wiring];
+  return [...events.slice(0, lastIdx), ...wiring, ...events.slice(lastIdx)];
+}

@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseContractConfig, type ContractConfig } from "./contract-config.js";
 import { extractAnnotations, type KappaTier } from "./kappa.js";
-import { wireCheckpointsFromConfig } from "./wire.js";
+import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import defaultImportContractJson from "./default-import-contract.json" with { type: "json" };
 
 /**
@@ -427,12 +427,10 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
   const contractConfig = options.contractConfig ?? defaultImportContractConfig();
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
   const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
-  const lastEvent = events[events.length - 1];
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
-  // implementation constraint #3: caller splices annotations before run.finished).
-  const finalEvents = lastEvent
-    ? [...events.slice(0, -1), ...annotations, ...wired, lastEvent]
-    : [...annotations, ...wired];
+  // implementation constraint #3); splice shape is shared with the retest rebuild
+  // so the two chains cannot drift (review F5).
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
 
   const recorder = new TraceRecorder(runId, { name: sourceName, adapter: "claude-code" });
   const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));

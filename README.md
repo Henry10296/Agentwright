@@ -155,6 +155,7 @@ npm pack
 ```text
 docs/INDEX.md          Documentation index
 docs/CLI.md            CLI reference
+docs/CI-CD.md          CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)
 docs/MCP.md            MCP tool reference
 docs/V0_0_4_DESIGN.md  Contract-gate design
 docs/V0_0_5_DESIGN.md  Reflection correction design
