@@ -46,18 +46,31 @@
 
 ## 5. CLI 契约 ✅
 
-- 命令面：`aw init-run` / `aw run` / `aw test <trace-or-dir>` / `aw inspect` / `aw check <gate>` / `aw report`。
+- 命令面：`aw init-run` / `aw run` / `aw test <trace-or-dir>` / `aw inspect` / `aw check <gate>` / `aw report` / `aw import <session.jsonl>` / `aw init`。
+- `aw import`（2026-11-30 dogfooding 修正）：平台 raw 会话 → canonical AgentTrace 双层产物（raw/ + trace.json + mapping.jsonl，复用 `packages/adapters` 转换器，Claude Code JSONL 首发）。默认 outDir `.agentwright/traces/<session>/`（.gitignore 覆盖，raw 层不进公开仓库，G2 红线不变）；`--status` 取 RunStatus 四值，默认 `cancelled`（不推断会话完成，字段三态不破）。
+- 默认 testDir：`.agentwright/traces`（原 `docs/experiments` 是开发仓习惯，对用户项目恒为错路径）；`aw init` 写配置 + 创建目录 + 输出 import → test → report 三步引导。import 产物命名 `trace.json`，与 testMatch 匹配，裸 `aw test` 直接可测。
+- 加载失败引导：路径不存在 / 非法 trace JSON 的报错必须指路（`aw import` / `aw init`），不允许裸 ENOENT / 裸 SyntaxError 出给用户。
 - 退出码：`0` 通过 / `2` 行为 blocker / `1` 用法或加载错误。
 - 输出：人读 `blocker:` / `hint:` 行 + `--json`（供其他 agent/CI）+ `--report <md>`。
+- 报告渲染（binding，2026-11-30）：`aw report` 顶部必须有 Verdict 段（gate 判定 + blocker 数 + 具名 blocker）；run status（如 `cancelled`）不得代替 gate 判定呈现；空记录段不得渲染为 "- None" 墙，降级为一行说明并排在合同/门禁内容之后。
+- `aw test --contract <file>`（2026-11-30）：对已有 trace 换合同重测——动态注入 `contract.declared` + κ 接线后投影评估，不改写盘面 trace。同一 trace 可对多份合同分别测。
 - 🚧 `aw init` 默认 contract 生成（dogfooding 数据驱动调优，Sprint 3）。
 
 ## 6. MCP 契约 ✅
 
 工具面：`agentwright_test` / `agentwright_check` / `agentwright_inspect` / `agentwright_report`。语义与 CLI 同一 gate 引擎（不得漂移成两套规则，v0.0.5 起 binding）。
 
-## 7. 合同 DSL ✅（🚧 首写体验）
+## 7. 合同 DSL + 配置化 ✅（🚧 首写体验）
 
-`aw.contract({intent, boundaries, checkpoints, gates})` 声明行为合同；checkpoints 六阶段（understand/inspect/plan/act/verify/commit）；boundaries 六类（scope/filesystem/claim/tool/time/budget）。🚧 Sprint 3：首写 ≤10 行 + 默认值经 dogfooding 调优。
+`aw.contract({intent, boundaries, checkpoints, gates})` 声明行为合同（JS API，程序化作者）；**合同配置文件**（JSON，CI/配置化用户）为同一 schema 的文件投影。checkpoints 六阶段（understand/inspect/plan/act/verify/commit）；boundaries 六类（scope/filesystem/claim/tool/time/budget）。🚧 Sprint 3：首写 ≤10 行 + 默认值经 dogfooding 调优。
+
+### 7.1 κ 证据接线（binding，2026-11-30）
+
+- **分层（依赖单向）**：合同配置（JSON）→ 判据规则库（确定性函数注册表）→ 接线引擎（读配置→查规则→发 `contract.checkpoint.started/satisfied` 事件）→ gate 评估（既有投影）。测试项 = 从规则库**选规则 + 参数化**，不接受自然语言判据（PRD #1：理解层 LLM 后置、与裁决层物理分离）。
+- **候选/裁决分离（binding，2026-11-30 复钻后升格）**：κ 抽取层只产 reflection **候选**（档位 = 候选召回宽严：loose 词表 / mid 锚定+词结构 / strict 显式标记段），**不发 correction.applied**；"候选算不算数"由接线层**唯一一条全局裁决**判定，对三档一视同仁——引用判据（候选解析回动作事件）或位置判据（动作事件位于候选之后），动作类型由合同配置参数化（`correction-applied` 规则 args：`actionKinds` / `acceptReferenceHit` / `acceptActionAfter`）。依据：三档裁决异质的复现钻探（`docs/experiments/kappa-tier-scan/`）——loose 无 correction 路径结构残废、mid 判据绑定"引用未来"形态、strict 格式合规即盖章（理解层越权裁决，PRD #1 违例）。
+- **接线语义**：κ 抽取（`extractAnnotations`，纯确定性、无模型调用）产出 reflection 候选；接线引擎按配置的 checkpoint→rule 映射把候选解析回真实事件证据，满足则发 `satisfied` 事件（证据 = 事件 id），不满足保持 pending。产品线默认 κ 档位 = **mid**；strict 留研究线实验口径。
+- **默认合同外置**：adapter 不再硬编码合同——默认导入合同 = 随包分发的 JSON 配置（`default-import-contract.json`），`--contract` 可整份替换。判据正则单一来源 = kappa.ts（禁止复制漂移）。
+- **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。
 
 ## 8. 版本与兼容策略
 

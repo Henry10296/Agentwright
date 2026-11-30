@@ -9,55 +9,15 @@
 - Status: cancelled
 - Summary: cancelled
 
-## Artifacts
+## Gate Verdict
 
-- None
-
-## Validation Results
-
-- None
-
-## Evidence Bundles
-
-- None
-
-## Feedback Lifecycle
-
-- None
-
-## Regression Tests
-
-- None
-
-## Intent Alignment
-
-### Intents
-
-- None
-
-### Constraints
-
-- None
-
-### Success Criteria
-
-- None
-
-### Plans
-
-- None
-
-## Trajectory Quality
-
-- None
-
-### Step Quality
-
-- None
-
-## Trajectory Findings
-
-- None
+- Verdict: FAIL
+- Run status: cancelled (how the session ended — not the gate verdict)
+- Blockers: 6
+  - contract checkpoint inspect_existing_state is pending
+  - contract checkpoint declare_change_plan is pending
+  - contract checkpoint execute_within_boundary is pending
+  ... and 3 more (see Open Blockers)
 
 ## Contract
 
@@ -65,7 +25,7 @@
 
 ## Checkpoints
 
-- understand_user_intent [understand] -> pending; evidence=missing evidence; requires=user task visible in trace
+- understand_user_intent [understand] -> satisfied; evidence=event_3; targetEvents=event_3; requires=user task visible in trace
 - inspect_existing_state [inspect] -> pending; evidence=missing evidence; requires=existing state inspected before edits
 - declare_change_plan [plan] -> pending; evidence=missing evidence; requires=change plan declared
 - execute_within_boundary [act] -> pending; evidence=missing evidence; requires=actions inside declared boundaries
@@ -86,23 +46,72 @@
 
 ### Reflections
 
-- None
+(no reflection records in this trace)
 
 ### Corrections
 
-- None
-
-## Final Decision
-
-- None
+(no correction records in this trace)
 
 ## Open Blockers
 
-- contract checkpoint understand_user_intent is pending
 - contract checkpoint inspect_existing_state is pending
 - contract checkpoint declare_change_plan is pending
 - contract checkpoint execute_within_boundary is pending
 - contract checkpoint verify_against_contract is pending
 - contract checkpoint commit_or_block is pending
 - commit contract gate pre_commit_contract_gate is pending
+
+## Artifacts
+
+(no artifact records in this trace)
+
+## Validation Results
+
+(no validation records in this trace)
+
+## Evidence Bundles
+
+(no evidence bundle records in this trace)
+
+## Feedback Lifecycle
+
+(no feedback records in this trace)
+
+## Regression Tests
+
+(no regression records in this trace)
+
+## Intent Alignment
+
+### Intents
+
+(no intent records in this trace)
+
+### Constraints
+
+(no constraint records in this trace)
+
+### Success Criteria
+
+(no criteria records in this trace)
+
+### Plans
+
+(no plan records in this trace)
+
+## Trajectory Quality
+
+(no trajectory records in this trace)
+
+### Step Quality
+
+(no step quality records in this trace)
+
+## Trajectory Findings
+
+(no trajectory finding records in this trace)
+
+## Final Decision
+
+(no decision records in this trace)
 
