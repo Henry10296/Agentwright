@@ -1,17 +1,32 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { positionalArgs } from "../cli/args.js";
 import type { CliCommand } from "../cli/types.js";
 
 const MARKER_BEGIN = "# >>> agentwright-gate >>>";
 const MARKER_END = "# <<< agentwright-gate <<<";
 
-function findGitDir(startDir: string): string | null {
+/**
+ * Resolve the hooks directory git actually reads: `.git` may be a directory
+ * (normal repo) or a file (linked worktree / submodule) whose hooks live in the
+ * common git dir. Returns the directory that should hold `pre-commit`.
+ */
+function resolveHooksDir(startDir: string): string | null {
   let dir = startDir;
-  // Walk up at most 12 levels looking for a .git entry (dir or worktree file).
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 64; i++) {
     const candidate = join(dir, ".git");
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      if (statSync(candidate).isDirectory()) return join(candidate, "hooks");
+      try {
+        const common = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: dir, encoding: "utf8" }).trim();
+        // rev-parse returns a relative path for normal repos and an absolute one
+        // inside linked worktrees — resolve() handles both; join() would not.
+        return common ? join(resolve(dir, common), "hooks") : null;
+      } catch {
+        return null;
+      }
+    }
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;
@@ -34,6 +49,10 @@ function gateBlock(): string {
 
 function stripBlock(content: string): { content: string; found: boolean } {
   const begin = content.indexOf(MARKER_BEGIN);
+  const firstEnd = content.indexOf(MARKER_END);
+  // Malformed marker order (end before begin): refuse to touch the file — the
+  // install path then reports "existing hook without markers" and stays loud.
+  if (firstEnd !== -1 && (begin === -1 || firstEnd < begin)) return { content, found: false };
   if (begin === -1) return { content, found: false };
   const end = content.indexOf(MARKER_END);
   if (end === -1) {
@@ -60,11 +79,10 @@ export const hookCommand: CliCommand = {
   ],
   async run(args: string[]): Promise<void> {
     const sub = positionalArgs(args)[0];
-    const gitDir = findGitDir(process.cwd());
-    if (!gitDir) {
+    const hooksDir = resolveHooksDir(process.cwd());
+    if (!hooksDir) {
       throw new Error("Not inside a git repository (no .git found walking up from the current directory).");
     }
-    const hooksDir = join(gitDir, "hooks");
     const hookPath = join(hooksDir, "pre-commit");
 
     if (sub === "install") {
@@ -88,6 +106,8 @@ export const hookCommand: CliCommand = {
         head = "#!/bin/sh\n";
       }
       writeFileSync(hookPath, `${head}${gateBlock()}\n`, "utf8");
+      // POSIX git silently ignores non-executable hooks; Git for Windows does not.
+      chmodSync(hookPath, 0o755);
       console.log(`agentwright gate installed: ${hookPath}`);
       console.log("The gate runs `aw test` when .agentwright/traces is non-empty; a failing gate (exit 2) blocks the commit.");
       return;
