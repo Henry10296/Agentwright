@@ -10,9 +10,10 @@ const projectsDir = path.join(home, ".claude", "projects");
 const workDir = path.join(os.tmpdir(), "kappa-scan");
 mkdirSync(workDir, { recursive: true });
 
-const repo = "D:/留学计划/项目/AI/AgentWright";
+// Run from the repository root (paths are resolved against the working directory).
+const repo = process.cwd();
 const defaultContract = JSON.parse(
-  readFileSync(`${repo}/packages/adapters/src/default-import-contract.json`, "utf8")
+  readFileSync(path.join(repo, "packages", "adapters", "src", "default-import-contract.json"), "utf8")
 );
 
 // 三档合同变体（机械生成，唯一差异 = kappaTier）
@@ -48,7 +49,7 @@ const samples = [
   ...pick(Math.floor(all.length * 0.66), all.length, 3)
 ];
 
-const AW = "D:/留学计划/项目/AI/AgentWright/dist/cli.js";
+const AW = path.join(repo, "dist", "cli.js");
 
 function run(args) {
   try {
