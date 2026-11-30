@@ -80,12 +80,17 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
     throw new Error(`--contract requires a canonical trace with events (schema 0.0.5); ${trace.runId ?? "(unknown)"} is not.`);
   }
   const runId = trace.runId;
-  const kept = trace.events.filter((event: AgentEvent) => !event.type.startsWith("contract."));
+  const KAPPA_ANNOTATION_TYPES = new Set(["reflection.created", "reflection.resolved", "correction.applied", "claim.created"]);
+  const kept = trace.events.filter(
+    (event: AgentEvent) => !event.type.startsWith("contract.") && !KAPPA_ANNOTATION_TYPES.has(event.type)
+  );
   const contractEvent = contractEventFromConfig(config, runId, Date.now());
   const annotations = extractAnnotations(kept, config.kappaTier);
   const wired = wireCheckpointsFromConfig(kept, annotations, config);
   const lastEvent = kept[kept.length - 1];
-  const finalEvents = lastEvent ? [...kept, contractEvent, ...wired] : [contractEvent, ...wired];
+  // κ proposals re-derived fresh each retest and spliced in (constraint #3); old
+  // annotation events were stripped above so retried contracts never double-count.
+  const finalEvents = lastEvent ? [...kept, contractEvent, ...annotations, ...wired] : [contractEvent, ...annotations, ...wired];
 
   const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
   return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents)) as AgentTrace;

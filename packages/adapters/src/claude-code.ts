@@ -428,7 +428,11 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
   const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
   const lastEvent = events[events.length - 1];
-  const finalEvents = lastEvent ? [...events.slice(0, -1), ...wired, lastEvent] : wired;
+  // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
+  // implementation constraint #3: caller splices annotations before run.finished).
+  const finalEvents = lastEvent
+    ? [...events.slice(0, -1), ...annotations, ...wired, lastEvent]
+    : [...annotations, ...wired];
 
   const recorder = new TraceRecorder(runId, { name: sourceName, adapter: "claude-code" });
   const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));

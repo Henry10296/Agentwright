@@ -600,9 +600,9 @@ export function kappaManifest(tier: KappaTier): KappaManifest {
         minChars: KAPPA_MID_MIN_CHARS,
         triggerType: "validation_failure or contract_violation by anchor event kind; trajectory_finding fallback when only a non-failure reference anchors",
         targetEventIds: "resolved reference hits; anchor event id fallback when no reference resolves",
-        correctionApplied: "emitted when text references a later edit/validation event",
+        correctionApplied: "removed from κ (SPEC §7.1 proposal/adjudication separation): the wire engine adjudicates correction satisfaction against real action events",
         claims: true,
-        corrections: true
+        corrections: false
       }
     };
   }
@@ -619,10 +619,10 @@ export function kappaManifest(tier: KappaTier): KappaManifest {
     rules: {
       sectionsRequired: 4,
       eachSectionRequiresEventRef: true,
-      output: "reflection.created + correction.applied pair when all four marked sections resolve",
+      output: "reflection.created only when all four marked sections resolve (correction generation moved to the wire engine, SPEC §7.1)",
       triggerType: "contract_violation (explicit marker format is the declared gate standard)",
       claims: "sectionsOnly",
-      corrections: true
+      corrections: false
     }
   };
 }
