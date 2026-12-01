@@ -115,6 +115,9 @@ export const importCommand: CliCommand = {
     console.log(`  tool calls: ${stats.toolCallsCompleted}/${stats.toolCallsRequested} paired, messages: ${stats.messages}, ${blocksLabel}: ${blocksCount}`);
     console.log(`  raw copy: ${stats.outPaths.raw} (gitignored, do not commit)`);
     console.log(`  provenance: ${stats.outPaths.mapping}`);
+    if (stats.degradationWarning) {
+      console.warn(`  WARNING: ${stats.degradationWarning}`);
+    }
     console.log(`Next: aw test ${stats.outPaths.trace}`);
   }
 };

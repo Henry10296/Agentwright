@@ -28,6 +28,8 @@ export type CodexImportStats = {
   mappedLines: number;
   unmappedLines: number;
   unmappedByType: Record<string, number>;
+  canonicalEvents: number;
+  degradationWarning?: string;
   eventsEmitted: number;
   messages: number;
   toolCallsRequested: number;
@@ -140,8 +142,10 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
   const bumpUnmapped = (key: string) => {
     unmappedByType[key] = (unmappedByType[key] ?? 0) + 1;
   };
+  let canonicalEvents = 0;
   const emit = (event: AgentEvent, line: number, ordinal: number | null, payloadType: string | null, note?: string) => {
     events.push(event);
+    if (!note) canonicalEvents += 1;
     mapping.push({
       eventId: event.id,
       eventType: event.type,
@@ -405,6 +409,26 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
   };
   emit(runFinished, lineNumber + 1, null, null, "synthetic-run-finish");
 
+  // Fail loud on likely upstream format drift: a session that parses (or all-fails
+  // to parse) without producing a single canonical event would otherwise import as
+  // a vacuous trace that reads as an honest empty session.
+  const unparseableLines = unmappedByType["<unparseable>"] ?? 0;
+  if (canonicalEvents === 0 && (parsedLines > 0 || unparseableLines > 0)) {
+    throw new Error(
+      `Import produced no canonical events (${parsedLines} parsed, ${unparseableLines} unparseable session lines) — `
+      + `the upstream session format may have changed. Raw session copy preserved at ${rawCopyPath} for diagnosis.`
+    );
+  }
+  // Soft degradation signal: when the raw layer holds most of the session, say so
+  // (mapping.jsonl + stats) instead of a silent lossy import. 0.8 rather than the
+  // naive 0.5: healthy sessions legitimately carry 50-70% harness/unmapped lines.
+  const unmappedLinesTotal = Object.values(unmappedByType).reduce((sum, count) => sum + count, 0);
+  const unmappedRatio = parsedLines > 0 ? unmappedLinesTotal / parsedLines : 0;
+  const degradationWarning =
+    canonicalEvents > 0 && unmappedRatio >= 0.8
+      ? `Most of this session (${Math.round(unmappedRatio * 100)}% of parsed lines) was preserved in the raw layer without canonical mapping — see the unmapped-inventory entry in mapping.jsonl.`
+      : undefined;
+
   // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations
   // (mirrors the claude-code import path; κ proposals splice before run.finished
   // so the evidence chain is auditable — kappa.ts implementation constraint #3).
@@ -423,6 +447,7 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
     JSON.stringify({ kind: "raw", path: rawCopyPath, sha256: sha256File(rawCopyPath), totalLines: lines.length }),
     ...mapping.map((entry) => JSON.stringify(entry)),
     JSON.stringify({ kind: "unmapped-inventory", byType: unmappedByType }),
+    ...(degradationWarning ? [JSON.stringify({ kind: "degradation-warning", unmappedRatio, note: degradationWarning })] : []),
     JSON.stringify({ kind: "stats", parsedLines, mappedLines: mapping.filter((m) => m.eventId !== null).length })
   ];
   writeFileSync(mappingPath, `${mappingLines.join("\n")}\n`, "utf8");
@@ -434,6 +459,8 @@ export async function importCodexSession(options: CodexImportOptions): Promise<C
     mappedLines,
     unmappedLines: Object.values(unmappedByType).reduce((sum, count) => sum + count, 0),
     unmappedByType,
+    canonicalEvents,
+    degradationWarning,
     eventsEmitted: events.length,
     messages,
     toolCallsRequested,
