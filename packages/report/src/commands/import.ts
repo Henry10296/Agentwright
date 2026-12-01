@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import {
   importClaudeCodeSession,
   importCodexSession,
+  detectAdapterFor,
+  listAdapters,
   type ContractConfig
 } from "@agentwright/adapters";
 import type { RunStatus } from "@agentwright/core";
@@ -13,26 +15,12 @@ import type { CliCommand } from "../cli/types.js";
 const FINISH_STATUSES: readonly RunStatus[] = ["passed", "failed", "blocked", "cancelled"];
 
 /**
- * Detect which adapter should convert a raw session file. Codex rollouts are
- * dual-layer records ({timestamp, ordinal, type, payload}, ordinal strictly
- * monotonic); Claude Code session lines carry sessionId/uuid on nearly every
- * record. A .zst input is Codex (Claude Code sessions are never compressed).
+ * Legacy CLI wrapper: delegates to the adapter-sdk registry. Same semantics as
+ * the pre-SDK detector: .zst / payload / ordinal -> codex, sessionId / uuid /
+ * parentUuid -> claude-code; identical fail-loud messages via the registry.
  */
 export function detectAdapter(rawPath: string, firstLine: string): "claude-code" | "codex" {
-  if (/\.zst$/i.test(rawPath)) return "codex";
-  let rec: Record<string, unknown> | null = null;
-  try {
-    rec = JSON.parse(firstLine) as Record<string, unknown>;
-  } catch {
-    throw new Error(
-      `Cannot detect the adapter for ${rawPath}: first line is not JSON. Pass --adapter claude-code|codex explicitly.`
-    );
-  }
-  if ("payload" in rec || "ordinal" in rec) return "codex";
-  if ("sessionId" in rec || "uuid" in rec || "parentUuid" in rec) return "claude-code";
-  throw new Error(
-    `Cannot detect the adapter for ${rawPath} from its first line. Pass --adapter claude-code|codex explicitly.`
-  );
+  return detectAdapterFor(rawPath, firstLine).name as "claude-code" | "codex";
 }
 
 /** Read the first non-empty line of a text (non-.zst) session file. */
@@ -75,8 +63,8 @@ export const importCommand: CliCommand = {
     const outDir = flagValue(args, "--out") ?? `${defaultConfig.testDir}/${sessionName}`;
 
     const adapterValue = flagValue(args, "--adapter") ?? "auto";
-    if (!["auto", "claude-code", "codex"].includes(adapterValue)) {
-      throw new Error(`Unknown --adapter: ${adapterValue}. Valid: auto, claude-code, codex`);
+    if (!["auto", ...listAdapters()].includes(adapterValue)) {
+      throw new Error(`Unknown --adapter: ${adapterValue}. Valid: auto, ${listAdapters().join(", ")}`);
     }
 
     const statusValue = flagValue(args, "--status");

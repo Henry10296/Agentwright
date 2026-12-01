@@ -1,0 +1,182 @@
+import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type RunStatus } from "@agentwright/core";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
+import { extractAnnotations, type KappaTier } from "./kappa.js";
+import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
+import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
+import { sha256File, defaultSessionSlug } from "./utils.js";
+
+export async function runAdapterImport(adapter: PlatformAdapter, options: AdapterImportOptions): Promise<AdapterImportStats> {
+  const rawPath = options.rawPath;
+  const rawBytes = adapter.decode ? adapter.decode(rawPath) : readFileSync(rawPath);
+  const sessionSlug = defaultSessionSlug(rawPath);
+  const outDir = options.outDir ?? path.join("test-results", `${adapter.name}-import`, sessionSlug);
+  const runId = options.runId ?? `${adapter.runIdPrefix ?? adapter.name}-${sessionSlug}`;
+  const sourceName = options.sourceName ?? adapter.name;
+  const finishStatus: RunStatus = options.finishStatus ?? "cancelled";
+  const maxContentChars = options.maxContentChars ?? 4_000;
+
+  const rawDir = path.join(outDir, "raw");
+  mkdirSync(rawDir, { recursive: true });
+  const rawCopyPath = path.join(rawDir, path.basename(rawPath));
+  copyFileSync(rawPath, rawCopyPath);
+
+  const lines = rawBytes.toString("utf8").split(/\r?\n/);
+  const events: AgentEvent[] = [];
+  const mapping: Array<Record<string, unknown>> = [];
+  const unmappedByType: Record<string, number> = {};
+  const statsBag: Record<string, number> = { messages: 0, toolCallsRequested: 0, toolCallsCompleted: 0 };
+  let canonicalEvents = 0;
+  const emit = (event: AgentEvent, line: number, provenance?: MappingProvenance, note?: string) => {
+    events.push(event);
+    if (!note) canonicalEvents += 1;
+    mapping.push({
+      eventId: event.id,
+      eventType: event.type,
+      sourceLine: line,
+      ...(provenance ?? {}),
+      note: note ?? null
+    });
+  };
+  // Pre-parse pass: parse once, track line numbers; parse failures surface at loop
+  // position so the unmapped inventory keeps encounter order. Zero-record sessions
+  // are rejected (SPEC §3: an empty trace cannot be honestly gated).
+  const entries: Array<{ lineNumber: number; rec: unknown }> = [];
+  let parsedLines = 0;
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (!trimmed) continue;
+    let rec: unknown = null;
+    try {
+      rec = JSON.parse(trimmed);
+    } catch {
+      rec = null;
+    }
+    entries.push({ lineNumber: index + 1, rec });
+  }
+  const parsedRecords = entries.filter((entry) => entry.rec !== null).map((entry) => entry.rec);
+  if (entries.length === 0) {
+    throw new Error(
+      `Session file contains no records (${lines.length} lines) — nothing to import. Raw session copy preserved at ${rawCopyPath}.`
+    );
+  }
+  const task = options.task ?? adapter.firstTaskLabel?.(parsedRecords) ?? "imported session";
+  const runStarted: AgentEvent = {
+    type: "run.started",
+  id: createEventId(),
+    runId,
+    task,
+    timestamp: Date.now()
+  };
+  emit(runStarted, 0, adapter.syntheticProvenance, "synthetic-run-start");
+
+  // Non-vacuous gating (SPEC §3): imported traces must carry a declared contract,
+  // otherwise gates evaluate vacuously ("no findings" reads as "pass"). Configured
+  // contracts project through the same config -> event projection (closes the M1
+  // residual: claude-code declared event now follows --contract too).
+  emit(
+    options.contractConfig
+      ? contractEventFromConfig(options.contractConfig, runId, Date.now())
+      : defaultImportContractEvent(runId, Date.now()),
+    0,
+    adapter.syntheticProvenance,
+    options.contractConfig ? "configured-import-contract" : "default-import-contract"
+  );
+
+  let lineNumber = 0;
+  for (const entry of entries) {
+    lineNumber = entry.lineNumber;
+    const ctx: MapRecordContext = {
+      runId,
+      lineNumber,
+      maxContentChars,
+      stats: statsBag,
+      emit: (event, provenance, note) => emit(event, lineNumber, provenance, note),
+      meta: (row) => mapping.push({ eventId: null, ...row }),
+      skip: (key) => { unmappedByType[key] = (unmappedByType[key] ?? 0) + 1; }
+    };
+    if (entry.rec === null) {
+      ctx.skip("<unparseable>");
+      continue;
+    }
+    parsedLines += 1;
+    adapter.mapRecord(entry.rec, ctx);
+  }
+
+  // Fail loud on likely upstream format drift: a session whose lines parse cleanly
+  // (or all fail to parse) without producing a single canonical event would otherwise
+  // import as a vacuous trace that reads as an honest empty session.
+  const unparseableLines = unmappedByType["<unparseable>"] ?? 0;
+  if (canonicalEvents === 0 && (parsedLines > 0 || unparseableLines > 0)) {
+    throw new Error(
+      `Import produced no canonical events (${parsedLines} parsed, ${unparseableLines} unparseable session lines) — ` +
+      `the upstream session format may have changed. Raw session copy preserved at ${rawCopyPath} for diagnosis.`
+    );
+  }
+  // Soft degradation signal: when the raw layer holds most of the session, say so
+  // (mapping.jsonl + stats) instead of a silent lossy import. 0.8 rather than the
+  // naive 0.5: healthy Claude Code sessions legitimately carry 50-70% harness lines.
+  const unmappedLinesTotal = Object.values(unmappedByType).reduce((sum, count) => sum + count, 0);
+  const unmappedRatio = parsedLines > 0 ? unmappedLinesTotal / parsedLines : 0;
+  const degradationWarning =
+    canonicalEvents > 0 && unmappedRatio >= 0.8
+      ? `Most of this session (${Math.round(unmappedRatio * 100)}% of parsed lines) was preserved in the raw layer without canonical mapping — see the unmapped-inventory entry in mapping.jsonl.`
+      : undefined;
+
+  const runFinished: AgentEvent = {
+    type: "run.finished",
+    id: createEventId(),
+    runId,
+    status: finishStatus,
+    timestamp: Date.now()
+  };
+  emit(runFinished, lines.length + 1, adapter.syntheticProvenance, "synthetic-run-finish");
+
+  // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations.
+  const contractConfig = options.contractConfig ?? defaultImportContractConfig();
+  const annotations = extractAnnotations(events, contractConfig.kappaTier);
+  const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
+  // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
+  // implementation constraint #3); splice shape is shared with the retest rebuild
+  // so the two chains cannot drift (review F5).
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
+
+  const recorder = new TraceRecorder(runId, { name: sourceName, adapter: adapter.name });
+  const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));
+
+  const tracePath = path.join(outDir, "trace.json");
+  const mappingPath = path.join(outDir, "mapping.jsonl");
+  writeFileSync(tracePath, JSON.stringify(trace, null, 2), "utf8");
+  const mappingLines = [
+    JSON.stringify({ kind: "raw", path: rawCopyPath, sha256: sha256File(rawCopyPath), totalLines: lines.length }),
+    ...mapping.map((entry) => JSON.stringify(entry)),
+    JSON.stringify({ kind: "unmapped-inventory", byType: unmappedByType }),
+    ...(degradationWarning ? [JSON.stringify({ kind: "degradation-warning", unmappedRatio, note: degradationWarning })] : []),
+    JSON.stringify({ kind: "stats", parsedLines, mappedLines: mapping.filter((m) => m.eventId !== null).length })
+  ];
+  writeFileSync(mappingPath, `${mappingLines.join("\n")}\n`, "utf8");
+
+  const mappedLines = mapping.filter((m) => m.eventId !== null).length;
+  const platformStats: Record<string, number> = { ...statsBag };
+  delete platformStats.messages;
+  delete platformStats.toolCallsRequested;
+  delete platformStats.toolCallsCompleted;
+  return {
+    totalLines: lines.length,
+    parsedLines,
+    mappedLines,
+    unmappedLines: Object.values(unmappedByType).reduce((sum, count) => sum + count, 0),
+    unmappedByType,
+    canonicalEvents,
+    degradationWarning,
+    eventsEmitted: events.length,
+    messages: statsBag.messages,
+    toolCallsRequested: statsBag.toolCallsRequested,
+    toolCallsCompleted: statsBag.toolCallsCompleted,
+    rawSha256: sha256File(rawCopyPath),
+    traceSha256: sha256File(tracePath),
+    outPaths: { raw: rawCopyPath, trace: tracePath, mapping: mappingPath },
+    platformStats
+  };
+}

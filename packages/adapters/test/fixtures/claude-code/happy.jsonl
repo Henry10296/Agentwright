@@ -1,0 +1,5 @@
+{"type":"user","uuid":"cc-u-1","sessionId":"sess-cc-1","timestamp":"2026-01-01T00:00:00.000Z","message":{"role":"user","content":"run the test suite"}}
+{"type":"assistant","uuid":"cc-a-1","sessionId":"sess-cc-1","timestamp":"2026-01-01T00:00:01.000Z","message":{"role":"assistant","content":[{"type":"text","text":"running the tests now"},{"type":"tool_use","id":"toolu-cc-1","name":"Bash","input":{"command":"corepack pnpm test"}}]}}
+{"type":"user","uuid":"cc-u-2","sessionId":"sess-cc-1","timestamp":"2026-01-01T00:00:02.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu-cc-1","content":[{"type":"text","text":"all tests passed"}]}]}}
+{"type":"assistant","uuid":"cc-a-2","sessionId":"sess-cc-1","timestamp":"2026-01-01T00:00:03.000Z","message":{"role":"assistant","content":[{"type":"text","text":"suite is green"}]}}
+{"type":"future_harness_thing","uuid":"cc-x-1","sessionId":"sess-cc-1","timestamp":"2026-01-01T00:00:04.000Z","payload":{"unmapped":true}}

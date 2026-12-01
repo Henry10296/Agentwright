@@ -3,6 +3,11 @@
 All notable changes to AgentWright are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semver, pre-1.0 API is experimental.
 
+## [Unreleased]
+
+### Added
+- **`@agentwright/adapter-sdk`**（adapter 纪律框架）：`detect`/`map` 两钩子接口 + 框架强制纪律（字段三态、双层存储、双 checksum、fail-loud 守卫、unknown preservation、非空洞合同声明、κ 接线）+ registry 签名探测 + 可复用契约测试套件（round-trip 溯源 / 配对完整性 / 未知记录保留 / 格式漂移拒绝 / 空 trace 拒绝 / 双 checksum / 非空洞合同 / 导入成功）。claude-code、codex 两 adapter 迁移为 SDK 消费者（导入产物与迁移前逐字段等价，真实 session 掩码 diff 实证）；CLI `--adapter` 校验与 auto 探测改走 registry（新平台注册即可探测，无 CLI 改动）。顺带收口两笔：claude-code `--contract` 现在 declared 事件跟随配置（M1 残留修复）；零记录 session 拒绝导入（旧实现会产出纯 synthetic trace）。
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
