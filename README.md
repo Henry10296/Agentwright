@@ -154,6 +154,10 @@ npm pack
 
 ```text
 docs/INDEX.md          Documentation index
+docs/ARCHITECTURE.md   Architecture and design decisions
+docs/BENCHMARK.md      How AgentWright compares to neighboring tools
+docs/EXAMPLES.md       Runnable examples with verified verdicts
+docs/ROADMAP.md        Direction-level roadmap
 docs/CLI.md            CLI reference
 docs/CI-CD.md          CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)
 docs/MCP.md            MCP tool reference
