@@ -21,7 +21,7 @@ Direction-level roadmap — what AgentWright is becoming and in what order. No d
 
 ## Later
 
-- **Adapter SDK + integration guide** (Tier 3) — map any observable agent's trace onto the canonical schema in ~a hundred lines.
+- **Adapter SDK + integration guide** (Tier 3) — map any observable agent's trace onto the canonical schema in ~a hundred lines. *(SDK landed 2026-12-01: `@agentwright/adapter-sdk`, see docs/ADAPTER-SDK.md.)*
 - **OTel GenAI standards adapter** (Tier 2) — one adapter covering every agent that emits OpenTelemetry GenAI semantic conventions.
 - **MCP self-check gate** (Phase 2) — agents call AgentWright through MCP *before* claiming done and file a receipt; same engine, adversarial context (the agent knows the standard).
 - **LLM understanding layer** — advisory only, physically separated from verdicts: graded suspicions that can trigger *stricter deterministic checks*, never a pass/fail. If it is ever fooled, the system degrades to today's baseline gate.

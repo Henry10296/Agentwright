@@ -1,0 +1,3 @@
+{"type":"user","uuid":"cc-up-1","timestamp":"2026-01-01T00:00:00.000Z","message":{"role":"user","content":"run the tool"}}
+{"type":"assistant","uuid":"cc-up-2","timestamp":"2026-01-01T00:00:01.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu-up-1","name":"Bash","input":{"command":"ls"}}]}}
+{"type":"user","uuid":"cc-up-3","timestamp":"2026-01-01T00:00:02.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu-never-requested","content":[{"type":"text","text":"stray result"}]}]}}

@@ -15,7 +15,7 @@
 
 ## 3. Trace Adapter 契约（平台 → canonical）
 
-处理管线：**Raw Session JSONL（原样不动）→ Adapter + Mapping → Canonical AgentEvent → aw test**。✅（ollama/mock 先例）/ 🚧（claude-code、codex、OTel）
+处理管线：**Raw Session JSONL（原样不动）→ Adapter + Mapping → Canonical AgentEvent → aw test**。✅（ollama/mock 先例）/ ✅（claude-code、codex 2026-12-01 迁移为 SDK 消费者，导入产物与迁移前逐字段等价）/ 🚧（OTel）。**纪律框架（2026-12-01）**：三态、双层存储、双 checksum、fail-loud、unknown preservation、非空洞合同声明、κ 接线由 `@agentwright/adapter-sdk` runner 强制——新平台只写映射差异（`detect` + `mapRecord` 两钩子），绕不开纪律；接入必过契约测试套件（`runAdapterContractChecks`）。
 
 1. 双层存储：Raw 不可变存档；Normalized 附逐字段 mapping table（source event id → normalized id）。
 2. 字段三态显式：`provided` / `not_provided` / `unmapped`——**禁止 inferred 冒充 provided**。
@@ -46,7 +46,7 @@
 
 - 命令面：`aw init-run` / `aw run` / `aw test <trace-or-dir>` / `aw inspect` / `aw check <gate>` / `aw report` / `aw import <session.jsonl>` / `aw hook install|uninstall` / `aw init`。
 - `aw import`（2026-11-30 dogfooding 修正）：平台 raw 会话 → canonical AgentTrace 双层产物（raw/ + trace.json + mapping.jsonl，复用 `packages/adapters` 转换器，Claude Code JSONL 首发）。默认 outDir `.agentwright/traces/<session>/`（.gitignore 覆盖，raw 层不进公开仓库，G2 红线不变）；`--status` 取 RunStatus 四值，默认 `cancelled`（不推断会话完成，字段三态不破）。
-- `aw import --adapter auto|claude-code|codex`（2026-12-01）：选择转换器，默认 `auto`（文件签名探测：`.zst` 或双层 `{timestamp, ordinal, type, payload}` 记录 → codex；`sessionId`/`uuid` 记录 → claude-code；探测不出报错提示显式传参）。`--contract` 对两平台同样生效（codex 路径与 claude-code 同构：contractEventFromConfig + κ extract + wire splice）。**已知限制**：codex trace 不携带 validation_failure / contract_violation 锚点事件，κ mid 候选触发频率低于 Claude Code（tool_failure 锚点、loose 词表、引用解析仍可产注解）；checkpoint 证据始终来自 wire 规则的消息/工具/测试事件。注：claude-code 侧 `--contract` 目前只影响接线、`contract.declared` 事件仍为默认合同——与"同构"表述的残留差异待修（M1）。
+- `aw import --adapter auto|claude-code|codex`（2026-12-01）：选择转换器，默认 `auto`（文件签名探测：`.zst` 或双层 `{timestamp, ordinal, type, payload}` 记录 → codex；`sessionId`/`uuid` 记录 → claude-code；探测不出报错提示显式传参）。`--contract` 对两平台同样生效（codex 路径与 claude-code 同构：contractEventFromConfig + κ extract + wire splice）。**已知限制**：codex trace 不携带 validation_failure / contract_violation 锚点事件，κ mid 候选触发频率低于 Claude Code（tool_failure 锚点、loose 词表、引用解析仍可产注解）；checkpoint 证据始终来自 wire 规则的消息/工具/测试事件。注：claude-code 侧 `--contract` 原先只影响接线、declared 事件仍为默认合同（M1 残留），2026-12-01 SDK 统一后 declared 事件同样跟随 `--contract`（mapping note "configured-import-contract"），两平台同构表述成立。
 - `aw hook install|uninstall`（2026-12-01）：pre-commit 门禁接线——`.git/hooks/pre-commit` 写入/移除托管块（标记行包裹，幂等）；门 = `.agentwright/traces` 非空时跑 `aw test`，exit 2 拦 commit；无标记的外来 pre-commit **永不覆盖**，打印托管块由用户手动接线；卸载保留用户自有内容。CI 侧接入（GH Action / Jenkins / GitLab / 通用 shell）见 `docs/CI-CD.md`。
 - 默认 testDir：`.agentwright/traces`（原 `docs/experiments` 是开发仓习惯，对用户项目恒为错路径）；`aw init` 写配置 + 创建目录 + 输出 import → test → report 三步引导。import 产物命名 `trace.json`，与 testMatch 匹配，裸 `aw test` 直接可测。
 - 加载失败引导：路径不存在 / 非法 trace JSON 的报错必须指路（`aw import` / `aw init`），不允许裸 ENOENT / 裸 SyntaxError 出给用户。

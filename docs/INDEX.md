@@ -19,6 +19,7 @@ docs/EXAMPLES.md      Runnable examples with verified verdicts
 docs/CONTRACTS.md     Writing behavior contracts (first one in 10 lines)
 docs/ROADMAP.md       Direction-level roadmap
 docs/CLI.md           Packaged CLI reference
+docs/ADAPTER-SDK.md   Adapter SDK guide (write a platform adapter in ~60 lines)
 docs/CI-CD.md         CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)
 docs/MCP.md           MCP server reference
 docs/V0_0_4_DESIGN.md Contract-gate design

@@ -1,0 +1,3 @@
+{"timestamp":"2026-01-01T00:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"session_id":"cx-sess-up","cwd":"/tmp/demo-repo","cli_version":"0.42.0","model_provider":"openai"}}
+{"timestamp":"2026-01-01T00:00:01.000Z","ordinal":1,"type":"response_item","payload":{"type":"function_call","call_id":"cx-call-up-1","name":"shell","arguments":"{\"command\":[\"ls\"]}"}}
+{"timestamp":"2026-01-01T00:00:02.000Z","ordinal":2,"type":"response_item","payload":{"type":"function_call_output","call_id":"cx-call-never-made","output":"stray output"}}
