@@ -16,7 +16,7 @@ import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire
  *  - trace.json     normalized AgentTraceV005
  *  - mapping.jsonl  session meta + per-event provenance (sourceLine + sourceOrdinal) + unmapped inventory
  *
- * Source format (docs/adapter-notes/codex-schema-2026-11-27.md): dual-layer records
+ * Source format: dual-layer records
  * {timestamp, ordinal, type, payload}; ordinal is strictly monotonic; tool calls pair by call_id.
  * compacted records are surfaced as observations — history truncation is an explicit fact, not hidden.
  * Field tri-state (SPEC §3.2): only structural facts are mapped; no inferred content is fabricated.

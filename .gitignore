@@ -12,10 +12,14 @@ test-results/
 scripts/research/
 docs/research-scan/
 docs/adapter-notes/
+docs/internal/
 docs/PLAN.md
 docs/DOCS-ALIGNMENT-PLAN.md
 docs/experiments/p1-tasks/
 docs/experiments/beyond-hard/
+
+# build artifacts (npm pack output; published to the registry instead)
+*.tgz
 
 # local artifacts from aw init (user-local, never commit)
 /agentwright.config.json
