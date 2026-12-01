@@ -1,5 +1,5 @@
 {
-  "name": "agentwright",
+  "name": "agentwright-cli",
   "version": "0.1.0",
   "description": "CI-grade behavior testing for AI agent traces.",
   "type": "module",

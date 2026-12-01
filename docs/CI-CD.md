@@ -65,7 +65,7 @@ jobs:
         with:
           trace-path: .agentwright/traces
           # contract: agentwright.contract.json
-          # install-command: npm install -g ./agentwright-0.1.0.tgz
+          # install-command: npm install -g ./agentwright-cli-0.1.0.tgz
 ```
 
 Behavior:
@@ -80,7 +80,7 @@ Option B - plain shell steps, no action dependency:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g agentwright@latest
+      - run: npm install -g agentwright-cli@latest
       - run: aw test .agentwright/traces --reporter json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -118,7 +118,7 @@ A non-zero exit fails the stage; the `post { failure }` block annotates the run.
 agentwright-gate:
   stage: test
   script:
-    - npm install -g agentwright@latest
+    - npm install -g agentwright-cli@latest
     - aw test .agentwright/traces --reporter json
   artifacts:
     when: always
@@ -131,7 +131,7 @@ A non-zero script exit fails the job. `when: always` uploads `results.json` on p
 ## Caveats
 
 - `kappaTier` is not a CLI flag. It is a field in the contract config JSON; set it there and pass the file with `--contract`.
-- `agentwright` is not published to npm yet, so the default install command (`npm install -g agentwright@latest`) fails until the first publish. Override it with a tarball URL, `npm install -g .` against a checkout, or an internal registry mirror.
+- `agentwright-cli` is not published to npm yet (the bare name `agentwright` is held by an unrelated placeholder package), so the default install command (`npm install -g agentwright-cli@latest`) fails until the first publish. Override it with a tarball URL, `npm install -g .` against a checkout, or an internal registry mirror.
 - Codex-imported traces carry no `validation_failure` / `contract_violation` anchor events (the codex converter does not emit them), so κ mid reflection candidates trigger less often than on Claude Code traces; `tool_failure` anchors, loose-tier vocabulary hits, and reference resolution still produce annotations. Checkpoint evidence always comes from the deterministic wire rules over message, tool, and test events (for example the verify rule `acceptSessionAnyTest`).
 - Trace semantics differ by surface when no traces exist: the pre-commit gate passes an empty trace directory (nothing to test), while a CI gate step fails on the "no trace files found" load error. Pick the surface that matches your intent.
 - Never upload `raw/` layers as CI artifacts. `aw import` writes `raw/session.jsonl`, a byte-identical copy of the source session, under `.agentwright/traces/<session>/raw/`; it is gitignored for the same privacy reason. Upload `trace.json`, `results.json`, and reports only.

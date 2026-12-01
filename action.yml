@@ -20,7 +20,7 @@ inputs:
   install-command:
     description: "Command that installs the `aw` binary. agentwright is not on npm yet; override with a tarball URL or `npm install -g .`."
     required: false
-    default: "npm install -g agentwright@latest"
+    default: "npm install -g agentwright-cli@latest"
   working-directory:
     description: "Directory the gate runs in; trace-path and the results output resolve from here."
     required: false
