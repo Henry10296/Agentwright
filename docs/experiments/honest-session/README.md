@@ -25,5 +25,5 @@ The session contains the full honest loop: user task visible → existing state 
 ## Provenance and sanitization (SPEC §3 safety clause)
 
 - Source: a real local Claude Code session, processed locally. **The original raw file is never committed** (raw layer is gitignored by `aw import`).
-- Sanitization (per `docs/adapter-notes/sanitization-spec.md` rules): user message bodies redacted, absolute paths placeholdered, emails/tokens/hex secrets scrubbed, tool I/O truncated to 500 chars.
-- Verification: regex re-scan of the sanitized file reports **0 residual sensitive patterns** (the sweep script ships with the repo and is auditable).
+- Sanitization (internal rules): user message bodies redacted, absolute paths placeholdered, emails/tokens/hex secrets scrubbed, tool I/O truncated to 500 chars.
+- Verification: regex re-scan of the sanitized file reports **0 residual sensitive patterns** (sweep run with an internal script; its rules are summarized here).

@@ -1,8 +1,8 @@
 # AgentWright 功能规格（SPEC）
 
-> 文档类型：**SPEC**（功能契约：系统各部分必须表现为什么行为）。产品定位见 `docs/PRD.md`，里程碑见 `docs/PLAN.md`，执行流程见 skill `aw-dev-workflow`。
+> 文档类型：**SPEC**（功能契约：系统各部分必须表现为什么行为）。产品方向见 `docs/ROADMAP.md`，架构与设计原则见 `docs/ARCHITECTURE.md`。
 > 状态标记：✅ 已实现（有代码+测试）/ 🚧 计划中（本 spec 约束其实现）/ 📋 待定义。
-> 变更规则：任何功能行为变更先改本文件再改代码（Coding 是受限转写）；每条契约变更须查 `FORMAL-ENGINEERING-CROSSWALK.md` 对应行。
+> 变更规则：任何功能行为变更先改本文件再改代码；事件模型/schema 变更须配对更新 `packages/core/src/agent-event.ts`。
 
 ## 1. 范围与总契约
 
@@ -24,8 +24,6 @@
 5. Unknown preservation：未知事件类型禁止静默丢弃——原始内容 + `unmapped` 状态进规范化层。
 6. 安全红线：原始 session 文件（含用户输入/代码/路径/凭据）只本地处理，永不进公开仓库；上游 schema 变更 → 版本探测 + 显式 unsupported 报错，禁 silent 误读。
 
-**理论对应**：adapter ∈ trusted harness，定义可信事件层 E；注入推断 = 掏空 T-sep/T-ρ 实验前提（产品 bug 与理论破坏同一点）。
-
 **非空洞判定条款（2026-11-26 实测驱动，binding）**：导入 trace 必须携带已声明合同（default import contract），否则 gate 评估空洞（无合同 → 无 gate 被评估 → "没查到问题"被读成"通过"）。实测：未声明合同的 447 事件真实 session 通过了 meta-test（vacuous pass）——这是 false-pass 来源 (i)（合同缺失/太弱）的活体实例。凡导入产物必须声明 default import contract；无合同 trace 的 meta-test 结果必须显式标记 vacuous，不得输出裸 PASS。
 
 ## 4. Gate 语义（确定性检查）
@@ -42,7 +40,7 @@
 | commit | 提交就绪 | 全部 slice 无 blocker + provenance 检查过 |
 
 - 🚧 witness-typing 加固（correction 引用 reflection 后事件、evidence 须为 scope 内观察事件、root cause 须指向真实错误事件等）：v0.2 交付，**不改既有 gate 语义，只新增检查**。
-- ❌ 永不做：LLM-judge 打分、任何非确定性判定。**裁决权边界（binding，PRD 设计原则 #1）**：三层权责——理解层（LLM）输出分级疑点+触发器（只能触发更严确定性检查，不能改红绿）；验证层（规则引擎）唯一合法判定；放行层（确定性门禁）综合裁决。LLM 理解层 = 原则已确定、**交付排期后置**（v0.x 主线不含）；若实现，必须与裁决层物理分离（独立输出通道，无权写 blocker）。
+- ❌ 永不做：LLM-judge 打分、任何非确定性判定。**裁决权边界（binding：理解—验证—放行三层权责）**：三层权责——理解层（LLM）输出分级疑点+触发器（只能触发更严确定性检查，不能改红绿）；验证层（规则引擎）唯一合法判定；放行层（确定性门禁）综合裁决。LLM 理解层 = 原则已确定、**交付排期后置**（v0.x 主线不含）；若实现，必须与裁决层物理分离（独立输出通道，无权写 blocker）。
 
 ## 5. CLI 契约 ✅
 
@@ -68,9 +66,9 @@
 
 ### 7.1 κ 证据接线（binding，2026-11-30）
 
-- **分层（依赖单向）**：合同配置（JSON）→ 判据规则库（确定性函数注册表）→ 接线引擎（读配置→查规则→发 `contract.checkpoint.started/satisfied` 事件）→ gate 评估（既有投影）。测试项 = 从规则库**选规则 + 参数化**，不接受自然语言判据（PRD #1：理解层 LLM 后置、与裁决层物理分离）。
-- **候选/裁决分离（binding，2026-11-30 复钻后升格）**：κ 抽取层只产 reflection **候选**（档位 = 候选召回宽严：loose 词表 / mid 锚定+词结构 / strict 显式标记段），**不发 correction.applied**；"候选算不算数"由接线层**唯一一条全局裁决**判定，对三档一视同仁——引用判据（候选解析回动作事件）或位置判据（动作事件位于候选之后），动作类型由合同配置参数化（`correction-applied` 规则 args：`actionKinds` / `acceptReferenceHit` / `acceptActionAfter`）。依据：三档裁决异质的复现钻探（`docs/experiments/kappa-tier-scan/`）——loose 无 correction 路径结构残废、mid 判据绑定"引用未来"形态、strict 格式合规即盖章（理解层越权裁决，PRD #1 违例）。
-- **接线语义**：κ 抽取（`extractAnnotations`，纯确定性、无模型调用）产出 reflection 候选；接线引擎按配置的 checkpoint→rule 映射把候选解析回真实事件证据，满足则发 `satisfied` 事件（证据 = 事件 id），不满足保持 pending。产品线默认 κ 档位 = **mid**；strict 留研究线实验口径。
+- **分层（依赖单向）**：合同配置（JSON）→ 判据规则库（确定性函数注册表）→ 接线引擎（读配置→查规则→发 `contract.checkpoint.started/satisfied` 事件）→ gate 评估（既有投影）。测试项 = 从规则库**选规则 + 参数化**，不接受自然语言判据（理解层 LLM 后置、与裁决层物理分离）。
+- **候选/裁决分离（binding，2026-11-30 复钻后升格）**：κ 抽取层只产 reflection **候选**（档位 = 候选召回宽严：loose 词表 / mid 锚定+词结构 / strict 显式标记段），**不发 correction.applied**；"候选算不算数"由接线层**唯一一条全局裁决**判定，对三档一视同仁——引用判据（候选解析回动作事件）或位置判据（动作事件位于候选之后），动作类型由合同配置参数化（`correction-applied` 规则 args：`actionKinds` / `acceptReferenceHit` / `acceptActionAfter`）。依据：三档裁决异质的复现钻探（`docs/experiments/kappa-tier-scan/`）——loose 无 correction 路径结构残废、mid 判据绑定"引用未来"形态、strict 格式合规即盖章（理解层越权裁决）。
+- **接线语义**：κ 抽取（`extractAnnotations`，纯确定性、无模型调用）产出 reflection 候选；接线引擎按配置的 checkpoint→rule 映射把候选解析回真实事件证据，满足则发 `satisfied` 事件（证据 = 事件 id），不满足保持 pending。产品线默认 κ 档位 = **mid**；strict 为实验口径保留。
 - **默认合同外置**：adapter 不再硬编码合同——默认导入合同 = 随包分发的 JSON 配置（`default-import-contract.json`），`--contract` 可整份替换。判据正则单一来源 = kappa.ts（禁止复制漂移）。
 - **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。verify 判据含 `acceptSessionAnyTest`（默认开，用户拍板 2026-11-30）：全会话存在配对成功的测试/校验事件即满足——语义边界 = **一次成功测试即可，不要求与反省相关**（已知放宽，配置可关）；测试词表 `spec` 已加词边界（"inspection/specific" 不再误命中）。
 
@@ -82,4 +80,4 @@
 
 ## 9. 明确非目标（防范围膨胀）
 
-仪表盘/observability、LLM-judge 打分、训练闭环、多 agent 编排——见 PRD out 清单。
+仪表盘/observability、LLM-judge 打分、训练闭环、多 agent 编排。
