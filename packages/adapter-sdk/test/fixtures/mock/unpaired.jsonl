@@ -1,0 +1,3 @@
+{"kind":"user","text":"run the tool"}
+{"kind":"tool_call","id":"t1","tool":"Bash"}
+{"kind":"tool_result","id":"t-orphan","output":"stray output"}

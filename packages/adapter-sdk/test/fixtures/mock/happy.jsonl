@@ -1,0 +1,5 @@
+{"kind":"user","text":"hello mock agent"}
+{"kind":"assistant","text":"ready to help"}
+{"kind":"tool_call","id":"t1","tool":"Bash"}
+{"kind":"tool_result","id":"t1","output":"ok"}
+{"kind":"mystery_thing"}

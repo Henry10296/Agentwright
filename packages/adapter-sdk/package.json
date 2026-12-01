@@ -1,0 +1,14 @@
+{
+  "name": "@agentwright/adapter-sdk",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@agentwright/core": "workspace:*",
+    "zod": "3.25.76"
+  }
+}

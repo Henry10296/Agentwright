@@ -1,0 +1,7 @@
+{"timestamp":"2026-01-01T00:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"session_id":"cx-sess-1","cwd":"/tmp/demo-repo","cli_version":"0.42.0","model_provider":"openai"}}
+{"timestamp":"2026-01-01T00:00:01.000Z","ordinal":1,"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"inspect the working tree"}]}}
+{"timestamp":"2026-01-01T00:00:02.000Z","ordinal":2,"type":"response_item","payload":{"type":"function_call","call_id":"cx-call-1","name":"shell","arguments":"{\"command\":[\"git\",\"status\",\"--short\"]}"}}
+{"timestamp":"2026-01-01T00:00:03.000Z","ordinal":3,"type":"response_item","payload":{"type":"function_call_output","call_id":"cx-call-1","output":"clean working tree"}}
+{"timestamp":"2026-01-01T00:00:04.000Z","ordinal":4,"type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"weighing whether to commit"}]}}
+{"timestamp":"2026-01-01T00:00:05.000Z","ordinal":5,"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"working tree is clean"}]}}
+{"timestamp":"2026-01-01T00:00:06.000Z","ordinal":6,"type":"future_harness_signal","payload":{"type":"mystery","data":42}}

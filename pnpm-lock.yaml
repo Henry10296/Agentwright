@@ -40,8 +40,20 @@ importers:
         specifier: workspace:*
         version: link:../locator
 
+  packages/adapter-sdk:
+    dependencies:
+      '@agentwright/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+
   packages/adapters:
     dependencies:
+      '@agentwright/adapter-sdk':
+        specifier: workspace:*
+        version: link:../adapter-sdk
       '@agentwright/core':
         specifier: workspace:*
         version: link:../core
