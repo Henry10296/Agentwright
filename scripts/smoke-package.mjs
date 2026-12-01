@@ -25,7 +25,7 @@ try {
   await run(npmCommand, ["init", "-y"], { cwd: tempRoot, ...npmOptions });
   await run(npmCommand, ["install", "--silent", tarball, "typescript@^5.8.3", "@types/node@^22.15.30"], { cwd: tempRoot, ...npmOptions });
 
-  const packageRoot = join(tempRoot, "node_modules", "agentwright");
+  const packageRoot = join(tempRoot, "node_modules", "agentwright-cli");
   await run(process.execPath, [join(packageRoot, "dist", "cli.js"), "-h"], { cwd: repoRoot });
   await run(process.execPath, [join(packageRoot, "dist", "mcp.js"), "--help"], { cwd: repoRoot });
 
@@ -40,7 +40,7 @@ try {
       "  runTraceTests,",
       "  type AgentWrightFineCheckName,",
       "  type AgentWrightTrace",
-      '} from "agentwright";',
+      '} from "agentwright-cli";',
       "",
       'const trace: AgentWrightTrace = { schemaVersion: "0.0.5", runId: "smoke", status: "passed" };',
       'const checkName: AgentWrightFineCheckName = "commit";',
@@ -84,7 +84,7 @@ try {
       'import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";',
       "",
       'const repoRoot = process.env.AGENTWRIGHT_REPO_ROOT;',
-      'const mcpPath = join(process.cwd(), "node_modules", "agentwright", "dist", "mcp.js");',
+      'const mcpPath = join(process.cwd(), "node_modules", "agentwright-cli", "dist", "mcp.js");',
       'const client = new Client({ name: "agentwright-package-smoke", version: "0.0.0" });',
       "const transport = new StdioClientTransport({",
       "  command: process.execPath,",

@@ -11,7 +11,8 @@ AgentWright tests agent-internal behavior.
 
 AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but the model should not decide the final pass or fail state.
 
-<!-- TODO(gif): 30s screen capture — `aw test docs/experiments/p1-demo` → report output. Gate: README 三件套 #3 -->
+<!-- GIF: real terminal recording (vhs) — aw init → aw test on the bundled demo trace → report verdict. Regenerate: tape in repo history / vhs docs -->
+![AgentWright rejecting an unevidenced session: aw init → aw test on the bundled demo → FAIL verdict with named blockers](docs/assets/demo.gif)
 
 ## This is NOT
 
@@ -26,7 +27,7 @@ Five minutes from install to a gate verdict on a real session of your own:
 
 ```bash
 # 1. install
-npm i -g agentwright
+npm i -g agentwright-cli
 
 # 2. one-time setup: config + trace directory + next-step hints
 aw init
@@ -61,7 +62,7 @@ npm pack
 Install the package tarball:
 
 ```powershell
-npm install -g .\agentwright-0.1.0.tgz
+npm install -g .\agentwright-cli-0.1.0.tgz
 agentwright -h
 aw -h
 agentwright-mcp --help
@@ -157,6 +158,7 @@ docs/INDEX.md          Documentation index
 docs/ARCHITECTURE.md   Architecture and design decisions
 docs/BENCHMARK.md      How AgentWright compares to neighboring tools
 docs/EXAMPLES.md       Runnable examples with verified verdicts
+docs/CONTRACTS.md      Writing behavior contracts (first one in 10 lines)
 docs/ROADMAP.md        Direction-level roadmap
 docs/CLI.md            CLI reference
 docs/CI-CD.md          CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)

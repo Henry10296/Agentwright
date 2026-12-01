@@ -16,6 +16,7 @@ README.md             Install, pack, CLI, MCP, and API
 docs/ARCHITECTURE.md  Architecture and design decisions
 docs/BENCHMARK.md     Category comparison with neighboring tools
 docs/EXAMPLES.md      Runnable examples with verified verdicts
+docs/CONTRACTS.md     Writing behavior contracts (first one in 10 lines)
 docs/ROADMAP.md       Direction-level roadmap
 docs/CLI.md           Packaged CLI reference
 docs/CI-CD.md         CI/CD integration guide (GitHub Actions, Jenkins, GitLab, pre-commit)
