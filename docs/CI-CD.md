@@ -65,7 +65,7 @@ jobs:
         with:
           trace-path: .agentwright/traces
           # contract: agentwright.contract.json
-          # install-command: npm install -g ./agentwright-cli-0.1.0.tgz
+          # install-command: npm install -g ./agentwright-cli-0.2.0.tgz
 ```
 
 Behavior:
