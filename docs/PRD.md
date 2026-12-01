@@ -55,6 +55,7 @@ agent 行为的确定性门禁：读 agent trace，用纯规则检查过程合�
 ## 开源形态
 
 - License：**Apache-2.0**（默认推荐：宽 license + patent grant，基础设施工具换采用；护城河在方法论与数据不在代码封锁——可改，一句话即可）
+- npm 包名：**`agentwright-cli`**（2026-12-01 拍板：裸名 `agentwright` 已被第三方占位包占用，bin 名不变 `aw` / `agentwright` / `agentwright-mcp`）
 - 论文飞轮：论文（可信度）→ 采用 → 真实 trace 语料 → 论文数据 → 论文更强。研究产物作为 OSS 仓库 reproducibility 包发布，一份东西两用。
 
 ## 通用性架构（2026-11-26 用户定调：所有 agent 都能用）
@@ -75,7 +76,7 @@ agent 行为的确定性门禁：读 agent trace，用纯规则检查过程合�
 
 ## 发布定义（2026-11-26：v0.2.0 = 可发布版，v0.1.0 不对外）
 
-**5 分钟标准**：干净机器 `npm i -g agentwright` → 真实 trace → `aw test` → 看懂报告。
+**5 分钟标准**：干净机器 `npm i -g agentwright-cli` → 真实 trace → `aw test` → 看懂报告。
 
 **发布闸清单**：
 1. Claude Code 真实 adapter（发布头号闸）
