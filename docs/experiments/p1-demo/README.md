@@ -10,13 +10,13 @@
 |---|---|
 | `trace.json` | 脱敏后的规范化 trace（AgentTraceV005，含 default import contract） |
 | `report.md` | `aw report` 产出的评估报告 |
-| 复现 | `scripts/research/sanitize_trace.py`（脱敏规则见 `docs/adapter-notes/sanitization-spec.md`） |
+| 复现 | 脱敏脚本与规则为内部件（不入公开仓），规则要点见下方脱敏声明 |
 
 ## 出处与脱敏声明（SPEC §3 安全条款）
 
 - 来源：真实 Claude Code session（本地处理，**原始文件不入库**）。
-- 已按 `docs/adapter-notes/sanitization-spec.md` 脱敏：user 正文整段 redacted、绝对路径占位化、邮箱/token/hex 清扫、tool I/O 截断。
-- 验证：正则复扫 0 残留（脚本 `--verify`，随仓库公开可审计）。
+- 脱敏（内部规则）：user 正文整段 redacted、绝对路径占位化、邮箱/token/hex 清扫、tool I/O 截断。
+- 验证：正则复扫 0 残留（内部脚本 `--verify` 模式执行，规则要点如上）。
 
 ## 为什么 FAIL 是正确行为
 

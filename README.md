@@ -44,7 +44,7 @@ aw test
 No session handy? The package bundles a sanitized demo trace:
 
 ```bash
-aw test "$(npm root -g)/agentwright/demos/p1-demo.trace.json"
+aw test "$(npm root -g)/agentwright-cli/demos/p1-demo.trace.json"
 ```
 
 What you get: the demo intentionally FAILs — the agent claimed work it never evidenced. That is the product: honest rejection. Your own honest sessions (work → reflection → verification) PASS with named evidence per checkpoint; sessions that only talk fail honestly too.
