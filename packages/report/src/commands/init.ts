@@ -33,6 +33,7 @@ export const initCommand: CliCommand = {
     await writeFile(output, `${JSON.stringify(config, null, 2)}\n`, "utf8");
     console.log(`Wrote ${output}`);
     console.log(`Wrote agentwright.contract.json (edit checkpoints/gates, then rerun: aw test)`);
+    console.log(`A first contract can be ~10 lines - see docs/CONTRACTS.md in the repo`);
     console.log(`Created trace directory: ${config.testDir}`);
     console.log("");
     console.log("Next steps:");

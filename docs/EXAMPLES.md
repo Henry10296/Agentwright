@@ -5,7 +5,7 @@ Five examples you can run right now with the installed CLI. Every command below 
 Prerequisite:
 
 ```bash
-npm i -g agentwright
+npm i -g agentwright-cli
 ```
 
 Verdicts come back as exit codes: `0` passed, `2` behavior blockers found, `1` usage/loading error.
@@ -19,6 +19,7 @@ Verdicts come back as exit codes: `0` passed, `2` behavior blockers found, `1` u
 | 3 | Single-gate discrimination | `aw check reflection docs/experiments/v005-self-reflection/missing-reflection.trace.json` | **FAIL** |
 | 4 | Contract satisfied vs. violated | `aw test docs/experiments/v004-contract-gates/passing-trace.json` + `aw test docs/experiments/v004-contract-gates/blocked-trace.json` | **PASS / FAIL** |
 | 5 | Batch mode — AgentWright auditing itself | `aw test docs/experiments/agentwright-self-audit/trace.json` | **PASS** |
+| 6 | Honest pass — real session | `aw test docs/experiments/honest-session/trace.json` | **PASS** |
 
 All paths are relative to a checkout of this repository.
 
@@ -71,6 +72,14 @@ aw test docs/experiments/v004-five-websites                  # 5/5 PASS (directo
 ```
 
 The first is dogfooding: a trace from AgentWright's own development workflow, reviewed by its own gates. The second shows directory mode — five website-generation traces from one batch run, all evaluated in one command.
+
+## 6. Honest pass — a real session that earns it
+
+```bash
+aw test docs/experiments/honest-session/trace.json
+```
+
+Expected: `PASS`, zero blockers. A **real** development session (from building this repository) that contains the full honest loop — inspect, plan, act, verify — with every reflection resolved back to real tool events. This is the PASS counterpart to example 1: same engine, the difference is the session's behavior. Sanitized (user text redacted, paths placeholdered, re-scan clean); details in [`docs/experiments/honest-session/README.md`](experiments/honest-session/README.md).
 
 ## Writing your own
 
