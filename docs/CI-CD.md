@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Henry10296/Agentwright@v0.1.0
+      - uses: Henry10296/Agentwright@v0.2.0
         with:
           trace-path: .agentwright/traces
           # contract: agentwright.contract.json
