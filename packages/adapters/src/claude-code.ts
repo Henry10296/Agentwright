@@ -26,6 +26,8 @@ export type ClaudeCodeImportStats = {
   mappedLines: number;
   unmappedLines: number;
   unmappedByType: Record<string, number>;
+  canonicalEvents: number;
+  degradationWarning?: string;
   eventsEmitted: number;
   messages: number;
   toolCallsRequested: number;
@@ -154,8 +156,10 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
   const mapping: Array<Record<string, unknown>> = [];
   const unmappedByType: Record<string, number> = {};
   const pendingToolUses = new Map<string, PendingToolUse>();
+  let canonicalEvents = 0;
   const emit = (event: AgentEvent, line: number, sourceUuid?: string, blockIndex?: number, note?: string) => {
     events.push(event);
+    if (!note) canonicalEvents += 1;
     mapping.push({
       eventId: event.id,
       eventType: event.type,
@@ -168,6 +172,7 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
 
   let firstUserText: string | null = null;
   let parsedLines = 0;
+  let sessionCliVersion: string | null = null;
   let messages = 0;
   let toolCallsRequested = 0;
   let toolCallsCompleted = 0;
@@ -221,7 +226,8 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
       timestamp?: string;
       isSidechain?: boolean;
       toolUseResult?: unknown;
-      message?: { role?: string; content?: unknown };
+      version?: unknown;
+      message?: { role?: string; sessionMeta?: unknown; content?: unknown };
     };
     try {
       rec = JSON.parse(trimmed);
@@ -230,6 +236,18 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
       continue;
     }
     parsedLines += 1;
+    if (sessionCliVersion === null && typeof rec.version === "string") {
+      sessionCliVersion = rec.version;
+      mapping.push({
+        eventId: null,
+        eventType: "meta.session-header",
+        sourceLine: lineNumber,
+        sourceUuid: null,
+        blockIndex: null,
+        cliVersion: sessionCliVersion,
+        note: "session-header: provenance only, no canonical event"
+      });
+    }
     const ts = timestampOf(rec);
 
     if (rec.type === "assistant" && Array.isArray(rec.message?.content)) {
@@ -409,10 +427,30 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
     }
 
     // Harness/transport records (api-request, queue-operation, last-prompt, atis-latch, mode,
-    // attachment, file-history-snapshot/delta, ...): unmapped by design in v0, preserved in raw layer.
+    // inventoried, never silently dropped; see the degradation guard below.
     const kind = rec.type ?? "<missing-type>";
     unmappedByType[kind] = (unmappedByType[kind] ?? 0) + 1;
   }
+
+  // Fail loud on likely upstream format drift: a session whose lines parse cleanly
+  // (or all fail to parse) without producing a single canonical event would otherwise
+  // import as a vacuous trace that reads as an honest empty session.
+  const unparseableLines = unmappedByType["<unparseable>"] ?? 0;
+  if (canonicalEvents === 0 && (parsedLines > 0 || unparseableLines > 0)) {
+    throw new Error(
+      `Import produced no canonical events (${parsedLines} parsed, ${unparseableLines} unparseable session lines) — ` +
+      `the upstream session format may have changed. Raw session copy preserved at ${rawCopyPath} for diagnosis.`
+    );
+  }
+  // Soft degradation signal: when the raw layer holds most of the session, say so
+  // (mapping.jsonl + stats) instead of a silent lossy import. 0.8 rather than the
+  // naive 0.5: healthy Claude Code sessions legitimately carry 50-70% harness lines.
+  const unmappedLinesTotal = Object.values(unmappedByType).reduce((sum, count) => sum + count, 0);
+  const unmappedRatio = parsedLines > 0 ? unmappedLinesTotal / parsedLines : 0;
+  const degradationWarning =
+    canonicalEvents > 0 && unmappedRatio >= 0.8
+      ? `Most of this session (${Math.round(unmappedRatio * 100)}% of parsed lines) was preserved in the raw layer without canonical mapping — see the unmapped-inventory entry in mapping.jsonl.`
+      : undefined;
 
   const runFinished: AgentEvent = {
     type: "run.finished",
@@ -442,6 +480,7 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
     JSON.stringify({ kind: "raw", path: rawCopyPath, sha256: sha256File(rawCopyPath), totalLines: lines.length }),
     ...mapping.map((entry) => JSON.stringify(entry)),
     JSON.stringify({ kind: "unmapped-inventory", byType: unmappedByType }),
+    ...(degradationWarning ? [JSON.stringify({ kind: "degradation-warning", unmappedRatio, note: degradationWarning })] : []),
     JSON.stringify({ kind: "stats", parsedLines, mappedLines: mapping.filter((m) => m.eventId !== null).length })
   ];
   writeFileSync(mappingPath, `${mappingLines.join("\n")}\n`, "utf8");
@@ -453,6 +492,8 @@ export async function importClaudeCodeSession(options: ClaudeCodeImportOptions):
     mappedLines,
     unmappedLines: Object.values(unmappedByType).reduce((sum, count) => sum + count, 0),
     unmappedByType,
+    canonicalEvents,
+    degradationWarning,
     eventsEmitted: events.length,
     messages,
     toolCallsRequested,
