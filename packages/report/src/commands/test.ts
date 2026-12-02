@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace } from "@agentwright/core";
-import { contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig } from "@agentwright/adapters";
+import { buildJudgedWith, contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -47,7 +47,7 @@ export const testCommand: CliCommand = {
       results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection });
     }
 
-    const run = summarizeRun(results);
+    const run = summarizeRun(results, judgedWithForRun([...tracesForReport.values()]));
     await writeOutputArtifacts(outputDir, run, reportOutput, tracesForReport);
 
     if (json) {
@@ -85,6 +85,25 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents)) as AgentTrace;
 }
 
+/**
+ * P5 judgedWith provenance (CHANGELOG "pending P5"): the stamp is computed fresh at
+ * test time from the live registry — registryVersion and predicateTableHash come from
+ * the loaded module, contractVersion from the contract records the evaluated traces
+ * actually declare (the applied --contract config after a retest, since the rebuild
+ * re-declares it). It is never read back from a previous results.json or an old
+ * trace stamp — a retest over the same output dir overwrites, it does not copy.
+ */
+function judgedWithForRun(traces: AgentTrace[]): JudgedWith {
+  const versions = new Set<string>();
+  for (const trace of traces) {
+    if ("contracts" in trace) {
+      for (const contract of trace.contracts) versions.add(contract.version);
+    }
+  }
+  const contractVersion = versions.size === 0 ? null : [...versions].sort().join(",");
+  return buildJudgedWith(contractVersion);
+}
+
 function reporterFromArgs(args: string[], config: AgentWrightConfig): Reporter {
   const value = flagValue(args, "--reporter") ?? config.reporter ?? defaultConfig.reporter;
   if (value !== "line" && value !== "json") throw new Error(`Unknown reporter: ${value}`);
@@ -103,7 +122,7 @@ async function writeOutputArtifacts(
   if (reportOutput) {
     const reports: string[] = [];
     for (const trace of tracesForReport.values()) {
-      reports.push(generateMarkdownReport(trace));
+      reports.push(generateMarkdownReport(trace, run.judgedWith));
     }
     await mkdir(dirname(reportOutput), { recursive: true });
     await writeFile(reportOutput, `${reports.join("\n\n---\n\n")}\n`, "utf8");

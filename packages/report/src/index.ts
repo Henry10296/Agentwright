@@ -1,8 +1,21 @@
 import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005 } from "@agentwright/core";
+import type { JudgedWith } from "@agentwright/adapters";
 
-export function generateMarkdownReport(trace: AgentTrace): string {
+// P5 provenance re-exports: the judgedWith stamp is produced at judgment time and
+// rendered here, so SDK consumers reach the registry metadata through this package.
+export {
+  assertRegistryPinned,
+  buildJudgedWith,
+  compilePredicateTableHash,
+  PINNED_HASH,
+  REGISTRY_VERSION,
+  TRACE_SCHEMA_VERSION
+} from "@agentwright/adapters";
+export type { JudgedWith } from "@agentwright/adapters";
+
+export function generateMarkdownReport(trace: AgentTrace, judgedWith?: JudgedWith): string {
   if (trace.schemaVersion === "0.0.1") return generateLegacyReport(trace);
-  return generateV002Report(trace);
+  return generateV002Report(trace, judgedWith);
 }
 
 function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1" }>): string {
@@ -34,7 +47,7 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
 
 type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
 
-function generateV002Report(trace: EvidenceTrace): string {
+function generateV002Report(trace: EvidenceTrace, judgedWith?: JudgedWith): string {
   const blockers = openBlockers(trace);
   return [
     "# AgentWright Trace Report",
@@ -49,7 +62,7 @@ function generateV002Report(trace: EvidenceTrace): string {
     `- Summary: ${trace.result.summary}`,
     trace.result.error ? `- Error: ${trace.result.error}` : undefined,
     "",
-    ...gateVerdictSection(trace, blockers),
+    ...gateVerdictSection(trace, blockers, judgedWith),
     "",
     ...contractSection(trace),
     "",
@@ -125,7 +138,7 @@ function generateV002Report(trace: EvidenceTrace): string {
     .join("\n");
 }
 
-function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] {
+function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith?: JudgedWith): string[] {
   const count = blockers.length;
   const verdict = count === 0
     ? ("contracts" in trace ? "PASS" : "PASS (vacuous — no contract declared, nothing was checked)")
@@ -133,6 +146,7 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] 
   const lines = [
     "## Gate Verdict",
     "",
+    ...(judgedWith ? [judgedWithLine(judgedWith), ""] : []),
     `- Verdict: ${verdict}`,
     `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`
   ];
@@ -144,6 +158,19 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] 
     if (count > 3) lines.push(`  ... and ${count - 3} more (see Open Blockers)`);
   }
   return lines;
+}
+
+/**
+ * P5 judgedWith provenance line — the head of the Gate Verdict section, so every
+ * report states which registry version + predicate-table build produced the verdict.
+ */
+function judgedWithLine(judgedWith: JudgedWith): string {
+  return (
+    `- Judged with: schema ${judgedWith.schemaVersion}; ` +
+    `contract ${judgedWith.contractVersion ?? "none"}; ` +
+    `registry v${judgedWith.registryVersion}; ` +
+    `predicates sha256:${judgedWith.predicateTableHash}`
+  );
 }
 
 function reflectionSection(trace: EvidenceTrace): string[] {
