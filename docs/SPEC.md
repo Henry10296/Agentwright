@@ -71,6 +71,8 @@
 - **接线语义**：κ 抽取（`extractAnnotations`，纯确定性、无模型调用）产出 reflection 候选；接线引擎按配置的 checkpoint→rule 映射把候选解析回真实事件证据，满足则发 `satisfied` 事件（证据 = 事件 id），不满足保持 pending。产品线默认 κ 档位 = **mid**；strict 为实验口径保留。
 - **默认合同外置**：adapter 不再硬编码合同——默认导入合同 = 随包分发的 JSON 配置（`default-import-contract.json`），`--contract` 可整份替换。判据正则单一来源 = kappa.ts（禁止复制漂移）。
 - **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。verify 判据含 `acceptSessionAnyTest`（默认开，用户拍板 2026-11-30）：全会话存在配对成功的测试/校验事件即满足——语义边界 = **一次成功测试即可，不要求与反省相关**（已知放宽，配置可关）；测试词表 `spec` 已加词边界（"inspection/specific" 不再误命中）。
+- **判据对称原则（binding，2026-12-02 用户拍板形状 A）**：位置判据必须对"先声明后动作"与"先动作后总结"两种诚实工作流形态对称；单向判据 = 默认偏剂，须在 args 显式声明并给理由。declare 落地形态 = 补第三判据 `acceptActionBefore`："声明**引用的**动作经 ReferenceIndex 解析命中**且**发生在声明之前"（复合谓词，设计稿 `docs/research-scan/EVALUATOR-DESIGN.md` §8.1）。**默认值 = true、类别语义落点 = wire 裁决侧（requested 且有 completed 对子 = 动作事件，κ 侧零改动）均 2026-12-02 用户拍板**；残余敞口（"叫停前已交总结报告"型中断）留补测。P4 动工时点 = P3 换皮后落新内核，届时写入 default-import-contract.json。
+- **JSON 配置面报错策略（2026-12-02 登记，P2 起，行为变更）**：JSON 合同出现未知 rule / 非法 args → 显式报错指路，废止现状 silent-pending 与防御性默认（adapter-sdk wire.ts "unknown rule: stays pending, never guessed" / role、min、actionKinds、accept* 的默认回退）；默认合同六规则齐全无感，自定义配置按本条行为变更对待。自定义规则扩展位不破：`registerCheckpointRule` 同时注册求值语义与反解形态（per-rule 注册表，CONTRACTS.md:54 承诺继续成立）。
 
 ## 8. 版本与兼容策略
 
