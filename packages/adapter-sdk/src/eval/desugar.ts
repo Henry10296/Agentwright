@@ -26,12 +26,27 @@ export type DesugaredRule = {
   readonly entry: EntryAssembly;
   /** Original args (defaults baked into the tree); merge-anchors assembly reads `of`. */
   readonly args: Record<string, unknown>;
+  /**
+   * Optional session phase (§3.3, B-collection 2026-12-02): evaluated once after
+   * the candidate loop failed every anchor — wire.ts session-wide fallbacks ran
+   * after the full reflection loop, never inside a candidate's tree (the
+   * per-candidate session-any placement let anchor 1's session branch outrun
+   * anchor 2's reference branch). null when the rule has no session phase.
+   */
+  readonly fallback: Sexpr | null;
 };
 
-type RuleShape = {
+export type DesugarRuleShape = {
   readonly tree: (args: Record<string, unknown>) => Sexpr;
   readonly entry: EntryAssembly;
+  /**
+   * Optional session-phase builder (§3.3 session phase): return the fallback tree
+   * when the rule's JSON flags declare a session-wide criterion, null otherwise.
+   */
+  readonly fallback?: (args: Record<string, unknown>) => Sexpr | null;
 };
+
+type RuleShape = DesugarRuleShape;
 
 function optString(ruleName: string, args: Record<string, unknown>, key: string, fallback: string): string {
   const value = args[key];
@@ -83,7 +98,7 @@ function optStringArray(
 
 const actionKindsFilter = (kinds: readonly string[]): Sexpr => list(ident("kind"), ...kinds.map((name) => str(name)));
 
-const DESUGAR_RULES: ReadonlyMap<string, RuleShape> = new Map<string, RuleShape>([
+const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
   [
     "message-sent",
     {
@@ -91,7 +106,10 @@ const DESUGAR_RULES: ReadonlyMap<string, RuleShape> = new Map<string, RuleShape>
       tree: (args) => {
         const role = optString("message-sent", args, "role", "user");
         const min = optNumber("message-sent", args, "min", 1);
-        return list(ident("count"), list(ident("kind"), str("message.sent"), str(role)), num(min));
+        // "type@role" compound atom (see predicates.ts eventMatchesKind): the bare
+        // §5 row-1 sketch `(kind "message.sent" role)` is a type-name UNION under
+        // §3.1 and cannot express the old rule-1 role filter (wire.ts:65-71).
+        return list(ident("count"), list(ident("kind"), str(`message.sent@${role}`)), num(min));
       }
     }
   ],
@@ -135,12 +153,13 @@ const DESUGAR_RULES: ReadonlyMap<string, RuleShape> = new Map<string, RuleShape>
     {
       entry: "first-hit",
       tree: () =>
-        // §5 row 4: no failure-output filter — "any-tool" is a pure type filter.
-        list(
-          ident("any"),
-          list(ident("after-strict"), ident(ANCHOR_IDENT), list(ident("kind"), str("any-tool"))),
-          list(ident("references-pair"), ident(ANCHOR_IDENT))
-        )
+        // §5 row 4 (B-collection 2026-12-02): the old rule never looped per anchor —
+        // it scanned the trace once against the earliest reflection timestamp and
+        // the union of referenced toolCallIds. The per-anchor sketch above produced
+        // first-hit evidence diffs on 63/192 golden-master samples; the global
+        // predicate (predicates.ts) replicates wire.ts:130-140 line by line. No
+        // failure-output filter: :134-138 only inspects type + time/reference.
+        list(ident("tool-after-or-referenced"))
     }
   ],
   [
@@ -157,15 +176,25 @@ const DESUGAR_RULES: ReadonlyMap<string, RuleShape> = new Map<string, RuleShape>
         if (optFlag("test-success-after-correction", args, "acceptActionAfter", true)) {
           branches.push(list(ident("after"), anchor, test));
         }
-        if (optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) {
-          branches.push(list(ident("session-any"), test));
-        }
         if (branches.length === 0) {
+          // Session-only flag combination: the anchor-independent fallback tree becomes
+          // the whole rule (evaluated once — identical result for every candidate).
+          if (optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) {
+            return list(ident("session-any"), test);
+          }
           throw new Error(
             'rule "test-success-after-correction": every acceptance flag is disabled — the checkpoint could never be satisfied'
           );
         }
         return list(ident("any"), ...branches);
+      },
+      fallback: (args) => {
+        // §3.3 session phase (wire.ts:165-172): only after every candidate's
+        // reference/after branches missed — never short-circuiting inside a
+        // candidate's tree (B-collection 2026-12-02, eliminates the per-candidate
+        // session-any 抢跑 divergence class golden-master never sampled).
+        if (!optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) return null;
+        return list(ident("session-any"), list(ident("test-success")));
       }
     }
   ],
@@ -192,9 +221,20 @@ export function desugarRule(rule: CheckpointRuleRef): DesugaredRule {
     );
   }
   const args = rule.args ?? {};
-  return { rule: rule.rule, tree: shape.tree(args), entry: shape.entry, args };
+  const fallback = shape.fallback ? shape.fallback(args) : null;
+  return { rule: rule.rule, tree: shape.tree(args), entry: shape.entry, args, fallback };
 }
 
 export function listDesugarRules(): string[] {
   return [...DESUGAR_RULES.keys()].sort();
+}
+
+/**
+ * Extension slot (CONTRACTS.md:54, EVALUATOR-DESIGN.md §4): register a custom
+ * rule's desugar shape — tree builder + §3.3 entry assembly — so JSON contracts
+ * can reference it by name. Shipped six occupy fixed names; a registration with
+ * an existing name overwrites it (old registerCheckpointRule Map.set semantics).
+ */
+export function registerDesugarRule(name: string, shape: DesugarRuleShape): void {
+  DESUGAR_RULES.set(name, shape);
 }
