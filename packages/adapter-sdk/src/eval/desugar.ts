@@ -138,8 +138,20 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
         // P4 swap point (§8.1): the third declare criterion lands as shape A
         // `references-before`; the positional `before` branch here is the §4 desugar
         // sketch and stays off unless a contract explicitly sets the flag.
-        if (optFlag("correction-applied", args, "acceptActionBefore", false)) {
-          branches.push(list(ident("before"), anchor, filter));
+        // P4 (§8.1 shape A, both gates closed 2026-12-02): the third declare
+        // criterion is the composite `references-before` — "the action the
+        // declaration cites resolves AND is strictly earlier than the
+        // declaration" (content binding ∧ time binding). The §4 positional
+        // `(before R filter)` sketch was falsified by review F1 (pure position
+        // = no content binding: "anchor exists + any prior action" degrades to
+        // the research wiring's existence check); the positional branch is
+        // retired from the desugar — the `before` predicate itself stays in the
+        // whitelist. Default = true (§8.1 second gate): with the §8.2 category
+        // semantics (requested-with-pair counts as edit-tool action) the
+        // diagnosis pins S 12/13 → PASS with i6 (honest "not fixed") correctly
+        // rejected and N-layer 0/5 false passes.
+        if (optFlag("correction-applied", args, "acceptActionBefore", true)) {
+          branches.push(list(ident("references-before"), anchor, filter));
         }
         if (branches.length === 0) {
           throw new Error('rule "correction-applied": every acceptance flag is disabled — the checkpoint could never be satisfied');

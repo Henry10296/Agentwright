@@ -22,7 +22,7 @@ import {
 const kind = (...names) => list(ident("kind"), ...names.map((name) => str(name)));
 const ids = (result) => result.value.map((event) => event.id);
 
-test("whitelist is exactly the 17 §3.1 names", () => {
+test("whitelist is exactly the 18 §3.1 names (17 + references-before @ P4)", () => {
   assert.deepEqual([...PREDICATES.keys()].sort(), [
     "after",
     "after-strict",
@@ -35,6 +35,7 @@ test("whitelist is exactly the 17 §3.1 names", () => {
     "kind",
     "not",
     "references",
+    "references-before",
     "references-pair",
     "resolves",
     "satisfied",
@@ -58,12 +59,38 @@ test("kind filters by exact type, category, and any-tool ignores failure output 
   assert.deepEqual(ids(evalTree(kind("tool_call.requested"), ctx)), ["r1"]);
   // category: validation covers started + finished
   assert.deepEqual(ids(evalTree(kind("validation"), ctx)), ["v0", "v1"]);
-  // category: edit-tool keys off the tool NAME, not the output
-  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), ["c1"]);
-  // any-tool is a pure type filter: c1's failure output does NOT exclude it
+  // category: edit-tool keys off the tool NAME, not the output. §8.2 category
+  // semantics (P4): the requested half (edit-class tool, completed pair exists)
+  // also matches — r1's toolCallId tc-1 has the completed c1.
+  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), ["r1", "c1"]);
+  // any-tool is a pure type filter: c1's failure output does NOT exclude it, and
+  // requested events do NOT match (rule 4 frozen at completed-only, §8.2)
   assert.deepEqual(ids(evalTree(kind("any-tool"), ctx)), ["c1", "c2"]);
   // multi-name filter unions in trace order
   assert.deepEqual(ids(evalTree(kind("message.sent", "artifact.created"), ctx)), ["m1"]);
+});
+
+test("§8.2 category semantics: requested matches edit-tool only with a completed pair (P4)", () => {
+  const events = [
+    msg("m1", "user", "hi", 10),
+    requested("rp", "tc-p", "edit-file", {}, 20), // edit-class + pair -> matches
+    completed("cp", "tc-p", "edit-file", "ok", 30),
+    requested("rl", "tc-l", "edit-file", {}, 40) // edit-class, NO pair -> no match
+  ];
+  const ctx = makeCtx(events);
+  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), ["rp", "cp"]);
+  // rule 4's any-tool is frozen completed-only: the lonely requested stays out
+  assert.deepEqual(ids(evalTree(kind("any-tool"), ctx)), ["cp"]);
+  // validation has no requested analog: requested events never match it
+  assert.deepEqual(ids(evalTree(kind("validation"), ctx)), []);
+});
+
+test("§8.2 category semantics: the raw type name stays a pure type filter (no pair requirement)", () => {
+  const ctx = makeCtx([
+    requested("r1", "tc-1", "terminal", { command: "ls" }, 20),
+    msg("m1", "user", "a", 10)
+  ]);
+  assert.deepEqual(ids(evalTree(kind("tool_call.requested"), ctx)), ["r1"]);
 });
 
 test("after includes the anchor moment (>=), after-strict excludes it (>), before is strictly less (<)", () => {
@@ -100,6 +127,32 @@ test("references intersects anchor targets with the child set through the id ind
   );
   // set mismatch and unresolvable target ids both fall to null
   assert.equal(evalTree(list(ident("references"), ident(ANCHOR_IDENT), kind("message.sent")), ctx, anchor).value, null);
+});
+
+test("references-before intersects targets with the subtree AND requires strict precedence (§8.1 shape A)", () => {
+  const events = [
+    msg("m1", "user", "a", 10),
+    requested("rq1", "tc-1", "edit-file", {}, 20),
+    completed("c1", "tc-1", "edit-file", "ok", 30),
+    completed("cAfter", "tc-2", "edit-file", "ok", 50),
+    msg("m2", "assistant", "report", 40)
+  ];
+  const ctx = makeCtx(events);
+  // edit-tool set under §8.2 = {rq1 (pair), c1, cAfter}
+  const anchor = reflection("R1", ["rq1", "c1", "cAfter"], 40);
+  const at = (anchorEvent) => evalTree(list(ident("references-before"), ident(ANCHOR_IDENT), kind("edit-tool")), ctx, anchorEvent).value;
+  // trace-order scan over targets: rq1@20 < 40 hits first (requested-with-pair counts, §8.2)
+  assert.deepEqual(at(anchor), events[1]);
+  // strictly-after target only: no hit even though plain `references` would hit
+  const lateAnchor = reflection("R2", ["cAfter"], 40);
+  assert.equal(at(lateAnchor), null);
+  // boundary: equal timestamps are NOT strictly before (<)
+  const tiedAnchor = reflection("R3", ["c1"], 30);
+  assert.equal(at(tiedAnchor), null);
+  // unresolved target ids fall to null like `references`
+  assert.equal(at(reflection("R4", ["ghost"], 40)), null);
+  // filter mismatch falls to null (the targets exist but don't match the subtree)
+  assert.equal(evalTree(list(ident("references-before"), ident(ANCHOR_IDENT), kind("message.sent")), ctx, anchor).value, null);
 });
 
 test("references-pair finds the completed half of the anchor's requested/completed pair", () => {
