@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "CI-grade behavior testing for AI agent traces.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": [
     "agent",
     "agent-testing",
@@ -38,6 +38,7 @@
     "README.md",
     "docs/INDEX.md",
     "docs/CLI.md",
+    "docs/CI-CD.md",
     "docs/MCP.md",
     "docs/V0_0_4_DESIGN.md",
     "docs/V0_0_5_DESIGN.md",
