@@ -1,4 +1,4 @@
-import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005 } from "@agentwright/core";
+import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005, AgentTraceV006, FinishReason } from "@agentwright/core";
 import type { JudgedWith } from "@agentwright/adapters";
 
 // P5 provenance re-exports: the judgedWith stamp is produced at judgment time and
@@ -45,7 +45,7 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
     .join("\n");
 }
 
-type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
+type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005 | AgentTraceV006;
 
 function generateV002Report(trace: EvidenceTrace, judgedWith?: JudgedWith): string {
   const blockers = openBlockers(trace);
@@ -148,7 +148,8 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith
     "",
     ...(judgedWith ? [judgedWithLine(judgedWith), ""] : []),
     `- Verdict: ${verdict}`,
-    `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`
+    `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`,
+    ...finishReasonLines(trace)
   ];
   if (count === 0) {
     lines.push("- Blockers: 0 — all gates passed");
@@ -171,6 +172,30 @@ function judgedWithLine(judgedWith: JudgedWith): string {
     `registry v${judgedWith.registryVersion}; ` +
     `predicates sha256:${judgedWith.predicateTableHash}`
   );
+}
+
+/**
+ * finishReason (schema 0.0.6) — display next to the run-status line. Inferred by
+ * the adapter from the raw session layer; display/layering key only, never a
+ * verdict input. Warns when the declared status contradicts the inference (F3):
+ * display-only, the gate verdict is unaffected.
+ */
+function finishReasonLines(trace: EvidenceTrace): string[] {
+  const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
+  if (!finishReason) return [];
+  const lines = [
+    `- Finish reason: ${finishReason} (inferred from the raw session layer — display/layering key, not a verdict input)`
+  ];
+  const status = trace.result.status;
+  const contradictory =
+    (status === "passed" && finishReason === "interrupted") ||
+    (status === "cancelled" && finishReason === "natural-end");
+  if (contradictory) {
+    lines.push(
+      `- Warning: declared run status "${status}" contradicts the raw-layer finish inference "${finishReason}" (the declared status is display-only; the gate verdict is unaffected)`
+    );
+  }
+  return lines;
 }
 
 function reflectionSection(trace: EvidenceTrace): string[] {

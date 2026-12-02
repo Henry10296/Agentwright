@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace } from "@agentwright/core";
+import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
 import { buildJudgedWith, contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
@@ -67,13 +67,16 @@ export const testCommand: CliCommand = {
  */
 function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): AgentTrace {
   if (!Array.isArray((trace as { events?: unknown }).events)) {
-    throw new Error(`--contract requires a canonical trace with events (schema 0.0.5); ${trace.runId ?? "(unknown)"} is not.`);
+    throw new Error(`--contract requires a canonical trace with events (schema 0.0.6); ${trace.runId ?? "(unknown)"} is not.`);
   }
   const runId = trace.runId;
   const kept = stripWiringEvents(trace.events);
   const contractEvent = contractEventFromConfig(config, runId, Date.now());
   // Annotations derive from the same logical session body as the import chains
-  // (which include the declared contract event in their extraction input).
+  // (which is where the raw layer no longer exists; the retest sees only the trace
+  // body, so an already-inferred finishReason is carried forward as-is — same
+  // session, same inference. No re-inference, no fabrication for old traces.)
+  const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
   const annotations = extractAnnotations([...kept, contractEvent], config.kappaTier);
   const wired = wireCheckpointsFromConfig(kept, annotations, config);
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
@@ -82,7 +85,7 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...annotations, ...wired]);
 
   const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
-  return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents)) as AgentTrace;
+  return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents), finishReason) as AgentTrace;
 }
 
 /**

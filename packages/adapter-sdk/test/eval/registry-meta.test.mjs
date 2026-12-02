@@ -66,7 +66,7 @@ test("hash tracks the predicate table: a probe predicate flips it, restoring un-
 test("judgedWith stamp carries schema, contract, registry version, and the live hash", () => {
   const stamp = buildJudgedWith("0.0.4");
   assert.equal(stamp.schemaVersion, TRACE_SCHEMA_VERSION);
-  assert.equal(stamp.schemaVersion, "0.0.5");
+  assert.equal(stamp.schemaVersion, "0.0.6");
   assert.equal(stamp.contractVersion, "0.0.4");
   assert.equal(stamp.registryVersion, REGISTRY_VERSION);
   assert.equal(stamp.predicateTableHash, compilePredicateTableHash());

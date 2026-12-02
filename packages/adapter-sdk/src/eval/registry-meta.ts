@@ -47,7 +47,7 @@ export const REGISTRY_VERSION = 1;
 export const PINNED_HASH = "c24638f80ee3d6e15c19c9dce590f120e38224621d9164b01b789795b1ef0170";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
-export const TRACE_SCHEMA_VERSION = "0.0.5";
+export const TRACE_SCHEMA_VERSION = "0.0.6";
 
 /** Provenance stamp written onto every judgment output (test results + reports). */
 export type JudgedWith = {

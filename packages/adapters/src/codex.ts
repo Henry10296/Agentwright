@@ -1,5 +1,5 @@
 import { runAdapterImport, truncate, type AdapterDetectContext, type AdapterImportOptions, type AdapterImportStats, type MapRecordContext, type PlatformAdapter } from "@agentwright/adapter-sdk";
-import { createEventId, type AgentEvent } from "@agentwright/core";
+import { createEventId, type AgentEvent, type FinishReason } from "@agentwright/core";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -119,6 +119,18 @@ export function createCodexAdapter(): PlatformAdapter {
         }
       }
       return firstUserText ?? firstUserTextAny;
+    },
+
+    // finishReason (schema 0.0.6): v1 is claude-code-only — the interrupt-marker
+    // forms "[Request interrupted by user]" / "[Request interrupted by user for
+    // tool use]" are claude-code jsonl constructs; the codex-format equivalent has
+    // not been surveyed (design review F10). Honest bottom: codex imports always
+    // land on "unknown" (session-end unknown is neither interrupted nor completed).
+    // TODO(F10): survey codex interrupt/exit markers, then implement per
+    // test-results/p5-exposure/finish-reason-criteria-frozen.md and register the
+    // marker forms there.
+    inferFinishReason(): FinishReason {
+      return "unknown";
     },
 
     mapRecord(rawRecord: unknown, ctx: MapRecordContext): void {

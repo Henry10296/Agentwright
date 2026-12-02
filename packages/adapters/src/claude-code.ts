@@ -1,5 +1,5 @@
 import { runAdapterImport, truncate, type AdapterDetectContext, type AdapterImportOptions, type AdapterImportStats, type MapRecordContext, type PlatformAdapter } from "@agentwright/adapter-sdk";
-import { createEventId, type AgentEvent } from "@agentwright/core";
+import { createEventId, type AgentEvent, type FinishReason } from "@agentwright/core";
 
 /**
  * Claude Code platform adapter (SPEC §3) as an @agentwright/adapter-sdk consumer:
@@ -79,6 +79,41 @@ export function createClaudeCodeAdapter(): PlatformAdapter {
         }
       }
       return null;
+    },
+
+    // finishReason (schema 0.0.6): raw-layer inference of how the session ended.
+    // Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md §1.
+    // Anti-override (design review F3): input = parsedRecords only — never the
+    // declared --status; no CLI flag writes this field.
+    inferFinishReason(parsedRecords: unknown[]): FinishReason {
+      const INTERRUPT_MARKER_PREFIX = "[Request interrupted by user";
+      const INTERRUPT_MARKER_MAX_CHARS = 60;
+      const NATURAL_END_MIN_CHARS = 40;
+
+      let sawInterruptMarker = false;
+      let sawClosingText = false;
+      for (const parsed of parsedRecords) {
+        const rec = parsed as ClaudeCodeRecord;
+        // blockText() joins string content / text blocks only — tool_result block
+        // contents never enter the marker check (false-positive exclusion, S1b).
+        const text = blockText(rec.message?.content).trim();
+        if (rec.type === "user") {
+          if (text.length <= INTERRUPT_MARKER_MAX_CHARS && text.startsWith(INTERRUPT_MARKER_PREFIX)) {
+            sawInterruptMarker = true;
+          }
+        } else if (rec.type === "assistant") {
+          if (text.length >= NATURAL_END_MIN_CHARS) {
+            sawClosingText = true;
+          }
+        }
+      }
+      // Priority (frozen §1): interrupted > natural-end > unknown. Any marker wins
+      // regardless of position — mid-session interrupts followed by recovery wrap-up
+      // still count as interrupted; recovery-shape refinement belongs to the
+      // layering stage, not this inference.
+      if (sawInterruptMarker) return "interrupted";
+      if (sawClosingText) return "natural-end";
+      return "unknown";
     },
 
     mapRecord(rawRecord: unknown, ctx: MapRecordContext): void {
