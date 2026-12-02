@@ -1,6 +1,6 @@
 # Examples
 
-Five examples you can run right now with the installed CLI. Every command below was executed and its verdict verified with `agentwright 0.1.0` (2026-12-01); expected output is stated per example.
+Five examples you can run right now with the installed CLI. Every command below was executed and its verdict verified with `agentwright 0.1.0` (2026-12-01), and re-verified after the `acceptActionBefore` landing (commit `0dac60e`, 2026-12-02) with all eight outcomes unchanged; expected output is stated per example.
 
 Prerequisite:
 
