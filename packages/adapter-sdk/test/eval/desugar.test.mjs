@@ -1,0 +1,136 @@
+// desugar unit tests (EVALUATOR-DESIGN.md §9 P2 row, §4): every registry rule
+// expands to its documented §5 equivalence-table tree with its §3.3 entry
+// assembly; an unknown rule name throws naming the rule and the registry —
+// the SPEC binding for the JSON config surface's error strategy (fail-loud,
+// deliberately unlike wire.ts silent-pending).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { desugarRule, listDesugarRules } from "../../dist/eval/desugar.js";
+import { ANCHOR_IDENT } from "../../dist/eval/predicates.js";
+import { ident, list, num, str } from "../../dist/eval/reader.js";
+
+test("message-sent expands with defaults baked in and first-hit entry", () => {
+  const program = desugarRule({ rule: "message-sent" });
+  assert.equal(program.entry, "first-hit");
+  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent"), str("user")), num(1)));
+});
+
+test("message-sent honors role and min args", () => {
+  const program = desugarRule({ rule: "message-sent", args: { role: "assistant", min: 3 } });
+  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent"), str("assistant")), num(3)));
+});
+
+test("anchored-reflection expands to has-targets over the reserved anchor ident", () => {
+  const program = desugarRule({ rule: "anchored-reflection" });
+  assert.equal(program.entry, "anchor-targets");
+  assert.deepEqual(program.tree, list(ident("has-targets"), ident(ANCHOR_IDENT)));
+  assert.equal(ANCHOR_IDENT, "R");
+});
+
+test("correction-applied expands to the two default acceptance branches", () => {
+  const program = desugarRule({ rule: "correction-applied" });
+  assert.equal(program.entry, "first-hit");
+  const filter = list(ident("kind"), str("edit-tool"), str("validation"));
+  assert.deepEqual(
+    program.tree,
+    list(ident("any"), list(ident("references"), ident("R"), filter), list(ident("after"), ident("R"), filter))
+  );
+});
+
+test("correction-applied honors custom actionKinds and the before flag", () => {
+  const program = desugarRule({
+    rule: "correction-applied",
+    args: { actionKinds: ["validation"], acceptActionBefore: true, acceptReferenceHit: false }
+  });
+  assert.deepEqual(
+    program.tree,
+    list(
+      ident("any"),
+      list(ident("after"), ident("R"), list(ident("kind"), str("validation"))),
+      list(ident("before"), ident("R"), list(ident("kind"), str("validation")))
+    )
+  );
+});
+
+test("tool-completed-after-reflection uses any-tool (pure type filter, §5 row 4)", () => {
+  const program = desugarRule({ rule: "tool-completed-after-reflection" });
+  assert.equal(program.entry, "first-hit");
+  assert.deepEqual(
+    program.tree,
+    list(
+      ident("any"),
+      list(ident("after-strict"), ident("R"), list(ident("kind"), str("any-tool"))),
+      list(ident("references-pair"), ident("R"))
+    )
+  );
+});
+
+test("test-success-after-correction expands to its three acceptance branches", () => {
+  const program = desugarRule({ rule: "test-success-after-correction" });
+  const test = list(ident("test-success"));
+  assert.deepEqual(
+    program.tree,
+    list(
+      ident("any"),
+      list(ident("references"), ident("R"), test),
+      list(ident("after"), ident("R"), test),
+      list(ident("session-any"), test)
+    )
+  );
+});
+
+test("all-satisfied expands to satisfied refs with merge-anchors entry", () => {
+  const program = desugarRule({ rule: "all-satisfied", args: { of: ["cp-1", "cp-2"] } });
+  assert.equal(program.entry, "merge-anchors");
+  assert.deepEqual(
+    program.tree,
+    list(ident("all"), list(ident("satisfied"), ident("cp-1")), list(ident("satisfied"), ident("cp-2")))
+  );
+});
+
+test("desugar is total on flags-only trees: disabling every branch throws loud", () => {
+  assert.throws(
+    () => desugarRule({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false } }),
+    /every acceptance flag is disabled/
+  );
+  assert.throws(
+    () =>
+      desugarRule({
+        rule: "test-success-after-correction",
+        args: { acceptReferenceHit: false, acceptActionAfter: false, acceptSessionAnyTest: false }
+      }),
+    /every acceptance flag is disabled/
+  );
+});
+
+test("unknown rule throws naming the rule and listing the registry (SPEC error binding)", () => {
+  assert.throws(() => desugarRule({ rule: "no-such-rule" }), (error) => {
+    assert.match(error.message, /unknown checkpoint rule "no-such-rule"/);
+    assert.match(error.message, /message-sent/);
+    assert.match(error.message, /all-satisfied/);
+    return true;
+  });
+});
+
+test("malformed args throw with the rule name in the message", () => {
+  assert.throws(() => desugarRule({ rule: "message-sent", args: { min: "3" } }), /"message-sent".*args\.min/);
+  assert.throws(() => desugarRule({ rule: "message-sent", args: { min: Number.NaN } }), /args\.min/);
+  assert.throws(() => desugarRule({ rule: "message-sent", args: { role: "" } }), /args\.role/);
+  assert.throws(
+    () => desugarRule({ rule: "correction-applied", args: { actionKinds: [] } }),
+    /args\.actionKinds/
+  );
+  assert.throws(() => desugarRule({ rule: "all-satisfied" }), /args\.of is required/);
+  assert.throws(() => desugarRule({ rule: "all-satisfied", args: { of: [] } }), /args\.of/);
+});
+
+test("registry lists exactly the six shipped rules, sorted", () => {
+  assert.deepEqual(listDesugarRules(), [
+    "all-satisfied",
+    "anchored-reflection",
+    "correction-applied",
+    "message-sent",
+    "test-success-after-correction",
+    "tool-completed-after-reflection"
+  ]);
+});
