@@ -123,9 +123,17 @@ function assembleEntry(
   }
 }
 
+/** Coerce an EvalResult to the checkpoint pass/fail decision (§3.1 shape table). */
+function isPassed(result: EvalResult): boolean {
+  return result.kind === "bool" ? result.value : result.kind === "hit" ? result.value !== null : result.value.length > 0;
+}
+
 /**
  * Evaluate one desugared checkpoint rule: iterate κ candidates first-hit-wins,
- * then run the rule's declared §3.3 entry assembly on the winner.
+ * then run the rule's declared §3.3 entry assembly on the winner. If the rule
+ * declares a session phase (§3.3, program.fallback), it runs once — only after
+ * every candidate missed — mirroring the wire.ts session-wide fallbacks that
+ * never short-circuited inside the per-candidate loop (B-collection 2026-12-02).
  */
 export function evaluateProgram(program: DesugaredRule, ctx: PredCtx): CheckpointOutcome {
   const candidates = ctx.graph.reflections;
@@ -133,10 +141,15 @@ export function evaluateProgram(program: DesugaredRule, ctx: PredCtx): Checkpoin
   for (const anchor of attempts) {
     const sink: HitSink = { first: null };
     const result = evalNode(program.tree, ctx, anchor, sink, 1);
-    const passed =
-      result.kind === "bool" ? result.value : result.kind === "hit" ? result.value !== null : result.value.length > 0;
-    if (passed) {
+    if (isPassed(result)) {
       return { satisfied: true, entry: assembleEntry(program.entry, ctx, anchor, sink.first, program.args) };
+    }
+  }
+  if (program.fallback) {
+    const sink: HitSink = { first: null };
+    const result = evalNode(program.fallback, ctx, null, sink, 1);
+    if (isPassed(result)) {
+      return { satisfied: true, entry: assembleEntry(program.entry, ctx, null, sink.first, program.args) };
     }
   }
   return { satisfied: false, entry: null };

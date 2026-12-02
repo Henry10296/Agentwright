@@ -12,12 +12,14 @@ import { ident, list, num, str } from "../../dist/eval/reader.js";
 test("message-sent expands with defaults baked in and first-hit entry", () => {
   const program = desugarRule({ rule: "message-sent" });
   assert.equal(program.entry, "first-hit");
-  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent"), str("user")), num(1)));
+  // "type@role" compound atom: the flat two-name sketch was a type-name UNION
+  // (§3.1) and could not express the old rule-1 role filter — golden-master fix.
+  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent@user")), num(1)));
 });
 
 test("message-sent honors role and min args", () => {
   const program = desugarRule({ rule: "message-sent", args: { role: "assistant", min: 3 } });
-  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent"), str("assistant")), num(3)));
+  assert.deepEqual(program.tree, list(ident("count"), list(ident("kind"), str("message.sent@assistant")), num(3)));
 });
 
 test("anchored-reflection expands to has-targets over the reserved anchor ident", () => {
@@ -52,31 +54,38 @@ test("correction-applied honors custom actionKinds and the before flag", () => {
   );
 });
 
-test("tool-completed-after-reflection uses any-tool (pure type filter, §5 row 4)", () => {
+test("tool-completed-after-reflection expands to the global tool-after-or-referenced predicate (§5 row 4)", () => {
   const program = desugarRule({ rule: "tool-completed-after-reflection" });
   assert.equal(program.entry, "first-hit");
-  assert.deepEqual(
-    program.tree,
-    list(
-      ident("any"),
-      list(ident("after-strict"), ident("R"), list(ident("kind"), str("any-tool"))),
-      list(ident("references-pair"), ident("R"))
-    )
-  );
+  assert.equal(program.fallback, null);
+  assert.deepEqual(program.tree, list(ident("tool-after-or-referenced")));
 });
 
-test("test-success-after-correction expands to its three acceptance branches", () => {
+test("test-success-after-correction keeps the loop branches in the tree and moves the session-any branch to the fallback (§5 row 5)", () => {
   const program = desugarRule({ rule: "test-success-after-correction" });
+  assert.equal(program.entry, "first-hit");
   const test = list(ident("test-success"));
   assert.deepEqual(
     program.tree,
-    list(
-      ident("any"),
-      list(ident("references"), ident("R"), test),
-      list(ident("after"), ident("R"), test),
-      list(ident("session-any"), test)
-    )
+    list(ident("any"), list(ident("references"), ident("R"), test), list(ident("after"), ident("R"), test))
   );
+  // §3.3 session phase (B-collection): the session-any branch is NOT a third tree
+  // branch — it is the rule-declared fallback, evaluated once after the candidate
+  // loop missed every anchor (wire.ts:165-172 ordering).
+  assert.deepEqual(program.fallback, list(ident("session-any"), test));
+});
+
+test("test-success-after-correction with refs+after off and session on: session-any becomes the whole tree", () => {
+  const program = desugarRule({
+    rule: "test-success-after-correction",
+    args: { acceptReferenceHit: false, acceptActionAfter: false }
+  });
+  // Session-only flag combination: the anchor-independent tree satisfies on the
+  // first candidate (identical result for every anchor). The fallback builder is
+  // a pure function of the session flag (on → the session tree), so it mirrors
+  // the tree here — unreachable, because the loop never misses this tree.
+  assert.deepEqual(program.tree, list(ident("session-any"), list(ident("test-success"))));
+  assert.deepEqual(program.fallback, list(ident("session-any"), list(ident("test-success"))));
 });
 
 test("all-satisfied expands to satisfied refs with merge-anchors entry", () => {

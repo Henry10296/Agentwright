@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { MAX_TREE_DEPTH, evalTree, evaluateProgram } from "../../dist/eval/evaluator.js";
 import { desugarRule } from "../../dist/eval/desugar.js";
 import { buildTraceGraph, evaluateContractCheckpoints } from "../../dist/eval/index.js";
+import { wireCheckpointsFromConfig } from "../../dist/index.js";
 import { ident, list, num, str } from "../../dist/eval/reader.js";
 import { completed, configFor, cp, makeCtx, msg, reflection, requested } from "./_fixture.mjs";
 
@@ -164,4 +165,83 @@ test("zero candidates: anchor-independent rules still evaluate, anchor rules sta
 
   const anchored = evaluateProgram(desugarRule({ rule: "anchored-reflection" }), { graph, satisfied: new Map(), boundaries: [] });
   assert.deepEqual(anchored, { satisfied: false, entry: null });
+});
+
+// --- §3.3 session phase (B-collection): rule 5's session-any branch runs once,
+// --- after the candidate loop missed every anchor (production-path pinning).
+
+const satOf = (wired, checkpointId) => {
+  const event = wired
+    .filter((item) => item.type === "contract.checkpoint.satisfied" && item.checkpointId === checkpointId)
+    .at(-1);
+  // project to the §3.3 payload fields (wire events carry id/runId/contractId noise)
+  return event
+    ? { checkpointId: event.checkpointId, evidenceIds: event.evidenceIds, targetEventIds: event.targetEventIds, timestamp: event.timestamp }
+    : undefined;
+};
+
+const testPair = (ids, requestedTs, completedTs) => [
+  requested(`tq-${ids}`, `tc-${ids}`, "Bash", "npm test", requestedTs),
+  completed(`t-${ids}`, `tc-${ids}`, "Bash", "3 passed", completedTs)
+];
+
+test("rule 5 session phase: anchor r2's reference branch beats anchor r1's session branch (抢跑 discriminator)", () => {
+  // Old per-candidate tree let anchor r1's session-any (t-0@150) outrun anchor
+  // r2's reference branch (t-1@160); the fallback ordering pins t-1@160.
+  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150), ...testPair("1", 155, 160)];
+  const annotations = [reflection("r1", ["m1"], 300), reflection("r2", ["t-1"], 600)];
+  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
+  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
+  assert.deepEqual(satOf(wired, "cp_ver"), {
+    checkpointId: "cp_ver",
+    evidenceIds: ["t-1"],
+    targetEventIds: ["t-1"],
+    timestamp: 160
+  });
+});
+
+test("rule 5 session phase: only after the loop misses everywhere (pre-reflection test satisfies via fallback)", () => {
+  // Loop cell: r1's reference (m1) and after branches both miss; the single test
+  // sits before r1 — the fallback picks it. Same shape as wire-kernel-parity's
+  // "session-any branch counts a test anywhere" cell, pinned here on the rule face.
+  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
+  const annotations = [reflection("r1", ["m1"], 300)];
+  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
+  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
+  assert.deepEqual(satOf(wired, "cp_ver").evidenceIds, ["t-0"]);
+  assert.equal(satOf(wired, "cp_ver").timestamp, 150);
+});
+
+test("acceptSessionAnyTest:false keeps rule 5 pending when the loop misses (no session fallback)", () => {
+  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
+  const annotations = [reflection("r1", ["m1"], 300)];
+  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptSessionAnyTest: false } })]);
+  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
+  assert.equal(wired.filter((event) => event.checkpointId === "cp_ver").length, 0);
+});
+
+test("rule 5 refs+after off with session on: evidence is the trace-first test, anchor-independent", () => {
+  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
+  const annotations = [reflection("r1", ["m1"], 300)];
+  const cfg = configFor([
+    cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptReferenceHit: false, acceptActionAfter: false } })
+  ]);
+  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
+  assert.deepEqual(satOf(wired, "cp_ver"), {
+    checkpointId: "cp_ver",
+    evidenceIds: ["t-0"],
+    targetEventIds: ["t-0"],
+    timestamp: 150
+  });
+});
+
+test("rule 5 loop branch wins before the session fallback runs (fallback is not short-circuited)", () => {
+  // r1's after branch hits the post-reflection test t-1@320; a session-wide scan
+  // would prefer the earlier t-0@150 — evidence must come from the loop branch.
+  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150), ...testPair("1", 280, 320)];
+  const annotations = [reflection("r1", ["m1"], 300)];
+  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
+  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
+  assert.deepEqual(satOf(wired, "cp_ver").evidenceIds, ["t-1"]);
+  assert.equal(satOf(wired, "cp_ver").timestamp, 320);
 });
