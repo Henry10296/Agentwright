@@ -29,17 +29,22 @@ test("anchored-reflection expands to has-targets over the reserved anchor ident"
   assert.equal(ANCHOR_IDENT, "R");
 });
 
-test("correction-applied expands to the two default acceptance branches", () => {
+test("correction-applied expands to the three default acceptance branches (P4: references-before lands)", () => {
   const program = desugarRule({ rule: "correction-applied" });
   assert.equal(program.entry, "first-hit");
   const filter = list(ident("kind"), str("edit-tool"), str("validation"));
   assert.deepEqual(
     program.tree,
-    list(ident("any"), list(ident("references"), ident("R"), filter), list(ident("after"), ident("R"), filter))
+    list(
+      ident("any"),
+      list(ident("references"), ident("R"), filter),
+      list(ident("after"), ident("R"), filter),
+      list(ident("references-before"), ident("R"), filter)
+    )
   );
 });
 
-test("correction-applied honors custom actionKinds and the before flag", () => {
+test("correction-applied honors custom actionKinds and the before flag expands to references-before (§8.1 shape A)", () => {
   const program = desugarRule({
     rule: "correction-applied",
     args: { actionKinds: ["validation"], acceptActionBefore: true, acceptReferenceHit: false }
@@ -49,7 +54,7 @@ test("correction-applied honors custom actionKinds and the before flag", () => {
     list(
       ident("any"),
       list(ident("after"), ident("R"), list(ident("kind"), str("validation"))),
-      list(ident("before"), ident("R"), list(ident("kind"), str("validation")))
+      list(ident("references-before"), ident("R"), list(ident("kind"), str("validation")))
     )
   );
 });
@@ -106,8 +111,17 @@ test("all-satisfied expands to satisfied refs with merge-anchors entry", () => {
 
 test("desugar is total on flags-only trees: disabling every branch throws loud", () => {
   assert.throws(
-    () => desugarRule({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false } }),
+    () =>
+      desugarRule({
+        rule: "correction-applied",
+        args: { acceptReferenceHit: false, acceptActionAfter: false, acceptActionBefore: false }
+      }),
     /every acceptance flag is disabled/
+  );
+  // P4 default = true: the old two-flag off combination now keeps the
+  // references-before branch and must NOT throw
+  assert.doesNotThrow(() =>
+    desugarRule({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false } })
   );
   assert.throws(
     () =>

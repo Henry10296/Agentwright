@@ -42,7 +42,7 @@ Each checkpoint's `when` names a deterministic rule. The v0 registry (six rules,
 |---|---|---|
 | `message-sent` | A message from `role` appears (≥ `min`) | `role` (`user`/`assistant`), `min` |
 | `anchored-reflection` | κ extracts a reflection candidate anchored to a real blocker/validation event | — |
-| `correction-applied` | A reflection candidate resolves to an edit/validation action afterward | `actionKinds`, `acceptReferenceHit`, `acceptActionAfter` |
+| `correction-applied` | A reflection candidate resolves to an edit/validation action it cites (any time) or one occurring afterward; cited actions strictly before the declaration also satisfy (P4) | `actionKinds`, `acceptReferenceHit`, `acceptActionAfter`, `acceptActionBefore` |
 | `tool-completed-after-reflection` | A tool call completes after a reflection | — |
 | `test-success-after-correction` | A paired passing test/validation exists | `acceptReferenceHit`, `acceptActionAfter`, `acceptSessionAnyTest` |
 | `all-satisfied` | All named checkpoints satisfied | `of` (checkpoint ids) |

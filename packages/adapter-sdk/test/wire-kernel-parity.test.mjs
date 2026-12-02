@@ -271,7 +271,7 @@ test("fail-loud error strategy: unknown rule and malformed args throw with point
   assert.throws(() => run({ rule: "correction-applied", args: { actionKinds: [] } }), /args\.actionKinds must be a non-empty array/);
   assert.throws(() => run({ rule: "all-satisfied" }), /args\.of is required/);
   assert.throws(
-    () => run({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false } }),
+    () => run({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false, acceptActionBefore: false } }),
     /every acceptance flag is disabled/
   );
   assert.throws(

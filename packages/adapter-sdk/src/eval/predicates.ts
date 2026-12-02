@@ -14,9 +14,9 @@ import type { TraceGraph } from "./index.js";
  *
  * Result shapes mirror the §3.1 signature table: set expressions ("kind",
  * "within-scope", "test-success") evaluate to "events" in trace order; positional
- * and global scans ("after", "after-strict", "before", "references", "resolves",
- * "references-pair", "session-any") evaluate to "hit"
- * (one event or null);
+ * and reference scans ("after", "after-strict", "before", "references",
+ * "references-before", "resolves", "references-pair", "session-any") evaluate to
+ * "hit" (one event or null);
  * judgments ("exists", "all", "any", "count", "not", "satisfied", "has-targets")
  * evaluate to "bool". Coercion is explicit: toBool accepts every shape, toEvents
  * accepts "events"/"hit" and throws on "bool" (fail-loud, no silent guessing).
@@ -158,9 +158,27 @@ function isTestValidationSuccessEvent(
   return KAPPA_TEST_COMMAND_PATTERN.test(commandText) || KAPPA_TEST_COMMAND_PATTERN.test(outputText(event.output));
 }
 
-function eventMatchesKind(event: AgentEvent, name: string): boolean {
+function eventMatchesKind(event: AgentEvent, name: string, completedIds: ReadonlySet<string>): boolean {
   if (name === "validation") return event.type === "validation.started" || event.type === "validation.finished";
-  if (name === "edit-tool") return event.type === "tool_call.completed" && KAPPA_EDIT_TOOL_PATTERN.test(event.tool);
+  if (name === "edit-tool") {
+    if (event.type === "tool_call.completed") return KAPPA_EDIT_TOOL_PATTERN.test(event.tool);
+    // §8.2 category semantics (裁决侧 B, 2026-12-02 user-approved): an edit-class
+    // tool_call.requested whose toolCallId has a completed pair counts as an
+    // action event. κ path keys hang on requested inputs only, so "the edit the
+    // summary cites" resolves to requested events — without this the declare
+    // reference branches structurally miss (13/13 S-layer, s13-diagnosis.md §2).
+    // The pair requirement is the pinned counterfactual口径 (requested-with-pair):
+    // S 12/13 → PASS with i6 correctly rejected, N-layer 0/5 false passes.
+    // Scoping notes: `any-tool` is deliberately NOT extended (rule 4
+    // tool-completed-after-reflection is frozen at per-anchor completed-only
+    // semantics + evidence attribution, P3 golden-master A-collection); the raw
+    // type name "tool_call.requested" stays a pure type filter (no pair
+    // requirement); `validation` has no requested analog.
+    if (event.type === "tool_call.requested") {
+      return KAPPA_EDIT_TOOL_PATTERN.test(event.tool) && completedIds.has(event.toolCallId);
+    }
+    return false;
+  }
   // Pure type filter, deliberately no failure-output check: EVALUATOR-DESIGN.md §5
   // row 4 pins rule 4 to wire.ts:134-138 which only inspects type + time/reference.
   if (name === "any-tool") return event.type === "tool_call.completed";
@@ -193,10 +211,26 @@ function eventInScope(event: AgentEvent, boundaries: readonly ContractBoundary[]
   return boundaries.every((boundary) => (boundary.deny ?? []).every((deny) => !denyHits(event, boundary.kind, deny)));
 }
 
+/**
+ * Completed-pair id set for the §8.2 category semantics (edit-tool branch).
+ * Rebuilt per `kind` evaluation — O(n) over the same events the filter scans,
+ * keeping the extension self-contained in predicates.ts (TraceGraph untouched).
+ */
+function completedToolCallIds(graph: TraceGraph): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const event of graph.events) {
+    if (event.type === "tool_call.completed") ids.add(event.toolCallId);
+  }
+  return ids;
+}
+
 function predKind(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   if (args.length === 0) throw new Error('predicate "kind": at least one kind name is required');
   const names = args.map((atom) => atomText(atom, "kind name"));
-  return eventsResult(env.ctx.graph.events.filter((event) => names.some((name) => eventMatchesKind(event, name))));
+  const completedIds = completedToolCallIds(env.ctx.graph);
+  return eventsResult(
+    env.ctx.graph.events.filter((event) => names.some((name) => eventMatchesKind(event, name, completedIds)))
+  );
 }
 
 function predExists(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
@@ -255,6 +289,30 @@ function predReferences(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   for (const targetId of targetEventIdsOf(anchor)) {
     const event = env.ctx.graph.byId.get(targetId);
     if (event && set.has(event.id)) {
+      env.noteHit(event);
+      return hitResult(event);
+    }
+  }
+  return hitResult(null);
+}
+
+/**
+ * §8.1 shape A composite predicate (P4, both gates closed 2026-12-02): the
+ * anchor's referenced action events resolved through predReferences' resolution
+ * path (targetEventIds -> id index -> filter subtree) AND strictly earlier than
+ * the anchor. The strict `<` is the "在先" half of shape A — a declaration cites
+ * work that was already done ("先干活后交总结" honest workflow); the plain
+ * `references` branch stays time-unbounded by design (§4 three-branch sketch).
+ * Resolution is shared with predReferences, not rewritten (§8.1).
+ */
+function predReferencesBefore(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "references-before", 2);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null) return hitResult(null);
+  const set = new Set(toEvents(env.evalChild(args[1]!), "references-before").map((event) => event.id));
+  for (const targetId of targetEventIdsOf(anchor)) {
+    const event = env.ctx.graph.byId.get(targetId);
+    if (event && set.has(event.id) && event.timestamp < anchor.timestamp) {
       env.noteHit(event);
       return hitResult(event);
     }
@@ -353,7 +411,7 @@ function predSatisfied(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   return boolResult(env.ctx.satisfied.has(checkpointId));
 }
 
-/** All 18 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1). */
+/** All 18 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4). */
 export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImpl>([
   ["kind", predKind],
   ["exists", predExists],
@@ -362,6 +420,7 @@ export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImp
   ["before", predBefore],
   ["within-scope", predWithinScope],
   ["references", predReferences],
+  ["references-before", predReferencesBefore],
   ["resolves", predResolves],
   ["all", predAll],
   ["any", predAny],
