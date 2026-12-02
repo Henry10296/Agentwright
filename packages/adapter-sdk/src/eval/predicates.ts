@@ -15,7 +15,7 @@ import type { TraceGraph } from "./index.js";
  * Result shapes mirror the §3.1 signature table: set expressions ("kind",
  * "within-scope", "test-success") evaluate to "events" in trace order; positional
  * and global scans ("after", "after-strict", "before", "references", "resolves",
- * "references-pair", "session-any", "tool-after-or-referenced") evaluate to "hit"
+ * "references-pair", "session-any") evaluate to "hit"
  * (one event or null);
  * judgments ("exists", "all", "any", "count", "not", "satisfied", "has-targets")
  * evaluate to "bool". Coercion is explicit: toBool accepts every shape, toEvents
@@ -331,40 +331,6 @@ function predSessionAny(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   return hitResult(first);
 }
 
-/**
- * wire.ts:130-140 line-by-line parity (rule 4; B-collection 2026-12-02). The old
- * rule never looped per anchor: it scanned the trace ONCE against the earliest
- * reflection timestamp and the UNION of every reflection's referenced
- * toolCallIds (built in wireCheckpointsFromConfig@8183bfe:196-203). The §5 row-4
- * per-anchor sketch produced first-hit evidence diffs on 63/192 golden-master
- * samples; this global predicate is the faithful encoding. Anchor-independent:
- * the evaluator's candidate loop returns the first candidate's identical outcome.
- * Deliberately no failure-output filter — :134-138 only inspects type +
- * time/reference.
- */
-function predToolAfterOrReferenced(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
-  requireArity(args, "tool-after-or-referenced", 0);
-  const reflections = env.ctx.graph.reflections;
-  if (reflections.length === 0) return hitResult(null); // wire.ts:132 empty loop -> pending
-  // referencedToolCallIds union (wire.ts@8183bfe:196-203 parity): id-resolved
-  // targets that carry a truthy toolCallId.
-  const referencedToolCallIds = new Set<string>();
-  for (const reflection of reflections) {
-    for (const targetId of targetEventIdsOf(reflection)) {
-      const hit = env.ctx.graph.byId.get(targetId);
-      if (hit && "toolCallId" in hit && hit.toolCallId) referencedToolCallIds.add(hit.toolCallId);
-    }
-  }
-  const earliestReflectionTs = Math.min(...reflections.map((candidate) => candidate.timestamp));
-  const found = env.ctx.graph.events.find(
-    (candidate) =>
-      candidate.type === "tool_call.completed" &&
-      (candidate.timestamp > earliestReflectionTs || referencedToolCallIds.has(candidate.toolCallId))
-  );
-  if (found) env.noteHit(found);
-  return hitResult(found ?? null);
-}
-
 function predCount(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   requireArity(args, "count", 2);
   const matches = toEvents(env.evalChild(args[0]!), "count");
@@ -403,7 +369,6 @@ export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImp
   ["has-targets", predHasTargets],
   ["test-success", predTestSuccess],
   ["session-any", predSessionAny],
-  ["tool-after-or-referenced", predToolAfterOrReferenced],
   ["count", predCount],
   ["not", predNot],
   ["satisfied", predSatisfied]

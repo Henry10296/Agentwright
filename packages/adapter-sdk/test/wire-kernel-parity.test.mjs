@@ -127,11 +127,12 @@ test("tool-completed-after-reflection: referenced pair fallback counts completio
   });
 });
 
-test("tool-completed-after-reflection: global scan unions all anchors' references; trace-first beats the per-anchor hit (multi-reflection)", () => {
-  // The golden-master 63/192 evidence-attribution discriminator: r1 references
-  // rq2/tc-r2 (completed e2@150), e1@400 sits after r1 but before r2 — the old
-  // per-anchor tree took e1@400 (r1's after-strict branch); the global scan takes
-  // the trace-first union hit e2@150.
+test("tool-completed-after-reflection: per-anchor after-strict wins over another anchor's referenced pair (multi-reflection)", () => {
+  // The golden-master 63/192 evidence-attribution discriminator (A-collection
+  // 2026-12-02, user 拍"新"): r1 (ts 300) after-strict branch finds e1@400 and
+  // first-hit-wins stops there; the retired old global scan would have taken
+  // the trace-first union hit e2@150. Red-green identical either way — only
+  // which completion gets cited changes.
   const events = [
     msg("m1", "user", "t", 100),
     requested("rq2", "tc-r2", "Edit", "src/a.js", 110),
@@ -142,7 +143,7 @@ test("tool-completed-after-reflection: global scan unions all anchors' reference
   const cfg = configFor([cp("cp_act", 1, { rule: "tool-completed-after-reflection" })]);
   const wired = wireCheckpointsFromConfig(events, annotations, cfg);
   assert.deepEqual(cpOf(wired, "cp_act").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_act", evidenceIds: ["e2"], targetEventIds: ["e2"], timestamp: 150
+    type: "contract.checkpoint.satisfied", checkpointId: "cp_act", evidenceIds: ["e1"], targetEventIds: ["e1"], timestamp: 400
   });
 });
 
