@@ -74,7 +74,8 @@
             "validation"
           ],
           "acceptReferenceHit": true,
-          "acceptActionAfter": true
+          "acceptActionAfter": true,
+          "acceptActionBefore": true
         }
       }
     },

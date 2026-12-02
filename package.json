@@ -50,7 +50,7 @@
     "build": "tsc -b && node scripts/build-package.mjs && tsc -p tsconfig.package.json",
     "build:workspace": "tsc -b",
     "prepack": "npm run build",
-    "test": "tsc -b && node --test packages/*/test/*.test.mjs",
+    "test": "tsc -b && node --test \"packages/*/test/*.test.mjs\" \"packages/*/test/**/*.test.mjs\"",
     "smoke:package": "node scripts/smoke-package.mjs",
     "check": "node scripts/check-workspace.mjs",
     "demo:v003:agent-playwright": "tsc -b && node scripts/run-agent-playwright-demo.mjs",

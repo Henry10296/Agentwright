@@ -1,0 +1,257 @@
+import type { CheckpointRuleRef } from "../contract-config.js";
+import { ANCHOR_IDENT } from "./predicates.js";
+import { ident, list, num, str, type Sexpr } from "./reader.js";
+
+/**
+ * JSON -> tree desugar (EVALUATOR-DESIGN.md §4): a contract checkpoint's
+ * `{"rule": name, "args"}` reference expands to a prepackaged predicate-combination
+ * tree, one registry entry per rule so the documented custom-rule extension slot
+ * keeps working in the tree form. Pure and total — no IO, no clock.
+ *
+ * Error strategy (fail-loud, §4): unknown rule names throw naming the rule and
+ * listing the registry (the silent-pending fallback of wire.ts:243 is deliberately
+ * not carried into the kernel; swapping it over is a SPEC-first behavior change
+ * owned by P3 rewiring). Absent args take the wire.ts defaults (golden-master
+ * parity for every shipped contract); present-but-malformed args — wrong types,
+ * empty actionKinds, empty/missing `of`, all acceptance flags off — throw.
+ *
+ * The six shipped expansions are the §5 equivalence table; entry assembly per
+ * rule is the §3.3 table, carried as an EntryAssembly tag the evaluator executes.
+ */
+export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors";
+
+export type DesugaredRule = {
+  readonly rule: string;
+  readonly tree: Sexpr;
+  readonly entry: EntryAssembly;
+  /** Original args (defaults baked into the tree); merge-anchors assembly reads `of`. */
+  readonly args: Record<string, unknown>;
+  /**
+   * Optional session phase (§3.3, B-collection 2026-12-02): evaluated once after
+   * the candidate loop failed every anchor — wire.ts session-wide fallbacks ran
+   * after the full reflection loop, never inside a candidate's tree (the
+   * per-candidate session-any placement let anchor 1's session branch outrun
+   * anchor 2's reference branch). null when the rule has no session phase.
+   */
+  readonly fallback: Sexpr | null;
+};
+
+export type DesugarRuleShape = {
+  readonly tree: (args: Record<string, unknown>) => Sexpr;
+  readonly entry: EntryAssembly;
+  /**
+   * Optional session-phase builder (§3.3 session phase): return the fallback tree
+   * when the rule's JSON flags declare a session-wide criterion, null otherwise.
+   */
+  readonly fallback?: (args: Record<string, unknown>) => Sexpr | null;
+};
+
+type RuleShape = DesugarRuleShape;
+
+function optString(ruleName: string, args: Record<string, unknown>, key: string, fallback: string): string {
+  const value = args[key];
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`rule "${ruleName}": args.${key} must be a non-empty string`);
+  }
+  return value;
+}
+
+function optNumber(ruleName: string, args: Record<string, unknown>, key: string, fallback: number): number {
+  const value = args[key];
+  if (value === undefined) return fallback;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`rule "${ruleName}": args.${key} must be a finite number`);
+  }
+  return value;
+}
+
+function optFlag(ruleName: string, args: Record<string, unknown>, key: string, fallback: boolean): boolean {
+  const value = args[key];
+  if (value === undefined) return fallback;
+  if (typeof value !== "boolean") {
+    throw new Error(`rule "${ruleName}": args.${key} must be a boolean`);
+  }
+  return value;
+}
+
+function optStringArray(
+  ruleName: string,
+  args: Record<string, unknown>,
+  key: string,
+  fallback?: readonly string[]
+): readonly string[] {
+  const value = args[key];
+  if (value === undefined) {
+    if (fallback === undefined) throw new Error(`rule "${ruleName}": args.${key} is required`);
+    return fallback;
+  }
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.some((item) => typeof item !== "string" || item.length === 0)
+  ) {
+    throw new Error(`rule "${ruleName}": args.${key} must be a non-empty array of non-empty strings`);
+  }
+  return value;
+}
+
+const actionKindsFilter = (kinds: readonly string[]): Sexpr => list(ident("kind"), ...kinds.map((name) => str(name)));
+
+const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
+  [
+    "message-sent",
+    {
+      entry: "first-hit",
+      tree: (args) => {
+        const role = optString("message-sent", args, "role", "user");
+        const min = optNumber("message-sent", args, "min", 1);
+        // "type@role" compound atom (see predicates.ts eventMatchesKind): the bare
+        // §5 row-1 sketch `(kind "message.sent" role)` is a type-name UNION under
+        // §3.1 and cannot express the old rule-1 role filter (wire.ts:65-71).
+        return list(ident("count"), list(ident("kind"), str(`message.sent@${role}`)), num(min));
+      }
+    }
+  ],
+  [
+    "anchored-reflection",
+    {
+      entry: "anchor-targets",
+      tree: () => list(ident("has-targets"), ident(ANCHOR_IDENT))
+    }
+  ],
+  [
+    "correction-applied",
+    {
+      entry: "first-hit",
+      tree: (args) => {
+        const kinds = optStringArray("correction-applied", args, "actionKinds", ["edit-tool", "validation"]);
+        const filter = actionKindsFilter(kinds);
+        const anchor = ident(ANCHOR_IDENT);
+        const branches: Sexpr[] = [];
+        if (optFlag("correction-applied", args, "acceptReferenceHit", true)) {
+          branches.push(list(ident("references"), anchor, filter));
+        }
+        if (optFlag("correction-applied", args, "acceptActionAfter", true)) {
+          branches.push(list(ident("after"), anchor, filter));
+        }
+        // P4 swap point (§8.1): the third declare criterion lands as shape A
+        // `references-before`; the positional `before` branch here is the §4 desugar
+        // sketch and stays off unless a contract explicitly sets the flag.
+        // P4 (§8.1 shape A, both gates closed 2026-12-02): the third declare
+        // criterion is the composite `references-before` — "the action the
+        // declaration cites resolves AND is strictly earlier than the
+        // declaration" (content binding ∧ time binding). The §4 positional
+        // `(before R filter)` sketch was falsified by review F1 (pure position
+        // = no content binding: "anchor exists + any prior action" degrades to
+        // the research wiring's existence check); the positional branch is
+        // retired from the desugar — the `before` predicate itself stays in the
+        // whitelist. Default = true (§8.1 second gate): with the §8.2 category
+        // semantics (requested-with-pair counts as edit-tool action) the
+        // diagnosis pins S 12/13 → PASS with i6 (honest "not fixed") correctly
+        // rejected and N-layer 0/5 false passes.
+        if (optFlag("correction-applied", args, "acceptActionBefore", true)) {
+          branches.push(list(ident("references-before"), anchor, filter));
+        }
+        if (branches.length === 0) {
+          throw new Error('rule "correction-applied": every acceptance flag is disabled — the checkpoint could never be satisfied');
+        }
+        return list(ident("any"), ...branches);
+      }
+    }
+  ],
+  [
+    "tool-completed-after-reflection",
+    {
+      entry: "first-hit",
+      tree: () =>
+        // §5 row 4 (A-collection 2026-12-02, user 拍"新"): per-anchor semantics —
+        // (after-strict R any-tool) ∨ (references-pair R). The retired old
+        // wire.ts:130-140 global min/union scan is an implementation accident, not
+        // a designed semantic; the 63/192 golden-master evidence diffs are the
+        // deliberate semantic update (red-green 192/0 identical, S13/L12/N5
+        // evidence-equal). No failure-output filter (F2): both branches only
+        // inspect type + time/reference.
+        list(
+          ident("any"),
+          list(ident("after-strict"), ident(ANCHOR_IDENT), list(ident("kind"), str("any-tool"))),
+          list(ident("references-pair"), ident(ANCHOR_IDENT))
+        )
+    }
+  ],
+  [
+    "test-success-after-correction",
+    {
+      entry: "first-hit",
+      tree: (args) => {
+        const test = list(ident("test-success"));
+        const anchor = ident(ANCHOR_IDENT);
+        const branches: Sexpr[] = [];
+        if (optFlag("test-success-after-correction", args, "acceptReferenceHit", true)) {
+          branches.push(list(ident("references"), anchor, test));
+        }
+        if (optFlag("test-success-after-correction", args, "acceptActionAfter", true)) {
+          branches.push(list(ident("after"), anchor, test));
+        }
+        if (branches.length === 0) {
+          // Session-only flag combination: the anchor-independent fallback tree becomes
+          // the whole rule (evaluated once — identical result for every candidate).
+          if (optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) {
+            return list(ident("session-any"), test);
+          }
+          throw new Error(
+            'rule "test-success-after-correction": every acceptance flag is disabled — the checkpoint could never be satisfied'
+          );
+        }
+        return list(ident("any"), ...branches);
+      },
+      fallback: (args) => {
+        // §3.3 session phase (wire.ts:165-172): only after every candidate's
+        // reference/after branches missed — never short-circuiting inside a
+        // candidate's tree (B-collection 2026-12-02, eliminates the per-candidate
+        // session-any 抢跑 divergence class golden-master never sampled).
+        if (!optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) return null;
+        return list(ident("session-any"), list(ident("test-success")));
+      }
+    }
+  ],
+  [
+    "all-satisfied",
+    {
+      entry: "merge-anchors",
+      tree: (args) => {
+        // wire.ts degrades an empty `of` to never-satisfied; the kernel refuses the
+        // contract instead (fail-loud, §4).
+        const required = optStringArray("all-satisfied", args, "of");
+        return list(ident("all"), ...required.map((checkpointId) => list(ident("satisfied"), ident(checkpointId))));
+      }
+    }
+  ]
+]);
+
+/** Expand a contract rule reference to its tree + entry-assembly declaration. */
+export function desugarRule(rule: CheckpointRuleRef): DesugaredRule {
+  const shape = DESUGAR_RULES.get(rule.rule);
+  if (!shape) {
+    throw new Error(
+      `unknown checkpoint rule "${rule.rule}" — register it in the desugar registry or use one of: ${listDesugarRules().join(", ")}`
+    );
+  }
+  const args = rule.args ?? {};
+  const fallback = shape.fallback ? shape.fallback(args) : null;
+  return { rule: rule.rule, tree: shape.tree(args), entry: shape.entry, args, fallback };
+}
+
+export function listDesugarRules(): string[] {
+  return [...DESUGAR_RULES.keys()].sort();
+}
+
+/**
+ * Extension slot (CONTRACTS.md:54, EVALUATOR-DESIGN.md §4): register a custom
+ * rule's desugar shape — tree builder + §3.3 entry assembly — so JSON contracts
+ * can reference it by name. Shipped six occupy fixed names; a registration with
+ * an existing name overwrites it (old registerCheckpointRule Map.set semantics).
+ */
+export function registerDesugarRule(name: string, shape: DesugarRuleShape): void {
+  DESUGAR_RULES.set(name, shape);
+}
