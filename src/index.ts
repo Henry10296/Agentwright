@@ -3,7 +3,19 @@ import { dirname } from "node:path";
 import { formatFineCheck, runFineCheck } from "@agentwright/report/dist/cli/checks.js";
 import { defaultConfig, loadConfig } from "@agentwright/report/dist/cli/config.js";
 import { discoverTraceFiles, inspectTrace as inspectLoadedTrace, readTrace, summarizeRun } from "@agentwright/report/dist/cli/traces.js";
-import { generateMarkdownReport as generateInternalMarkdownReport } from "@agentwright/report";
+import { buildJudgedWith, generateMarkdownReport as generateInternalMarkdownReport, type JudgedWith } from "@agentwright/report";
+
+// P5 provenance re-exports: SDK consumers assert the registry pin against the same
+// surface they consume verdicts from.
+export {
+  assertRegistryPinned,
+  buildJudgedWith,
+  compilePredicateTableHash,
+  PINNED_HASH,
+  REGISTRY_VERSION,
+  TRACE_SCHEMA_VERSION
+} from "@agentwright/report";
+export type { JudgedWith } from "@agentwright/report";
 
 export type AgentWrightFineCheckName = "intent" | "evidence" | "trajectory" | "reflection" | "correction" | "commit";
 
@@ -38,6 +50,8 @@ export type AgentWrightTestRunResult = {
   passed: number;
   failed: number;
   results: AgentWrightTestCaseResult[];
+  /** P5 provenance stamp: which schema/contract/registry version produced these verdicts. */
+  judgedWith: JudgedWith;
 };
 
 export type AgentWrightFineCheckResult = {
@@ -64,13 +78,18 @@ export async function runTraceTests(paths: string[], options: AgentWrightRunOpti
   }
 
   const results = [];
+  const contractVersions = new Set<string>();
   for (const file of files) {
     const trace = await readTrace(file);
     const inspection = inspectLoadedTrace(trace);
+    if ("contracts" in trace) {
+      for (const contract of trace.contracts) contractVersions.add(contract.version);
+    }
     results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection } as const);
   }
+  const contractVersion = contractVersions.size === 0 ? null : [...contractVersions].sort().join(",");
 
-  return summarizeRun(results) as AgentWrightTestRunResult;
+  return summarizeRun(results, buildJudgedWith(contractVersion)) as AgentWrightTestRunResult;
 }
 
 export async function inspectTraceFile(tracePath: string): Promise<AgentWrightTraceInspection> {

@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 import type { AgentTrace } from "@agentwright/core";
+import type { JudgedWith } from "@agentwright/adapters";
 import type { AgentWrightConfig, TestCaseResult, TestRunResult, TraceInspection } from "./types.js";
 import { defaultConfig } from "./config.js";
 
@@ -114,14 +115,15 @@ export function inspectTrace(trace: AgentTrace): TraceInspection {
   return inspection;
 }
 
-export function summarizeRun(results: TestCaseResult[]): TestRunResult {
+export function summarizeRun(results: TestCaseResult[], judgedWith: JudgedWith): TestRunResult {
   const failed = results.filter((result) => result.status === "failed").length;
   return {
     status: failed > 0 ? "failed" : "passed",
     total: results.length,
     passed: results.length - failed,
     failed,
-    results
+    results,
+    judgedWith
   };
 }
 

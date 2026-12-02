@@ -1,4 +1,5 @@
 import type { AgentTrace } from "@agentwright/core";
+import type { JudgedWith } from "@agentwright/adapters";
 
 export type Reporter = "line" | "json";
 
@@ -34,6 +35,8 @@ export type TestRunResult = {
   passed: number;
   failed: number;
   results: TestCaseResult[];
+  /** Provenance stamp (P5): which schema/contract/registry version produced these verdicts. */
+  judgedWith: JudgedWith;
 };
 
 export type CliCommand = {
