@@ -22,7 +22,7 @@ import {
 const kind = (...names) => list(ident("kind"), ...names.map((name) => str(name)));
 const ids = (result) => result.value.map((event) => event.id);
 
-test("whitelist is exactly the 18 §3.1 names", () => {
+test("whitelist is exactly the 17 §3.1 names", () => {
   assert.deepEqual([...PREDICATES.keys()].sort(), [
     "after",
     "after-strict",
@@ -40,7 +40,6 @@ test("whitelist is exactly the 18 §3.1 names", () => {
     "satisfied",
     "session-any",
     "test-success",
-    "tool-after-or-referenced",
     "within-scope"
   ]);
 });
@@ -138,36 +137,6 @@ test("session-any returns the trace-first match; exists/any/all/not compose bool
   // not over an event set = complement; not over a bool = negation
   assert.deepEqual(ids(evalTree(list(ident("not"), kind("message.sent")), ctx)), ["c1"]);
   assert.equal(evalTree(list(ident("not"), list(ident("exists"), kind("message.sent"))), ctx).value, false);
-});
-
-test("tool-after-or-referenced with no reflections resolves to null, not an error (wire.ts:132 empty loop)", () => {
-  const ctx = makeCtx([completed("e1", "tc-1", "Bash", "ok", 400)]);
-  assert.deepEqual(evalTree(list(ident("tool-after-or-referenced")), ctx), { kind: "hit", value: null });
-});
-
-test("tool-after-or-referenced thresholds on the GLOBAL earliest reflection, not the iterated anchor (wire.ts:133)", () => {
-  const events = [msg("m1", "user", "t", 100), completed("e1", "tc-1", "Bash", "ok", 400)];
-  const ctx = makeCtx(events, { annotations: [reflection("r1", [], 300), reflection("r2", [], 500)] });
-  // e1@400 is after the global min (300) but before r2@500 — a per-anchor tree
-  // iterating r2 would miss it; the global scan pins min(...) across all anchors.
-  const result = evalTree(list(ident("tool-after-or-referenced")), ctx, reflection("r2", [], 500));
-  assert.equal(result.value.id, "e1");
-});
-
-test("tool-after-or-referenced unions every anchor's referenced toolCallIds, trace-first beats later completions (golden-master discriminator)", () => {
-  const events = [
-    msg("m1", "user", "t", 100),
-    requested("rq2", "tc-r2", "Edit", "src/a.js", 110),
-    completed("e2", "tc-r2", "Edit", "ok", 150),
-    completed("e1", "tc-1", "Bash", "ok", 400)
-  ];
-  const ctx = makeCtx(events, { annotations: [reflection("r1", ["rq2"], 300), reflection("r2", [], 500)] });
-  // r1 references tc-r2's requested half; the UNION covers it even though r1 is not
-  // the anchor under iteration — trace order puts e2@150 before e1@400. The old
-  // per-anchor tree took e1@400 (after-strict branch for r1) — 63/192 golden-master
-  // evidence-attribution diffs; this cell pins the union + trace-first semantics.
-  const result = evalTree(list(ident("tool-after-or-referenced")), ctx, null);
-  assert.equal(result.value.id, "e2");
 });
 
 test("count passes at the exact boundary min == matches", () => {

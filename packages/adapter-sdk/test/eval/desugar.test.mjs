@@ -54,11 +54,18 @@ test("correction-applied honors custom actionKinds and the before flag", () => {
   );
 });
 
-test("tool-completed-after-reflection expands to the global tool-after-or-referenced predicate (§5 row 4)", () => {
+test("tool-completed-after-reflection expands to the after-strict ∨ references-pair per-anchor tree (§5 row 4)", () => {
   const program = desugarRule({ rule: "tool-completed-after-reflection" });
   assert.equal(program.entry, "first-hit");
   assert.equal(program.fallback, null);
-  assert.deepEqual(program.tree, list(ident("tool-after-or-referenced")));
+  assert.deepEqual(
+    program.tree,
+    list(
+      ident("any"),
+      list(ident("after-strict"), ident("R"), list(ident("kind"), str("any-tool"))),
+      list(ident("references-pair"), ident("R"))
+    )
+  );
 });
 
 test("test-success-after-correction keeps the loop branches in the tree and moves the session-any branch to the fallback (§5 row 5)", () => {

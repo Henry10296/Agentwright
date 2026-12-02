@@ -153,13 +153,18 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
     {
       entry: "first-hit",
       tree: () =>
-        // §5 row 4 (B-collection 2026-12-02): the old rule never looped per anchor —
-        // it scanned the trace once against the earliest reflection timestamp and
-        // the union of referenced toolCallIds. The per-anchor sketch above produced
-        // first-hit evidence diffs on 63/192 golden-master samples; the global
-        // predicate (predicates.ts) replicates wire.ts:130-140 line by line. No
-        // failure-output filter: :134-138 only inspects type + time/reference.
-        list(ident("tool-after-or-referenced"))
+        // §5 row 4 (A-collection 2026-12-02, user 拍"新"): per-anchor semantics —
+        // (after-strict R any-tool) ∨ (references-pair R). The retired old
+        // wire.ts:130-140 global min/union scan is an implementation accident, not
+        // a designed semantic; the 63/192 golden-master evidence diffs are the
+        // deliberate semantic update (red-green 192/0 identical, S13/L12/N5
+        // evidence-equal). No failure-output filter (F2): both branches only
+        // inspect type + time/reference.
+        list(
+          ident("any"),
+          list(ident("after-strict"), ident(ANCHOR_IDENT), list(ident("kind"), str("any-tool"))),
+          list(ident("references-pair"), ident(ANCHOR_IDENT))
+        )
     }
   ],
   [
