@@ -44,7 +44,7 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.equal(res.code, 0, `expected PASS (exit 0), got ${res.code}: ${res.stderr}`);
 
     const run = JSON.parse(res.stdout);
-    assert.equal(run.judgedWith.schemaVersion, "0.0.5");
+    assert.equal(run.judgedWith.schemaVersion, "0.0.6");
     assert.equal(run.judgedWith.contractVersion, "0.0.4");
     assert.equal(run.judgedWith.registryVersion, REGISTRY_VERSION);
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
@@ -56,7 +56,7 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(markdown, /## Gate Verdict/);
     assert.match(
       markdown,
-      /- Judged with: schema 0\.0\.5; contract 0\.0\.4; registry v1; predicates sha256:[0-9a-f]{64}/,
+      /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -96,7 +96,7 @@ test("retest recomputes judgedWith: a poisoned results.json is overwritten, not 
 
     const persisted = JSON.parse(readFileSync(join(resultsDir, "results.json"), "utf8"));
     assert.deepEqual(persisted.judgedWith, {
-      schemaVersion: "0.0.5",
+      schemaVersion: "0.0.6",
       contractVersion: "0.0.4",
       registryVersion: REGISTRY_VERSION,
       predicateTableHash: compilePredicateTableHash()
@@ -131,7 +131,7 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    assert.match(markdown, /- Judged with: schema 0\.0\.5; contract 0\.0\.4; registry v1; predicates sha256:/);
+    assert.match(markdown, /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

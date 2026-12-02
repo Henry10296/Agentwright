@@ -46,6 +46,7 @@
 
 - 命令面：`aw init-run` / `aw run` / `aw test <trace-or-dir>` / `aw inspect` / `aw check <gate>` / `aw report` / `aw import <session.jsonl>` / `aw hook install|uninstall` / `aw init`。
 - `aw import`（2026-11-30 dogfooding 修正）：平台 raw 会话 → canonical AgentTrace 双层产物（raw/ + trace.json + mapping.jsonl，复用 `packages/adapters` 转换器，Claude Code JSONL 首发）。默认 outDir `.agentwright/traces/<session>/`（.gitignore 覆盖，raw 层不进公开仓库，G2 红线不变）；`--status` 取 RunStatus 四值，默认 `cancelled`（不推断会话完成，字段三态不破）。
+- `result.finishReason`（2026-12-02，schema 0.0.6 新增）：导入时 adapter 从 **raw 层**推断会话结束方式，三值 `interrupted` / `natural-end` / `unknown`（优先级 interrupted > natural-end > unknown）。约束（binding）：**三态标注 = inferred**（禁冒充 provided，§3.2 纪律）；**永无声明覆写面**——不设 `--finishReason` 之类 flag，推断只读 raw 层、永不读 `--status` 声明值；**定位 = 展示与分层键，不进裁决**（gate 判定零依赖，result.status 保持 declared-only 四值）；与显式 `--status` 冲突时报告层展示告警（判定不受影响）。推断规则先于分层统计冻结（`test-results/p5-exposure/finish-reason-criteria-frozen.md`，判据 mtime 先于统计）；v1 仅 claude-code（中断标记 = `[Request interrupted by user]` / `[Request interrupted by user for tool use]` 两形态）；**codex 恒 `unknown`**（中断标记等价物未考证，诚实兜底）。
 - `aw import --adapter auto|claude-code|codex`（2026-12-01）：选择转换器，默认 `auto`（文件签名探测：`.zst` 或双层 `{timestamp, ordinal, type, payload}` 记录 → codex；`sessionId`/`uuid` 记录 → claude-code；探测不出报错提示显式传参）。`--contract` 对两平台同样生效（codex 路径与 claude-code 同构：contractEventFromConfig + κ extract + wire splice）。**已知限制**：codex trace 不携带 validation_failure / contract_violation 锚点事件，κ mid 候选触发频率低于 Claude Code（tool_failure 锚点、loose 词表、引用解析仍可产注解）；checkpoint 证据始终来自 wire 规则的消息/工具/测试事件。注：claude-code 侧 `--contract` 原先只影响接线、declared 事件仍为默认合同（M1 残留），2026-12-01 SDK 统一后 declared 事件同样跟随 `--contract`（mapping note "configured-import-contract"），两平台同构表述成立。
 - `aw hook install|uninstall`（2026-12-01）：pre-commit 门禁接线——`.git/hooks/pre-commit` 写入/移除托管块（标记行包裹，幂等）；门 = `.agentwright/traces` 非空时跑 `aw test`，exit 2 拦 commit；无标记的外来 pre-commit **永不覆盖**，打印托管块由用户手动接线；卸载保留用户自有内容。CI 侧接入（GH Action / Jenkins / GitLab / 通用 shell）见 `docs/CI-CD.md`。
 - 默认 testDir：`.agentwright/traces`（原 `docs/experiments` 是开发仓习惯，对用户项目恒为错路径）；`aw init` 写配置 + 创建目录 + 输出 import → test → report 三步引导。import 产物命名 `trace.json`，与 testMatch 匹配，裸 `aw test` 直接可测。
@@ -78,7 +79,7 @@
 
 - v0.x：API 显式标注 experimental，允许破坏性变更但须 changelog 声明。
 - AgentEvent schema：versioned；adapter 按版本探测，unsupported 显式报错。
-- 冻结版本（v0.0.4 / v0.0.5）语义不回改；新语义走新版本线。
+- 冻结版本（v0.0.4 / v0.0.5）语义不回改；新语义走新版本线。0.0.6（2026-12-02）：`result.finishReason` 可选字段（minor bump，可选字段演进规则见 `docs/SCHEMA.md` §5；V001-V005 均为 union 在册成员，旧 trace 继续合法）。
 
 ## 9. 明确非目标（防范围膨胀）
 

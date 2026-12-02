@@ -1,4 +1,4 @@
-import type { AgentEvent, RunStatus } from "@agentwright/core";
+import type { AgentEvent, FinishReason, RunStatus } from "@agentwright/core";
 import type { ContractConfig } from "./contract-config.js";
 
 /**
@@ -64,6 +64,15 @@ export interface PlatformAdapter {
    * user task text exists; the runner falls back to "imported session".
    */
   firstTaskLabel?(parsedRecords: unknown[]): string | null;
+  /**
+   * Infer how the session ended, from the parsed RAW records only (schema 0.0.6,
+   * `result.finishReason`). Never reads the declared `--status` (F3 anti-override:
+   * the verdict chain must not depend on declared self-reports), and there is no
+   * CLI flag that writes this field. Absent = the adapter has no validated
+   * interrupt-marker mapping (codex, review F10) and the runner records "unknown".
+   * Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.
+   */
+  inferFinishReason?(parsedRecords: unknown[]): FinishReason;
   /** Map one parsed raw record via the ctx hooks. Pure per-record, no I/O. */
   mapRecord(rec: unknown, ctx: MapRecordContext): void;
 }

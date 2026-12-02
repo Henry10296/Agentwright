@@ -14,6 +14,7 @@ import type {
   ConstraintKind,
   ConstraintStatus,
   EvidenceKind,
+  FinishReason,
   FeedbackCategory,
   FeedbackDecision,
   FeedbackSeverity,
@@ -344,7 +345,26 @@ export type AgentTraceV005 = Omit<AgentTraceV004, "schemaVersion"> & {
   corrections: CorrectionRecord[];
 };
 
-export type AgentTrace = AgentTraceV001 | AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
+/**
+ * 0.0.6 (2026-12-02): optional `result.finishReason` — how the session ended,
+ * inferred by the adapter from the raw layer (schema minor bump, optional-field
+ * evolution per docs/SCHEMA.md §5). Declared-only `result.status` is untouched;
+ * the field is inference (display/layering key, never a verdict input) and has
+ * no declaration override. Frozen rule:
+ * test-results/p5-exposure/finish-reason-criteria-frozen.md.
+ */
+export type AgentTraceV006 = Omit<AgentTraceV005, "schemaVersion" | "result"> & {
+  schemaVersion: "0.0.6";
+  result: AgentTraceV005["result"] & { finishReason?: FinishReason };
+};
+
+export type AgentTrace =
+  | AgentTraceV001
+  | AgentTraceV002
+  | AgentTraceV003
+  | AgentTraceV004
+  | AgentTraceV005
+  | AgentTraceV006;
 
 export class TraceRecorder {
   private readonly expectations: ExpectationRecord[] = [];
@@ -363,14 +383,19 @@ export class TraceRecorder {
     this.actions.push(structuredClone(record));
   }
 
-  createTrace(events: AgentEvent[], snapshot: AgentDOM): AgentTraceV005 {
+  /**
+   * Assemble the trace. `finishReason` (optional) is the adapter's raw-layer
+   * inference of how the session ended — passed through by the import runner;
+   * absent for live runs (the field stays not_provided, no fabrication).
+   */
+  createTrace(events: AgentEvent[], snapshot: AgentDOM, finishReason?: FinishReason): AgentTraceV006 {
     const finished = [...events].reverse().find((event) => event.type === "run.finished");
     const status = finished?.type === "run.finished" ? finished.status : "failed";
     const error = finished?.type === "run.finished" ? finished.error : "run_not_finished";
     const records = deriveTraceRecords(events);
 
     return {
-      schemaVersion: "0.0.5",
+      schemaVersion: "0.0.6",
       runId: this.runId,
       agent: this.agent,
       events,
@@ -394,7 +419,10 @@ export class TraceRecorder {
       corrections: records.corrections,
       expectations: this.expectations.map((item) => structuredClone(item)),
       actions: this.actions.map((item) => structuredClone(item)),
-      result: error ? { status, summary: error, error } : { status, summary: status }
+      result: {
+        ...(error ? { status, summary: error, error } : { status, summary: status }),
+        ...(finishReason ? { finishReason } : {})
+      }
     };
   }
 }

@@ -1,4 +1,4 @@
-import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type RunStatus } from "@agentwright/core";
+import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type FinishReason, type RunStatus } from "@agentwright/core";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
@@ -142,8 +142,15 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
   // so the two chains cannot drift (review F5).
   const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
 
+  // finishReason (schema 0.0.6): raw-layer inference of how the session ended.
+  // Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.
+  // Anti-override (design review F3): the only input is parsedRecords — never the
+  // declared finishStatus (--status); no CLI flag writes this field. Adapters
+  // without a validated marker mapping (codex, F10) land on "unknown".
+  const finishReason: FinishReason = adapter.inferFinishReason?.(parsedRecords) ?? "unknown";
+
   const recorder = new TraceRecorder(runId, { name: sourceName, adapter: adapter.name });
-  const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents));
+  const trace = recorder.createTrace(finalEvents, projectAgentDOM(finalEvents), finishReason);
 
   const tracePath = path.join(outDir, "trace.json");
   const mappingPath = path.join(outDir, "mapping.jsonl");
