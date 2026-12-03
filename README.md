@@ -2,28 +2,26 @@
 
 CI-grade AI agent trace testing.
 
-AgentWright validates agent behavior before commit or final answer. It checks declared intent, constraints, evidence, trajectory quality, contract gates, reflection, correction, and commit readiness. Semantic records only count when they resolve back to trace facts.
+Playwright tests what your agent's UI did. AgentWright tests what your agent itself did — and whether it actually did the work it claims it did.
 
-```text
-Playwright tests UI behavior.
-AgentWright tests agent-internal behavior.
-```
+You run a coding agent (Claude Code, Codex CLI). It leaves a session trace. AgentWright imports that trace and runs deterministic checks on it:
 
-AgentWright is a deterministic gate. A model may produce traces or call the MCP server, but the model should not decide the final pass or fail state.
+- Did the agent declare what it was about to do?
+- Does the trace actually contain evidence for what it reported?
+- Did it reflect on failures and correct them, or just claim success?
 
-<!-- GIF: real terminal recording (vhs) — aw init → aw test on the bundled demo trace → report verdict. Regenerate: tape in repo history / vhs docs -->
+The checks are rules, not a model. The same trace always gets the same verdict, and the agent never grades its own homework — even if the agent produces the trace or calls the MCP server, it doesn't decide pass/fail.
+
 ![AgentWright rejecting an unevidenced session: aw init → aw test on the bundled demo → FAIL verdict with named blockers](docs/assets/demo.gif)
 
-## This is NOT
+## How it differs
 
-- **Not observability.** Observability tools show you what happened. AgentWright decides whether what happened is acceptable, before commit — pass/fail, not dashboards.
-- **Not an LLM judge.** No model scores your agent's output. Evaluation is deterministic rule evaluation over the trace; the same trace always gets the same verdict.
-- **Not input/output filtering.** Guardrails filter what goes in and out of a model call. AgentWright checks the process between calls: declared intent, constraints, evidence, trajectory, and whether self-reported reflection resolves back to trace facts.
-- **Not a lie-detector.** Structural honesty checking has a provable floor: for any finite rule set there exist self-reports that satisfy the rules without the underlying facts holding. AgentWright does not claim to close that gap — it claims something rarer: its checking limits are explicit, declared in a manifest, and derived from a formal bound. It is the only gate that states, as a theorem, where it can be fooled.
+- **Observability tools** (LangSmith, LangFuse) show you what happened. This decides whether it was acceptable — an exit code your CI can gate on, not a dashboard.
+- **LLM-as-judge** scores outputs with a model. There is no model anywhere in the evaluation path, so verdicts are reproducible and cheap.
+- **Guardrails** filter what goes into and out of a model call. This checks what happened *between* calls: intent, evidence, trajectory, correction.
+- **It is not a lie detector.** A trace crafted to satisfy the rules can still hide facts — that limit is provable for any rule system. The difference is that the limits here are written down explicitly (see `docs/BENCHMARK.md`), not hand-waved.
 
 ## Quickstart
-
-Five minutes from install to a gate verdict on a real session of your own:
 
 ```bash
 # 1. install
@@ -32,22 +30,28 @@ npm i -g agentwright-cli
 # 2. one-time setup: config + trace directory + next-step hints
 aw init
 
-# 3. convert one of your real Claude Code sessions (no scripts needed)
+# 3. convert one of your real Claude Code sessions
 aw import ~/.claude/projects/<project>/<session>.jsonl
 
 # 4. run the gates on everything imported
 aw test
 
-# → PASS / FAIL with named blockers, every claim resolved back to trace events
+# → PASS / FAIL with named blockers
 ```
 
-No session handy? The package bundles a sanitized demo trace:
+No session handy? Run the bundled demo — it's a trace where the agent claims work it never did, so it FAILs with named blockers:
 
 ```bash
 aw test "$(npm root -g)/agentwright-cli/demos/p1-demo.trace.json"
 ```
 
-What you get: the demo intentionally FAILs — the agent claimed work it never evidenced. That is the product: honest rejection. Your own honest sessions (work → reflection → verification) PASS with named evidence per checkpoint; sessions that only talk fail honestly too.
+Your own sessions where the work actually happened pass, with the evidence listed per checkpoint. Sessions that only talk fail — which is the point.
+
+## Status
+
+- 0.x: schema and CLI flags can change between minor versions
+- Trace formats supported today: Claude Code and Codex CLI sessions. Other agent formats need a new adapter (~a day's work, see [CONTRIBUTING.md](CONTRIBUTING.md))
+- Windows-first development; CI runs on Node 24
 
 ## Install And Pack
 
@@ -138,7 +142,7 @@ agentwright_report   Return a markdown trace report
 AgentEvent[] -> AgentTraceGraph / EvidenceGraph -> Deterministic Gate -> AgentDOM compatibility view -> Locator / Action / Expect -> Trace JSON -> CLI or MCP Gate
 ```
 
-`AgentDOM` remains a locator/query view for runtime ergonomics. It is not the trusted proof layer. Gates project an `AgentTraceGraph` from events, trace records, and snapshots, then require semantic annotations such as intent, reflection, and correction to point back to real messages, blockers, targets, and evidence records.
+`AgentDOM` is a locator/query view for runtime ergonomics, not the trusted proof layer. Gates project an `AgentTraceGraph` from events, trace records, and snapshots, then require semantic annotations (intent, reflection, correction) to point back to real messages, blockers, targets, and evidence records. Details in `docs/ARCHITECTURE.md`.
 
 ## Validation
 
