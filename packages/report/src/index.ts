@@ -1,5 +1,6 @@
-import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005, AgentTraceV006, FinishReason } from "@agentwright/core";
+import type { AgentTrace, FinishReason } from "@agentwright/core";
 import type { JudgedWith } from "@agentwright/adapters";
+import { contractGateBlockers, graphAdvisoryBlockers, type EvidenceTrace } from "./gate-blockers.js";
 
 // P5 provenance re-exports: the judgedWith stamp is produced at judgment time and
 // rendered here, so SDK consumers reach the registry metadata through this package.
@@ -45,10 +46,9 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
     .join("\n");
 }
 
-type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005 | AgentTraceV006;
-
 function generateV002Report(trace: EvidenceTrace, judgedWith?: JudgedWith): string {
-  const blockers = openBlockers(trace);
+  const gateBlockers = contractGateBlockers(trace);
+  const advisory = graphAdvisoryBlockers(trace);
   return [
     "# AgentWright Trace Report",
     "",
@@ -62,15 +62,19 @@ function generateV002Report(trace: EvidenceTrace, judgedWith?: JudgedWith): stri
     `- Summary: ${trace.result.summary}`,
     trace.result.error ? `- Error: ${trace.result.error}` : undefined,
     "",
-    ...gateVerdictSection(trace, blockers, judgedWith),
+    ...gateVerdictSection(trace, gateBlockers, judgedWith),
     "",
     ...contractSection(trace),
     "",
     ...reflectionSection(trace),
     "",
-    "## Open Blockers",
+    "## Gate Blockers",
     "",
-    ...listOrNone(blockers),
+    ...listOrNone(gateBlockers),
+    "",
+    "## Advisory (not judged by the gate)",
+    "",
+    ...listOrNote(advisory, "advisory finding"),
     "",
     "## Artifacts",
     "",
@@ -156,7 +160,7 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith
   } else {
     lines.push(`- Blockers: ${count}`);
     for (const item of blockers.slice(0, 3)) lines.push(`  ${item}`);
-    if (count > 3) lines.push(`  ... and ${count - 3} more (see Open Blockers)`);
+    if (count > 3) lines.push(`  ... and ${count - 3} more (see Gate Blockers)`);
   }
   return lines;
 }
@@ -360,68 +364,6 @@ function trajectoryQualitySection(trace: EvidenceTrace): string[] {
       "trajectory finding"
     )
   ];
-}
-
-function openBlockers(trace: EvidenceTrace): string[] {
-  const blockers: string[] = [];
-  for (const validation of trace.validations) {
-    if (validation.status !== "passed") blockers.push(`- validation ${validation.validationId} is ${validation.status}`);
-    if (validation.evidenceIds.length === 0) blockers.push(`- validation ${validation.validationId} has no evidence`);
-  }
-  for (const feedback of trace.feedback) {
-    if (feedback.severity === "blocking" && feedback.status !== "closed") blockers.push(`- blocking feedback ${feedback.feedbackId} is ${feedback.status}`);
-    if (feedback.decision === "fix_now" && !feedback.regression) blockers.push(`- feedback ${feedback.feedbackId} has no regression`);
-    if (feedback.regression && feedback.regression.status !== "passed") blockers.push(`- feedback ${feedback.feedbackId} regression is ${feedback.regression.status}`);
-  }
-  if ("trajectoryFindings" in trace) {
-    for (const intent of trace.intents ?? []) {
-      if (intent.mismatch && (intent.mismatch.severity === "major" || intent.mismatch.severity === "blocking")) {
-        blockers.push(`- intent ${intent.intentId} mismatch is ${intent.mismatch.severity}`);
-      }
-    }
-    for (const constraint of trace.constraints ?? []) {
-      if (constraint.status === "open" || constraint.status === "violated") blockers.push(`- constraint ${constraint.constraintId} is ${constraint.status}`);
-    }
-    for (const criteria of trace.successCriteria ?? []) {
-      if (criteria.status === "open" || criteria.status === "failed" || criteria.status === "blocked") {
-        blockers.push(`- success criteria ${criteria.criteriaId} is ${criteria.status}`);
-      }
-    }
-    for (const finding of trace.trajectoryFindings) {
-      if (finding.severity === "blocking") blockers.push(`- blocking trajectory finding ${finding.findingId}: ${finding.kind}`);
-    }
-    for (const trajectory of trace.trajectories) {
-      if (trajectory.rating === "bad") blockers.push(`- trajectory ${trajectory.trajectoryId} rating is bad`);
-    }
-  }
-  if ("contracts" in trace) {
-    for (const contract of trace.contracts) {
-      if (contract.status === "violated") blockers.push(`- contract ${contract.contractId} is violated`);
-    }
-    for (const checkpoint of trace.contractCheckpoints) {
-      if (checkpoint.status !== "satisfied") blockers.push(`- contract checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
-    }
-    for (const gate of trace.contractGates) {
-      if (gate.status === "failed" || gate.status === "blocked") blockers.push(`- contract gate ${gate.gateId} is ${gate.status}`);
-      if (gate.before === "commit" && gate.status !== "passed") blockers.push(`- commit contract gate ${gate.gateId} is ${gate.status}`);
-    }
-    for (const violation of trace.contractViolations) {
-      if (violation.severity === "major" || violation.severity === "blocking") {
-        blockers.push(`- contract violation ${violation.violationId} is ${violation.severity}: ${violation.reason}`);
-      }
-    }
-  }
-  if ("reflections" in trace) {
-    for (const reflection of trace.reflections) {
-      if (reflection.status !== "resolved") blockers.push(`- reflection ${reflection.reflectionId} is ${reflection.status}`);
-      if (reflection.correctionIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} has no correction`);
-      if (reflection.status === "resolved" && reflection.evidenceIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} resolved without evidence`);
-    }
-    for (const correction of trace.corrections) {
-      if (correction.evidenceIds.length === 0) blockers.push(`- correction ${correction.correctionId} has no evidence`);
-    }
-  }
-  return blockers;
 }
 
 function listOrNone(items: string[]): string[] {
