@@ -1,4 +1,13 @@
 export type RunStatus = "passed" | "failed" | "blocked" | "cancelled";
+/**
+ * How a session ended, inferred by the adapter from the raw session layer
+ * (schema 0.0.6, `result.finishReason`). Physically separate from the declared
+ * {@link RunStatus}: this field is inference — display/layering key only, never
+ * a verdict input, and it has no declaration override (no CLI flag writes it;
+ * inference never reads `--status`). Frozen rule:
+ * test-results/p5-exposure/finish-reason-criteria-frozen.md.
+ */
+export type FinishReason = "interrupted" | "natural-end" | "unknown";
 export type ViolationSeverity = "soft" | "hard";
 export type MessageRole = "user" | "assistant" | "system";
 export type DecisionKind = "final_answer" | "tool_use";

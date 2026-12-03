@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace } from "@agentwright/core";
-import { contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig } from "@agentwright/adapters";
+import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
+import { buildJudgedWith, contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -47,7 +47,7 @@ export const testCommand: CliCommand = {
       results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection });
     }
 
-    const run = summarizeRun(results);
+    const run = summarizeRun(results, judgedWithForRun([...tracesForReport.values()]));
     await writeOutputArtifacts(outputDir, run, reportOutput, tracesForReport);
 
     if (json) {
@@ -67,13 +67,16 @@ export const testCommand: CliCommand = {
  */
 function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): AgentTrace {
   if (!Array.isArray((trace as { events?: unknown }).events)) {
-    throw new Error(`--contract requires a canonical trace with events (schema 0.0.5); ${trace.runId ?? "(unknown)"} is not.`);
+    throw new Error(`--contract requires a canonical trace with events (schema 0.0.6); ${trace.runId ?? "(unknown)"} is not.`);
   }
   const runId = trace.runId;
   const kept = stripWiringEvents(trace.events);
   const contractEvent = contractEventFromConfig(config, runId, Date.now());
   // Annotations derive from the same logical session body as the import chains
-  // (which include the declared contract event in their extraction input).
+  // (which is where the raw layer no longer exists; the retest sees only the trace
+  // body, so an already-inferred finishReason is carried forward as-is — same
+  // session, same inference. No re-inference, no fabrication for old traces.)
+  const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
   const annotations = extractAnnotations([...kept, contractEvent], config.kappaTier);
   const wired = wireCheckpointsFromConfig(kept, annotations, config);
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
@@ -82,7 +85,26 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...annotations, ...wired]);
 
   const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
-  return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents)) as AgentTrace;
+  return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents), finishReason) as AgentTrace;
+}
+
+/**
+ * P5 judgedWith provenance (CHANGELOG "pending P5"): the stamp is computed fresh at
+ * test time from the live registry — registryVersion and predicateTableHash come from
+ * the loaded module, contractVersion from the contract records the evaluated traces
+ * actually declare (the applied --contract config after a retest, since the rebuild
+ * re-declares it). It is never read back from a previous results.json or an old
+ * trace stamp — a retest over the same output dir overwrites, it does not copy.
+ */
+function judgedWithForRun(traces: AgentTrace[]): JudgedWith {
+  const versions = new Set<string>();
+  for (const trace of traces) {
+    if ("contracts" in trace) {
+      for (const contract of trace.contracts) versions.add(contract.version);
+    }
+  }
+  const contractVersion = versions.size === 0 ? null : [...versions].sort().join(",");
+  return buildJudgedWith(contractVersion);
 }
 
 function reporterFromArgs(args: string[], config: AgentWrightConfig): Reporter {
@@ -103,7 +125,7 @@ async function writeOutputArtifacts(
   if (reportOutput) {
     const reports: string[] = [];
     for (const trace of tracesForReport.values()) {
-      reports.push(generateMarkdownReport(trace));
+      reports.push(generateMarkdownReport(trace, run.judgedWith));
     }
     await mkdir(dirname(reportOutput), { recursive: true });
     await writeFile(reportOutput, `${reports.join("\n\n---\n\n")}\n`, "utf8");

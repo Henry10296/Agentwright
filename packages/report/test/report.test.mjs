@@ -212,7 +212,7 @@ test("generateMarkdownReport lists v0.0.4 contract gates and blockers", () => {
   assert.match(report, /## Contract/);
   assert.match(report, /pre_commit_contract_gate before=commit -> blocked/);
   assert.match(report, /missing_inspection \[blocking\]/);
-  assert.match(report, /contract violation missing_inspection is blocking/);
+  assert.match(report, /violation missing_inspection blocking: commit was proposed before inspection/);
 });
 
 test("generateMarkdownReport lists v0.0.5 reflection and correction closure", () => {

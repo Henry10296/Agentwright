@@ -12,10 +12,17 @@ const MARKER_END = "# <<< agentwright-gate <<<";
 
 function runCli(args, cwd) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [cliPath, ...args], { cwd }, (error, stdout, stderr) => {
+    execFile(process.execPath, [cliPath, ...args], { cwd, env: runCliEnv(cwd) }, (error, stdout, stderr) => {
       resolve({ code: error?.code ?? 0, stdout, stderr });
     });
   });
+}
+
+// Isolate from ancestor git repositories: `git rev-parse` walks upward from cwd,
+// so a temp dir under a repo (leaked TMP/GIT_* env, CI layouts) made the
+// "requires a git repository" test see a repo that is not its own.
+function runCliEnv(cwd) {
+  return { ...process.env, GIT_CEILING_DIRECTORIES: cwd };
 }
 
 function makeTempGitRepo() {

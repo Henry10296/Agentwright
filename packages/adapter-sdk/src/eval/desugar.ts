@@ -247,6 +247,17 @@ export function listDesugarRules(): string[] {
 }
 
 /**
+ * Read-only registry view for metadata tooling (P5 registry pin, eval/registry-meta.ts):
+ * every registered shape with its name, sorted by name so the enumeration order is
+ * process-independent. Pure inspection — no registration, no expansion.
+ */
+export function listDesugarRuleShapes(): ReadonlyArray<readonly [string, DesugarRuleShape]> {
+  return [...DESUGAR_RULES.entries()]
+    .sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0))
+    .map((entry) => [entry[0], entry[1]] as const);
+}
+
+/**
  * Extension slot (CONTRACTS.md:54, EVALUATOR-DESIGN.md §4): register a custom
  * rule's desugar shape — tree builder + §3.3 entry assembly — so JSON contracts
  * can reference it by name. Shipped six occupy fixed names; a registration with

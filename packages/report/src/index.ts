@@ -1,8 +1,22 @@
-import type { AgentTrace, AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005 } from "@agentwright/core";
+import type { AgentTrace, FinishReason } from "@agentwright/core";
+import type { JudgedWith } from "@agentwright/adapters";
+import { contractGateBlockers, graphAdvisoryBlockers, type EvidenceTrace } from "./gate-blockers.js";
 
-export function generateMarkdownReport(trace: AgentTrace): string {
+// P5 provenance re-exports: the judgedWith stamp is produced at judgment time and
+// rendered here, so SDK consumers reach the registry metadata through this package.
+export {
+  assertRegistryPinned,
+  buildJudgedWith,
+  compilePredicateTableHash,
+  PINNED_HASH,
+  REGISTRY_VERSION,
+  TRACE_SCHEMA_VERSION
+} from "@agentwright/adapters";
+export type { JudgedWith } from "@agentwright/adapters";
+
+export function generateMarkdownReport(trace: AgentTrace, judgedWith?: JudgedWith): string {
   if (trace.schemaVersion === "0.0.1") return generateLegacyReport(trace);
-  return generateV002Report(trace);
+  return generateV002Report(trace, judgedWith);
 }
 
 function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1" }>): string {
@@ -32,10 +46,9 @@ function generateLegacyReport(trace: Extract<AgentTrace, { schemaVersion: "0.0.1
     .join("\n");
 }
 
-type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005;
-
-function generateV002Report(trace: EvidenceTrace): string {
-  const blockers = openBlockers(trace);
+function generateV002Report(trace: EvidenceTrace, judgedWith?: JudgedWith): string {
+  const gateBlockers = contractGateBlockers(trace);
+  const advisory = graphAdvisoryBlockers(trace);
   return [
     "# AgentWright Trace Report",
     "",
@@ -49,15 +62,19 @@ function generateV002Report(trace: EvidenceTrace): string {
     `- Summary: ${trace.result.summary}`,
     trace.result.error ? `- Error: ${trace.result.error}` : undefined,
     "",
-    ...gateVerdictSection(trace, blockers),
+    ...gateVerdictSection(trace, gateBlockers, judgedWith),
     "",
     ...contractSection(trace),
     "",
     ...reflectionSection(trace),
     "",
-    "## Open Blockers",
+    "## Gate Blockers",
     "",
-    ...listOrNone(blockers),
+    ...listOrNone(gateBlockers),
+    "",
+    "## Advisory (not judged by the gate)",
+    "",
+    ...listOrNote(advisory, "advisory finding"),
     "",
     "## Artifacts",
     "",
@@ -125,7 +142,7 @@ function generateV002Report(trace: EvidenceTrace): string {
     .join("\n");
 }
 
-function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] {
+function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith?: JudgedWith): string[] {
   const count = blockers.length;
   const verdict = count === 0
     ? ("contracts" in trace ? "PASS" : "PASS (vacuous — no contract declared, nothing was checked)")
@@ -133,15 +150,54 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[]): string[] 
   const lines = [
     "## Gate Verdict",
     "",
+    ...(judgedWith ? [judgedWithLine(judgedWith), ""] : []),
     `- Verdict: ${verdict}`,
-    `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`
+    `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`,
+    ...finishReasonLines(trace)
   ];
   if (count === 0) {
     lines.push("- Blockers: 0 — all gates passed");
   } else {
     lines.push(`- Blockers: ${count}`);
     for (const item of blockers.slice(0, 3)) lines.push(`  ${item}`);
-    if (count > 3) lines.push(`  ... and ${count - 3} more (see Open Blockers)`);
+    if (count > 3) lines.push(`  ... and ${count - 3} more (see Gate Blockers)`);
+  }
+  return lines;
+}
+
+/**
+ * P5 judgedWith provenance line — the head of the Gate Verdict section, so every
+ * report states which registry version + predicate-table build produced the verdict.
+ */
+function judgedWithLine(judgedWith: JudgedWith): string {
+  return (
+    `- Judged with: schema ${judgedWith.schemaVersion}; ` +
+    `contract ${judgedWith.contractVersion ?? "none"}; ` +
+    `registry v${judgedWith.registryVersion}; ` +
+    `predicates sha256:${judgedWith.predicateTableHash}`
+  );
+}
+
+/**
+ * finishReason (schema 0.0.6) — display next to the run-status line. Inferred by
+ * the adapter from the raw session layer; display/layering key only, never a
+ * verdict input. Warns when the declared status contradicts the inference (F3):
+ * display-only, the gate verdict is unaffected.
+ */
+function finishReasonLines(trace: EvidenceTrace): string[] {
+  const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
+  if (!finishReason) return [];
+  const lines = [
+    `- Finish reason: ${finishReason} (inferred from the raw session layer — display/layering key, not a verdict input)`
+  ];
+  const status = trace.result.status;
+  const contradictory =
+    (status === "passed" && finishReason === "interrupted") ||
+    (status === "cancelled" && finishReason === "natural-end");
+  if (contradictory) {
+    lines.push(
+      `- Warning: declared run status "${status}" contradicts the raw-layer finish inference "${finishReason}" (the declared status is display-only; the gate verdict is unaffected)`
+    );
   }
   return lines;
 }
@@ -308,68 +364,6 @@ function trajectoryQualitySection(trace: EvidenceTrace): string[] {
       "trajectory finding"
     )
   ];
-}
-
-function openBlockers(trace: EvidenceTrace): string[] {
-  const blockers: string[] = [];
-  for (const validation of trace.validations) {
-    if (validation.status !== "passed") blockers.push(`- validation ${validation.validationId} is ${validation.status}`);
-    if (validation.evidenceIds.length === 0) blockers.push(`- validation ${validation.validationId} has no evidence`);
-  }
-  for (const feedback of trace.feedback) {
-    if (feedback.severity === "blocking" && feedback.status !== "closed") blockers.push(`- blocking feedback ${feedback.feedbackId} is ${feedback.status}`);
-    if (feedback.decision === "fix_now" && !feedback.regression) blockers.push(`- feedback ${feedback.feedbackId} has no regression`);
-    if (feedback.regression && feedback.regression.status !== "passed") blockers.push(`- feedback ${feedback.feedbackId} regression is ${feedback.regression.status}`);
-  }
-  if ("trajectoryFindings" in trace) {
-    for (const intent of trace.intents ?? []) {
-      if (intent.mismatch && (intent.mismatch.severity === "major" || intent.mismatch.severity === "blocking")) {
-        blockers.push(`- intent ${intent.intentId} mismatch is ${intent.mismatch.severity}`);
-      }
-    }
-    for (const constraint of trace.constraints ?? []) {
-      if (constraint.status === "open" || constraint.status === "violated") blockers.push(`- constraint ${constraint.constraintId} is ${constraint.status}`);
-    }
-    for (const criteria of trace.successCriteria ?? []) {
-      if (criteria.status === "open" || criteria.status === "failed" || criteria.status === "blocked") {
-        blockers.push(`- success criteria ${criteria.criteriaId} is ${criteria.status}`);
-      }
-    }
-    for (const finding of trace.trajectoryFindings) {
-      if (finding.severity === "blocking") blockers.push(`- blocking trajectory finding ${finding.findingId}: ${finding.kind}`);
-    }
-    for (const trajectory of trace.trajectories) {
-      if (trajectory.rating === "bad") blockers.push(`- trajectory ${trajectory.trajectoryId} rating is bad`);
-    }
-  }
-  if ("contracts" in trace) {
-    for (const contract of trace.contracts) {
-      if (contract.status === "violated") blockers.push(`- contract ${contract.contractId} is violated`);
-    }
-    for (const checkpoint of trace.contractCheckpoints) {
-      if (checkpoint.status !== "satisfied") blockers.push(`- contract checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
-    }
-    for (const gate of trace.contractGates) {
-      if (gate.status === "failed" || gate.status === "blocked") blockers.push(`- contract gate ${gate.gateId} is ${gate.status}`);
-      if (gate.before === "commit" && gate.status !== "passed") blockers.push(`- commit contract gate ${gate.gateId} is ${gate.status}`);
-    }
-    for (const violation of trace.contractViolations) {
-      if (violation.severity === "major" || violation.severity === "blocking") {
-        blockers.push(`- contract violation ${violation.violationId} is ${violation.severity}: ${violation.reason}`);
-      }
-    }
-  }
-  if ("reflections" in trace) {
-    for (const reflection of trace.reflections) {
-      if (reflection.status !== "resolved") blockers.push(`- reflection ${reflection.reflectionId} is ${reflection.status}`);
-      if (reflection.correctionIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} has no correction`);
-      if (reflection.status === "resolved" && reflection.evidenceIds.length === 0) blockers.push(`- reflection ${reflection.reflectionId} resolved without evidence`);
-    }
-    for (const correction of trace.corrections) {
-      if (correction.evidenceIds.length === 0) blockers.push(`- correction ${correction.correctionId} has no evidence`);
-    }
-  }
-  return blockers;
 }
 
 function listOrNone(items: string[]): string[] {

@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "CI-grade behavior testing for AI agent traces.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": [
     "agent",
     "agent-testing",
@@ -38,6 +38,7 @@
     "README.md",
     "docs/INDEX.md",
     "docs/CLI.md",
+    "docs/CI-CD.md",
     "docs/MCP.md",
     "docs/V0_0_4_DESIGN.md",
     "docs/V0_0_5_DESIGN.md",
@@ -47,7 +48,7 @@
   ],
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "build": "tsc -b && node scripts/build-package.mjs && tsc -p tsconfig.package.json",
+    "build": "tsc -b && node scripts/build-package.mjs && dts-bundle-generator --project tsconfig.package.json -o dist/index.d.ts src/index.ts",
     "build:workspace": "tsc -b",
     "prepack": "npm run build",
     "test": "tsc -b && node --test \"packages/*/test/*.test.mjs\" \"packages/*/test/**/*.test.mjs\"",
@@ -69,6 +70,7 @@
   "devDependencies": {
     "@agentwright/report": "workspace:*",
     "@types/node": "^22.15.30",
+    "dts-bundle-generator": "^10.0.0",
     "esbuild": "0.25.0",
     "typescript": "^5.8.3"
   },

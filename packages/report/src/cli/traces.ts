@@ -1,8 +1,10 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 import type { AgentTrace } from "@agentwright/core";
+import type { JudgedWith } from "@agentwright/adapters";
 import type { AgentWrightConfig, TestCaseResult, TestRunResult, TraceInspection } from "./types.js";
 import { defaultConfig } from "./config.js";
+import { contractGateBlockers } from "../gate-blockers.js";
 
 export async function discoverTraceFiles(inputs: string[], config: AgentWrightConfig): Promise<string[]> {
   const matches = config.testMatch ?? defaultConfig.testMatch;
@@ -95,33 +97,22 @@ export function inspectTrace(trace: AgentTrace): TraceInspection {
     targetEventIds: [...violation.targetEventIds]
   }));
 
-  for (const contract of trace.contracts) {
-    if (contract.status === "violated") inspection.blockers.push(`contract ${contract.contractId} is violated`);
-  }
-  for (const checkpoint of trace.contractCheckpoints) {
-    if (checkpoint.status !== "satisfied") inspection.blockers.push(`checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
-  }
-  for (const gate of trace.contractGates) {
-    if (gate.status === "failed" || gate.status === "blocked") inspection.blockers.push(`gate ${gate.gateId} is ${gate.status}`);
-    if (gate.before === "commit" && gate.status !== "passed") inspection.blockers.push(`commit gate ${gate.gateId} is ${gate.status}`);
-  }
-  for (const violation of trace.contractViolations) {
-    if (violation.severity === "major" || violation.severity === "blocking") {
-      inspection.blockers.push(`violation ${violation.violationId} ${violation.severity}: ${violation.reason}`);
-    }
-  }
+  // Contract slice only — same shared function the report's Gate Verdict uses,
+  // so the exit code and the human-facing report can never disagree.
+  inspection.blockers = contractGateBlockers(trace);
 
   return inspection;
 }
 
-export function summarizeRun(results: TestCaseResult[]): TestRunResult {
+export function summarizeRun(results: TestCaseResult[], judgedWith: JudgedWith): TestRunResult {
   const failed = results.filter((result) => result.status === "failed").length;
   return {
     status: failed > 0 ? "failed" : "passed",
     total: results.length,
     passed: results.length - failed,
     failed,
-    results
+    results,
+    judgedWith
   };
 }
 
