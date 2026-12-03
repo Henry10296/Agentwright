@@ -3,7 +3,9 @@
 All notable changes to AgentWright are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semver, pre-1.0 API is experimental.
 
-## [Unreleased]
+## [0.2.1] - 2026-12-03
+
+Patch release: fixes the published type surface — 0.2.0's bundled `dist/index.d.ts` referenced internal `@agentwright/*` workspace packages that consumers cannot resolve (runtime bundles were unaffected). TypeScript consumers should upgrade; JavaScript usage via the `aw` CLI was never affected.
 
 ### Added
 - **`@agentwright/adapter-sdk`** (adapter discipline framework): a `detect`/`mapRecord` two-hook interface + framework-enforced discipline (three-state fields, dual-layer storage, independently computed dual checksums, fail-loud guards, unknown preservation, non-vacuous contract declaration, κ evidence wiring) + registry-based signature detection + a reusable contract test suite (round-trip provenance / pairing integrity / unknown-record preservation / format-drift rejection / empty-trace rejection / dual checksums / non-vacuous contract / import success). The claude-code and codex adapters were migrated onto the SDK as consumers (post-migration import output is field-for-field identical to pre-migration, verified by masked diff over a real session); CLI `--adapter` validation and auto detection now route through the registry (a new platform becomes detectable by registering, with no CLI changes). Two loose ends closed along the way: claude-code `--contract` declared events now follow configuration (M1 leftover fix); sessions with zero records are rejected at import (the old implementation produced a purely synthetic trace).

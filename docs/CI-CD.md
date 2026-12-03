@@ -61,11 +61,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Henry10296/Agentwright@v0.2.0
+      - uses: Henry10296/Agentwright@v0.2.1
         with:
           trace-path: .agentwright/traces
           # contract: agentwright.contract.json
-          # install-command: npm install -g ./agentwright-cli-0.2.0.tgz
+          # install-command: npm install -g ./agentwright-cli-0.2.1.tgz
 ```
 
 Behavior:
