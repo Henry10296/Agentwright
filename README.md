@@ -62,7 +62,7 @@ npm pack
 Install the package tarball:
 
 ```powershell
-npm install -g .\agentwright-cli-0.2.0.tgz
+npm install -g .\agentwright-cli-0.2.1.tgz
 agentwright -h
 aw -h
 agentwright-mcp --help
