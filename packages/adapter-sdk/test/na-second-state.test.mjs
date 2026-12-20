@@ -20,6 +20,13 @@
 // Any dependency still genuinely pending (e.g. verify with no test events)
 // keeps the commit untouched: na eats na, never real pending.
 //
+// S1 ledger-promotion update (2026-12-21): every cell that used the shipped
+// default contract is now pinned to the legacy 0.0.4 preset
+// (legacyDefaultImportContractConfig) — na semantics are OLD-contract semantics
+// (the three candidate-driven rules live on the frozen 0.0.4/0.0.5 replay paths;
+// the 0.0.6 default has no κ-evidence checkpoints, so na never triggers there).
+// Zero judgment expectations changed — replay hard gate (frozen criteria §1.1).
+//
 // Every cell runs the PRODUCTION chain (wireCheckpointsFromConfig → splice →
 // TraceRecorder projection → contractGateBlockers), the same chain `aw test
 // --contract` and the census replay run. Deterministic fixtures (fixed ids /
@@ -29,7 +36,7 @@ import test from "node:test";
 
 import {
   contractEventFromConfig,
-  defaultImportContractConfig,
+  legacyDefaultImportContractConfig,
   parseContractConfig,
   REGISTRY_VERSION,
   wireCheckpointsFromConfig
@@ -117,7 +124,7 @@ const statusOf = (full, checkpointId) => full.contractCheckpoints.find((checkpoi
 // ---------------------------------------------------------------------------
 
 test("na positive cell: three pending-type checkpoints become na; commit eats na and passes", () => {
-  const config = defaultImportContractConfig();
+  const config = legacyDefaultImportContractConfig();
   const work = writePair("src/a.ts");
   const rq = work[0];
   const events = [userMsg(), ...work, ...testPair()];
@@ -155,7 +162,7 @@ test("na positive cell: three pending-type checkpoints become na; commit eats na
 // ---------------------------------------------------------------------------
 
 test("no qualified action (read-only session) → the three stay pending, no na", () => {
-  const config = defaultImportContractConfig();
+  const config = legacyDefaultImportContractConfig();
   const events = [userMsg(), ...readPair("src/a.ts")];
   const { wired, full } = runChain(events, [], config);
 
@@ -172,7 +179,7 @@ test("no qualified action (read-only session) → the three stay pending, no na"
 // ---------------------------------------------------------------------------
 
 test("contract violation present → na never applies (violated checkpoint + pending siblings)", () => {
-  const config = defaultImportContractConfig();
+  const config = legacyDefaultImportContractConfig();
   const events = [userMsg(), ...writePair("src/a.ts"), violation("inspect_existing_state")];
   const { wired, full } = runChain(events, [], config);
 
@@ -191,7 +198,7 @@ test("contract violation present → na never applies (violated checkpoint + pen
 // ---------------------------------------------------------------------------
 
 test("κ candidates > 0 → the historical pending path is byte-for-byte unchanged, no na", () => {
-  const config = defaultImportContractConfig();
+  const config = legacyDefaultImportContractConfig();
   const events = [userMsg(), ...writePair("src/a.ts")];
   const annotations = [reflection("r1", [])];
   const { wired, full } = runChain(events, annotations, config);
@@ -240,7 +247,7 @@ test("plain all-satisfied commit consumes the na map entry (na ≠ pending)", ()
 // ---------------------------------------------------------------------------
 
 test("na session with verify still pending → commit stays pending", () => {
-  const config = defaultImportContractConfig();
+  const config = legacyDefaultImportContractConfig();
   const events = [userMsg(), ...writePair("src/a.ts")];
   const { wired, full } = runChain(events, [], config);
 
@@ -322,6 +329,9 @@ test("report renders the na checkpoint with its plain-language note", () => {
 // stamps must attribute na verdicts to REGISTRY_VERSION 4.
 // ---------------------------------------------------------------------------
 
-test("REGISTRY_VERSION bumped to 4 (na third state)", () => {
-  assert.equal(REGISTRY_VERSION, 4);
+test("REGISTRY_VERSION bumped to 5 (na third state + S1 declared-only placeholder seat)", () => {
+  // Deliberate update (S1 ledger promotion): v4 pinned the na third state; the
+  // S1 batch adds the declared-only evaluator branch + no-unreported-changes
+  // placeholder rule (SPEC §7.4) — bump protocol, regen re-pin.
+  assert.equal(REGISTRY_VERSION, 5);
 });

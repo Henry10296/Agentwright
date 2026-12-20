@@ -22,7 +22,12 @@ export const contractConfigSchema = z.object({
   // without it (including every shipped 0.0.4 contract) parse and behave exactly
   // as before — default-contract behavior is unchanged (LEDGER-CONTRACT-DESIGN.md
   // v0.5 §4 [R m3]).
-  version: z.enum(["0.0.4", "0.0.5"]),
+  // 0.0.6 (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2 S1): replace-mode change —
+  // the default contract's checkpoint set swaps to ledger-evidence sources and
+  // commit becomes pure `all-satisfied`. Older versions keep their frozen
+  // semantics (replayable via the shipped legacy 0.0.4 contract file and the
+  // 0.0.5 ledger preset); parse-level the enum widening is additive.
+  version: z.enum(["0.0.4", "0.0.5", "0.0.6"]),
   kappaTier: z.enum(["loose", "mid", "strict"]).default("mid"),
   /**
    * Optional ledger reconciliation contract (v0.5 §2): declares the fixed JSONL

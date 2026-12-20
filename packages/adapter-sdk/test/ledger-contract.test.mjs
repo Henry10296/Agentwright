@@ -2,6 +2,11 @@
 // 范围：§7 的裁决行为格（抽取器本身的识别/解析格在 ledger.test.mjs——本文件 grid 3/13
 // 两个抽取层具名错误格按 §7 清单随册复钉）。
 //
+// S1 ledger-promotion M3 更新登记（LEDGER-PROMOTION-DESIGN.md v0.2 §7.5）：grid 3/13
+// 原"抽取层具名错误"格改判——坏行不再抛出，收集进 badLines 并在判定层升为具名 blocking
+// violation `bad-ledger-line:<行号>`；其余格期望零变化（无坏行 → badLines 空 → 判定路径
+// 与 0.0.5 冻结语义逐字节一致）。extractLedgerEntries 返回 { entries, badLines }。
+//
 // 管线形态：合成事件流 → extractLedgerEntries（runRoot = process.cwd()，账本写在
 // <cwd>/.agentwright/ledger.jsonl 形态的绝对路径 input；账本内容来自工具 input，无需落盘）→
 // wireCheckpointsFromConfig（生产入口 = 具名 FAIL 发射主体，design §4 ⑤）→ 断言
@@ -26,7 +31,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
-  LedgerExtractionError,
   extractLedgerEntries,
   parseContractConfig,
   wireCheckpointsFromConfig,
@@ -68,11 +72,18 @@ const doneA = L({ op: "done", target: "src/a.ts" });
 
 /** Full production-shaped pipeline run for one grid: extract → wire → collect verdicts. */
 function runLedgerGrid(events) {
-  const entries = extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT);
-  const wired = wireCheckpointsFromConfig(events, [], CONFIG, { entries, runRoot: RUN_ROOT });
+  // M3: extraction returns { entries, badLines } — badLines ride into the ledger
+  // pass and come back out as named blocking violations.
+  const extraction = extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT);
+  const wired = wireCheckpointsFromConfig(events, [], CONFIG, {
+    entries: extraction.entries,
+    badLines: extraction.badLines,
+    runRoot: RUN_ROOT,
+  });
   const violations = wired.filter((e) => e.type === "contract.violation.raised");
   return {
-    entries,
+    entries: extraction.entries,
+    badLines: extraction.badLines,
     wired,
     reasons: violations.map((v) => v.reason),
     satisfied: new Set(wired.filter((e) => e.type === "contract.checkpoint.satisfied").map((e) => e.checkpointId)),
@@ -111,15 +122,22 @@ test("[§7] grid 2: ledger file written but zero entry lines → FAIL empty-ledg
 
 // --- L2 format（抽取层具名错误）---
 
-test("[§7] grid 3: malformed JSON line → extractor named error carrying the line number", () => {
+test("[§7] grid 3: malformed JSON line → named blocking violation bad-ledger-line:2 (M3: import no longer crashes)", () => {
+  // Deliberate update (S1 ledger promotion M3): the extraction no longer throws —
+  // the bad line is collected and raised as a named blocking violation attached to
+  // the existence checkpoint; the parse message is preserved in the suggested fix.
   const events = [runStart(), ...ledgerWrite(`${planA}\n{broken json`)];
-  assert.throws(
-    () => extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT),
-    (error) =>
-      error instanceof LedgerExtractionError &&
-      error.name === "LedgerExtractionError" &&
-      error.line === 2 &&
-      /Invalid ledger JSON at line 2/.test(error.message)
+  const grid = runLedgerGrid(events);
+  assert.equal(grid.entries.length, 1, "line 1 stays legal");
+  assert.equal(grid.badLines.length, 1);
+  assert.equal(grid.badLines[0].line, 2);
+  assert.match(grid.badLines[0].message, /Invalid ledger JSON at line 2/);
+  assertLedgerFail(grid, "bad-ledger-line", "2", "grid 3");
+  assert.ok(
+    grid.wired.some(
+      (e) => e.type === "contract.violation.raised" && e.severity === "blocking" && /Invalid ledger JSON at line 2/.test(e.suggestedFix ?? "")
+    ),
+    "grid 3: the parse message survives into the raised violation"
   );
 });
 
@@ -220,6 +238,7 @@ test("[§7] grid 11: minimal compliant ledger + undeclared heavy work → defaul
   assert.equal(grid.satisfied.has("commit_or_block"), false, "grid 11: commit must NOT be satisfied");
   const results = evaluateContractCheckpoints(events, [], CONFIG, {
     entries: grid.entries,
+    badLines: grid.badLines,
     runRoot: RUN_ROOT,
   });
   const byId = new Map(results.map((r) => [r.checkpointId, r]));
@@ -253,16 +272,16 @@ test("[§7] grid 12: command-form ledger write (bash echo) → FAIL no-ledger", 
 
 // --- L2 path-like target ---
 
-test("[§7] grid 13: non-path target ('run tests') → extractor named L2 error", () => {
+test("[§7] grid 13: non-path target ('run tests') → named blocking violation bad-ledger-line:1 (M3: import no longer crashes)", () => {
+  // Deliberate update (S1 ledger promotion M3): same named L2 failure, now a
+  // judgment-layer violation instead of an extraction throw.
   const events = [runStart(), ...ledgerWrite(L({ op: "plan", target: "run tests" }))];
-  assert.throws(
-    () => extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT),
-    (error) =>
-      error instanceof LedgerExtractionError &&
-      error.line === 1 &&
-      /not path-like/.test(error.message) &&
-      /\.\/Makefile/.test(error.message)
-  );
+  const grid = runLedgerGrid(events);
+  assert.equal(grid.badLines.length, 1);
+  assert.equal(grid.badLines[0].line, 1);
+  assert.match(grid.badLines[0].message, /not path-like/);
+  assert.match(grid.badLines[0].message, /\.\/Makefile/);
+  assertLedgerFail(grid, "bad-ledger-line", "1", "grid 13");
 });
 
 // --- L3 全路径要求 [R M5] ---
@@ -347,7 +366,7 @@ test("[§7+] extra: nested same-name ledger (sub/.agentwright/ledger.jsonl) is n
     ...pair("Write", { file_path: nestedLedger, content: planA }),
     ...editFile("src/a.ts"),
   ];
-  assert.equal(extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT).length, 0, "nested write must not extract");
+  assert.equal(extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT).entries.length, 0, "nested write must not extract");
   const grid = runLedgerGrid(events);
   assertLedgerFail(grid, "no-ledger", undefined, "extra nested");
 });

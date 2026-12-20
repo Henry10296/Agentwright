@@ -154,11 +154,11 @@ test("malformed args throw with the rule name in the message", () => {
   assert.throws(() => desugarRule({ rule: "all-satisfied", args: { of: [] } }), /args\.of/);
 });
 
-test("registry lists exactly the eleven shipped rules, sorted", () => {
-  // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
-  // ledger rules hold seats eight through eleven — ledger-exists / ledger-plan-covered /
-  // ledger-done-grounded / ledger-amend-valid (LEDGER-CONTRACT-DESIGN.md v0.5 §3 L1-L5).
-  // The seven previous rules keep their trees byte-for-byte.
+test("registry lists exactly the twelve shipped rules, sorted", () => {
+  // Deliberate update (S1 ledger promotion, SPEC §7.4): "no-unreported-changes"
+  // joins as the declared-only placeholder seat (alignment wiring is S2) — twelve
+  // rules total. The eleven previous rules keep their trees byte-for-byte
+  // (0.0.4/0.0.5 replay hard gate).
   assert.deepEqual(listDesugarRules(), [
     "all-satisfied",
     "anchored-reflection",
@@ -169,6 +169,7 @@ test("registry lists exactly the eleven shipped rules, sorted", () => {
     "ledger-exists",
     "ledger-plan-covered",
     "message-sent",
+    "no-unreported-changes",
     "test-success-after-correction",
     "tool-completed-after-reflection"
   ]);

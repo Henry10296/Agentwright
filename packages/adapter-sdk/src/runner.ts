@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
 import { extractAnnotations, type KappaTier } from "./kappa.js";
-import { extractLedgerEntries } from "./ledger.js";
+import { buildLedgerManifest, extractLedgerEntries } from "./ledger.js";
 import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
 import { sha256File, defaultSessionSlug } from "./utils.js";
@@ -136,16 +136,20 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
 
   // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations.
   const contractConfig = options.contractConfig ?? defaultImportContractConfig();
-  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2): gated on the optional
-  // `ledger` config field — a config without it (the default contract, every
-  // shipped 0.0.4 contract) makes ZERO extraction calls and emits ZERO
-  // ledger.entry events (S1 hard gate: default path byte-identical). runRoot in
-  // S1 is the CLI working directory; session-cwd wiring is an S2/S3 item (noted
-  // in buildLedgerManifest's scope comment). Extraction failures throw (named,
-  // line-numbered) — fail-closed for the ledger contract path by design.
-  const ledgerEntries = contractConfig.ledger
-    ? extractLedgerEntries(events, contractConfig.ledger.path, process.cwd())
-    : [];
+  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2 + SPEC §7.4 M4): gated on
+  // the optional `ledger` config field. runRoot is the SESSION's own cwd when the
+  // adapter records one (claude-code: per-record `cwd` field), else the import-time
+  // CLI cwd (tri-state provenance recorded in the ledger manifest, M4) — cross-
+  // directory imports no longer systematically misfire no-ledger. Bad lines are
+  // collected (M3), not thrown: they become named blocking violations at evaluation.
+  const sessionCwd = adapter.sessionCwd?.(parsedRecords) ?? null;
+  const runRoot = sessionCwd ?? process.cwd();
+  const ledgerExtraction = contractConfig.ledger
+    ? extractLedgerEntries(events, contractConfig.ledger.path, runRoot)
+    : { entries: [], badLines: [] };
+  const ledgerManifest = contractConfig.ledger
+    ? buildLedgerManifest(contractConfig.ledger.path, runRoot, sessionCwd ? "session-cwd" : "import-cwd")
+    : undefined;
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
   // S2 (LEDGER-CONTRACT-DESIGN.md §4 [R4-M15]): the extracted entries feed the
   // wire's ledger evaluation pass — same runRoot the extractor used, so
@@ -156,13 +160,15 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     events,
     annotations,
     contractConfig,
-    contractConfig.ledger ? { entries: ledgerEntries, runRoot: process.cwd() } : undefined
+    contractConfig.ledger
+      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot }
+      : undefined
   );
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
   // implementation constraint #3); splice shape is shared with the retest rebuild
   // so the two chains cannot drift (review F5). Ledger entries join the same
   // pre-run.finished splice block (derived events, design §3 traceIndex note).
-  const finalEvents = spliceWiringBeforeRunFinished(events, [...ledgerEntries, ...annotations, ...wired]);
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...ledgerExtraction.entries, ...annotations, ...wired]);
 
   // finishReason (schema 0.0.6): raw-layer inference of how the session ended.
   // Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.
@@ -182,6 +188,10 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     ...mapping.map((entry) => JSON.stringify(entry)),
     JSON.stringify({ kind: "unmapped-inventory", byType: unmappedByType }),
     ...(degradationWarning ? [JSON.stringify({ kind: "degradation-warning", unmappedRatio, note: degradationWarning })] : []),
+    // M4 (SPEC §7.4): the ledger manifest persists the extraction policy AND the
+    // run-root provenance so the retest chain can key the ledger under the
+    // session's own cwd (companion row — no new trace event type, frozen §2.1).
+    ...(ledgerManifest ? [JSON.stringify({ kind: "ledger-manifest", ...ledgerManifest })] : []),
     JSON.stringify({ kind: "stats", parsedLines, mappedLines: mapping.filter((m) => m.eventId !== null).length })
   ];
   writeFileSync(mappingPath, `${mappingLines.join("\n")}\n`, "utf8");

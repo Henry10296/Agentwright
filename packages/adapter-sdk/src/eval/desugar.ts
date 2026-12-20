@@ -24,10 +24,14 @@ export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors" | "
  * Which evaluation branch owns a rule (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R4-M15]
  * two-pass structure): "default" = the κ first-hit tree evaluator
  * (eval/evaluator.ts); "ledger" = the stateful per-entry ledger branch
- * (eval/ledger-eval.ts). Missing = "default" — the four shipped ledger rules are
- * the only "ledger" entries. Read through checkpointEvaluator only.
+ * (eval/ledger-eval.ts); "declared-only" = S1 placeholder routing (SPEC §7.4):
+ * the checkpoint is declared (loads, joins the commit aggregation) but its real
+ * judgment wiring lands in a later slice — the kernel auto-satisfies it with
+ * empty evidence (the frozen S2 degradation semantics "缺证据不构罪" degenerate
+ * case: no alignment evidence exists yet, vacuous pass, never a kill). The tree
+ * is a fail-loud stub, never executed.
  */
-export type RuleEvaluator = "default" | "ledger";
+export type RuleEvaluator = "default" | "ledger" | "declared-only";
 
 export type DesugaredRule = {
   readonly rule: string;
@@ -330,6 +334,26 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
         requireNoArgs("ledger-exists", args);
         // Fail-loud stub: L1 existence lives in the ledger branch.
         return list(ident("ledger-branch"), str("exists"));
+      }
+    }
+  ],
+  // ---- Declared-only placeholder family (S1, SPEC §7.4 / LEDGER-PROMOTION-DESIGN.md
+  // v0.2 §2): the checkpoint is declared in the 0.0.6 default contract and joins the
+  // commit aggregation, but its judgment wiring lands in S2 (alignment snapshot
+  // diff). The kernel auto-satisfies it with empty evidence — the degenerate case of
+  // the frozen S2 degradation semantics "缺证据不构罪" (no alignment evidence exists
+  // yet → no kill, never a false one). The tree is a fail-loud stub, never executed
+  // by either branch; if some future code path evaluates it, the unknown predicate
+  // throws (deliberate).
+  [
+    "no-unreported-changes",
+    {
+      entry: "first-hit",
+      evaluator: "declared-only",
+      tree: (args) => {
+        requireNoArgs("no-unreported-changes", args);
+        // Fail-loud stub: the real unreported-change judgment is S2 (alignment).
+        return list(ident("declared-only"), str("no-unreported-changes"));
       }
     }
   ]

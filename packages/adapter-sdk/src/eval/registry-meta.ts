@@ -36,15 +36,15 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20). */
-export const REGISTRY_VERSION = 4;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20), v5 = S1 ledger-promotion: declared-only evaluator branch + no-unreported-changes placeholder rule (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2). */
+export const REGISTRY_VERSION = 5;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero
  * placeholder until `scripts/research/regen-registry-hash.mjs` pins it (and the
  * only legitimate way to change it).
  */
-export const PINNED_HASH = "42ea729d80714fc650b10e861514089593d2542feef1b13d0d6032e310716fa6";
+export const PINNED_HASH = "c6f524862127b11791c27a1d235002fcbf667530bcbc846fc5ec089957e5a787";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
 export const TRACE_SCHEMA_VERSION = "0.0.7";

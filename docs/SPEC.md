@@ -86,6 +86,24 @@
 - **求值结构（[R4-M15] 两遍求值）**：一次求值两遍——ledger 四 checkpoint 先行（floor=1 独立 index 图）→ 默认五拷贝按默认 floor 单图求值（与默认合同 replay 同口径）→ commit checkpoint 最后评、吃合并 satisfied map。violation 发射先于 gate 评估入 events（非 commit gate 的 violation 检查必须吃到，否则具名信息被自动 passed 吞掉）。REGISTRY_VERSION bump + regen 重钉与 TRACE_SCHEMA_VERSION 0.0.7 已随 S2 走 bump 协议。
 - **已知限制（v1 显式登记，不补偿）**：不验账本内容的语义真伪、不做 trace→ledger 反向覆盖（"做的都报了" v2 再议）、中断/多窗会话 FAIL 是设计行为、post-done 补刀零检查、全弃会话（无 done）FAIL、命令 target 不支持、Makefile 级无分隔符无点号 target FAIL（写 `./Makefile` 形态即合法）。
 
+### 7.4 账本扶正默认合同 0.0.6（2026-12-21 S1 落地；设计权威 LEDGER-PROMOTION-DESIGN.md v0.2，冻结判据 `test-results/ledger-promotion/criteria-frozen.md`）
+
+- **换装（默认合同的 checkpoint 证据源从 κ 抽反思文本换成账本结构数据）**：0.0.6 默认导入合同 checkpoint 集 = `understand_user_intent`（message-sent，不变）/ `work_declared`（账本 L3 plan 覆盖，规则 `ledger-plan-covered`）/ `work_reconciled`（账本 L4 done 对账，规则 `ledger-done-grounded`——**设计方拍板补入**：冻结判据 §2.1 六项枚举系笔误，以设计稿 v0.2 §2 "L4 进默认集"为准）/ `ledger_present`（账本 L1，规则 `ledger-exists`）/ `amends_valid`（账本 L5，规则 `ledger-amend-valid`）/ `no_unreported_changes`（alignment 反向覆盖，**S1 仅占位声明**：占位规则 `no-unreported-changes` 走 declared-only 求值分派——checkpoint 声明在册、参与 commit 聚合，判定接线归 S2；S1 语义 = 无 alignment 证据时空证据满足，"缺证据不构罪"退化形态，永不误杀）/ `verify_against_contract`（test-success，不变）；commit = `all-satisfied`（纯聚合，of 七项）。合同携带 `ledger.path`（默认 `.agentwright/ledger.jsonl`）——**无账 = FAIL `no-ledger`（fail-closed，设计 §3 A 已拍）**。
+- **checkpoint id 映射表（老 id 兼容别名，随 0.0.5 账本合同 `--contract` 显式路径保留）**：
+
+| 0.0.6 新 id | 0.0.5 老 id | 求值规则 | 语义 |
+|---|---|---|---|
+| work_declared | ledger_plan_covered | ledger-plan-covered | L3 计划覆盖（先声明后动作） |
+| work_reconciled | ledger_done_grounded | ledger-done-grounded | L4 完成对账（done 有在先合格动作） |
+| ledger_present | ledger_exists | ledger-exists | L1 账本存在性 |
+| amends_valid | ledger_amend_valid | ledger-amend-valid | L5 改账合法性 |
+
+  老 id 与规则名全部原样保留：0.0.4/0.0.5 合同文件的判定路径零触碰（重放硬闸）；规则注册表 12 席共享（新 id 只是同一规则路径上的新 checkpoint 键）。
+- **commit 换型申报（breaking，设计 §2 B1）**：0.0.6 默认 commit = `all-satisfied`；0.0.4 默认的 `commit-with-completion-claim`（completion-claim 消费 κ 候选）从默认集退役，**规则代码保留**在注册表，0.0.4/0.0.5 老合同 `--contract` 路径零变化（重放可经随包 `legacy-import-contract-0.0.4.json` 显式钉住）。换型理由申报：completion-claim binding 与账本 done-grounded 结构判据语义重叠（都管"收尾宣告 vs 真实动作"），扶正即换尺——替代的完整形态已落地：`work_reconciled`（L4 done-grounded）在默认集内承接该语义（无 done = `no-valid-completion`，done 无在先合格动作 = `done-ungrounded:<target>`，均在默认合同直接可观测）。
+- **M3 坏账不炸导入**：行级坏行（JSONL 解析/校验失败）从导入层 `LedgerExtractionError` 抛出降为判定层具名 violation `bad-ledger-line:<行号>`（severity blocking，挂存在性 checkpoint；0.0.5 路径挂 `ledger_exists`，0.0.6 挂 `ledger_present`）——坏行是判定 FAIL 的证据，不是导入 crash 的理由（与 L2 fail-loud 对齐）。抽取返回 `{entries, badLines}`；`extractLedgerEntries` 的返回形态变更为 0.3.0 breaking 面。
+- **M4 runRoot 口径**：ledger run-root join 取 **trace 的 session cwd**（claude-code 记录的结构性 `cwd` 字段，adapter 钩子 `sessionCwd`；codex 无此字段 → 退化 import 时 CLI cwd），不取 `process.cwd()`——跨目录导入不再系统性 `no-ledger` 误杀。provenance 随 ledger manifest（`runRootSource: "session-cwd" | "import-cwd"`）持久化进 mapping.jsonl（伴随件，无新 trace 事件类型）；重测链从 trace 伴件回读该 runRoot，伴件缺失（手工 trace / 旧导入）退化为 CLI cwd（= 0.0.4/0.0.5 重放零变化）。
+- **κ 定位（S1 现状）**：0.0.6 默认集的 checkpoint 证据源零 κ reflection 依赖（inspect/declare/execute 的 κ 规则退出默认集；κ 候选仍抽取入 trace 供报告 Advisory 审计段）；κ 判定链整体退出与 gate-engine fine-check 保留（M2 分工）归 S2 申报。词根常量审计口径：eval 消费面仅引用键长地板/工具类/测试判据三个既有常量，reflection 词根（PROBLEM/FIX 词表）零出 kappa.ts。
+
 ### 7.3 checkpoint not-applicable 第三态（na，2026-12-20 落地；判据权威 `test-results/na-second-state/criteria-frozen.md`，冻结先于实现）
 
 - **动机**：顺滑会话（无失败、无返工）收尾总结没有修复叙事，κ 抽不出反思候选，checkpoint 恒 pending 被当违规拒——真实 headless 短任务拦截率 ~8/9（对抗批实测），census 残余墙最大人群 388 条同类。na 把"没有反思对象"从"违规"里分出来：不是放水，是分类学修复。
@@ -96,9 +114,12 @@
 
 
 
+## 8. 演进与版本声明
+
 - v0.x：API 显式标注 experimental，允许破坏性变更但须 changelog 声明。
 - AgentEvent schema：versioned；adapter 按版本探测，unsupported 显式报错。
 - 冻结版本（v0.0.4 / v0.0.5）语义不回改；新语义走新版本线。0.0.6（2026-12-02）：`result.finishReason` 可选字段（minor bump，可选字段演进规则见 `docs/SCHEMA.md` §5；V001-V005 均为 union 在册成员，旧 trace 继续合法）。
+- **合同版本 0.0.6（2026-12-21 S1，组合模式变更申报 [M1]）**：默认导入合同从"κ 判据 superset 组合"转为"账本证据源 **replace**"——checkpoint 集换装 + id 语义化重命名 + commit 换 `all-satisfied`（详见 §7.4）。replace 模式下，此前默认合同叠加语义的已验收条件（κ 判据/na/锚拓宽等）**不自动继承到新默认**、逐条重验；老语义经随包 `legacy-import-contract-0.0.4.json` 与 0.0.5 账本预设（`ledger-import-contract.json`）`--contract` 显式重放，判定路径零变化。`ContractVersion` 枚举拓宽 "0.0.6"；REGISTRY_VERSION bump 协议（v5：declared-only 求值分派 + no-unreported-changes 占位席）。TRACE_SCHEMA 无新事件类型（M4 manifest 走 mapping.jsonl 伴随件通道）。
 
 ## 9. 明确非目标（防范围膨胀）
 

@@ -28,6 +28,7 @@ type ClaudeCodeRecord = {
   isSidechain?: boolean;
   toolUseResult?: unknown;
   version?: unknown;
+  cwd?: unknown;
   message?: { role?: string; sessionMeta?: unknown; content?: unknown };
 };
 
@@ -114,6 +115,18 @@ export function createClaudeCodeAdapter(): PlatformAdapter {
       if (sawInterruptMarker) return "interrupted";
       if (sawClosingText) return "natural-end";
       return "unknown";
+    },
+
+    // M4 (SPEC §7.4): the session's own working directory — a structural
+    // top-level `cwd` string field on claude-code records. First record that
+    // carries it wins; null when no record carries it (runner falls back to the
+    // import-time CLI cwd with manifest provenance "import-cwd").
+    sessionCwd(parsedRecords: unknown[]): string | null {
+      for (const parsed of parsedRecords) {
+        const rec = parsed as ClaudeCodeRecord;
+        if (typeof rec.cwd === "string" && rec.cwd.length > 0) return rec.cwd;
+      }
+      return null;
     },
 
     mapRecord(rawRecord: unknown, ctx: MapRecordContext): void {

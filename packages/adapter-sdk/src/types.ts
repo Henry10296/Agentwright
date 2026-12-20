@@ -73,6 +73,15 @@ export interface PlatformAdapter {
    * Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.
    */
   inferFinishReason?(parsedRecords: unknown[]): FinishReason;
+  /**
+   * M4 (SPEC §7.4 / LEDGER-PROMOTION-DESIGN.md v0.2 §7.5): the session's own
+   * working directory, read from the parsed RAW records only (structural field,
+   * no inference). Return null when the platform doesn't record it (codex).
+   * Absent hook = same as null. The runner keys the ledger run-root join on it
+   * (session cwd ≠ import cwd is the systematic no-ledger misfire M4 fixes) and
+   * records the provenance in the ledger manifest.
+   */
+  sessionCwd?(parsedRecords: unknown[]): string | null;
   /** Map one parsed raw record via the ctx hooks. Pure per-record, no I/O. */
   mapRecord(rec: unknown, ctx: MapRecordContext): void;
 }

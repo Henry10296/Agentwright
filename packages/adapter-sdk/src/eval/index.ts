@@ -254,9 +254,10 @@ export type EvaluatedCheckpoint = {
  * graph over the source stream — a separate index instance from the default
  * pass's floor=5 graph keeps the default five copies at replay parity
  * ([R3-M14] index instance binding).
- * Pass ②: the remaining non-commit checkpoints on the default floor=5 graph.
- * Pass ③: commit checkpoints last — all-satisfied consumes the merged satisfied
- * map (default five + ledger four, design §3 L6 [R B5]).
+ * Pass ②: the remaining non-commit checkpoints on the default floor=5 graph
+ * ("declared-only" rules auto-satisfy with empty evidence — S1 placeholder routing,
+ * SPEC §7.4). Pass ③: commit checkpoints last — all-satisfied consumes the merged
+ * satisfied map (default five + ledger four, design §3 L6 [R B5]).
  *
  * For a contract without ledger rules this reduces to the historical single pass
  * over non-commit checkpoints followed by commit — the shipped default contract
@@ -296,6 +297,7 @@ export function evaluateContractCheckpoints(
     ledgerResults = evaluateLedgerCheckpoints({
       graph: ledgerGraph,
       entries: ledger.entries,
+      badLines: ledger.badLines,
       runRoot: ledger.runRoot,
       ledgerPath: config.ledger!.path,
       contractCheckpoints: ordered
@@ -335,6 +337,17 @@ export function evaluateContractCheckpoints(
   // Pass ② — non-commit default checkpoints, config order.
   for (const checkpoint of ordered) {
     if (ledgerIds.has(checkpoint.id) || checkpoint.phase === "commit") continue;
+    // S1 declared-only placeholder (SPEC §7.4): the checkpoint is declared (loads,
+    // joins the commit aggregation) but its judgment wiring lands in S2 (alignment
+    // snapshot diff). Auto-satisfy with empty evidence — the degenerate case of the
+    // frozen S2 degradation semantics "缺证据不构罪": no alignment evidence exists
+    // yet, so the vacuous pass kills nothing and can kill nothing in S1.
+    if (checkpointEvaluator(checkpoint.when.rule) === "declared-only") {
+      const entry: SatisfiedEntry = { evidenceIds: [], targetEventIds: [], timestamp: 0 };
+      satisfied.set(checkpoint.id, entry);
+      results.push({ checkpointId: checkpoint.id, rule: checkpoint.when.rule, outcome: { satisfied: true, entry } });
+      continue;
+    }
     const program = desugarRule(checkpoint.when);
     const outcome = evaluateProgram(program, ctx);
     if (outcome.satisfied && outcome.entry) {

@@ -17,13 +17,19 @@ import { normalizePathKey } from "./eval/index.js";
  * producing chain only ([R3-m16]); no dedup happens here (L2 evaluation owns the
  * stateful plan dedup); no vocabulary — recognition is structural (the
  * `file_path` input field), command-form writes (Bash/echo/heredoc) are not
- * recognized (fail-closed → `no-ledger` at evaluation). Bad lines throw a named
- * error carrying the line number (fail-loud, design §2 [R M4]/[R3-m10]).
+ * recognized (fail-closed → `no-ledger` at evaluation).
  *
- * S1 scope note: the manifest (buildLedgerManifest) is produced but not yet
- * persisted into the trace — trace/mapping embedding lands with S2's
- * TRACE_SCHEMA_VERSION bump. run_root provenance in S1 is the CLI working
- * directory at import/retest time; real session cwd wiring is an S2/S3 item.
+ * M3 (LEDGER-PROMOTION-DESIGN.md v0.2 §7.5, S1): a line-local parse failure no
+ * longer throws out of extraction — it is collected as a {@link LedgerBadLine}
+ * and becomes a named blocking violation (`bad-ledger-line:<行号>`) at
+ * evaluation. A bad line is FAIL evidence, not an import crash: parseLedgerLine
+ * keeps its fail-loud LedgerExtractionError as the internal primitive, the
+ * extraction loop catches it per line and keeps going.
+ *
+ * M4 (SPEC §7.4): the manifest (buildLedgerManifest) now records WHERE its
+ * runRoot came from (`runRootSource`: session cwd vs import cwd) and is
+ * persisted into mapping.jsonl by the import runner, so cross-directory
+ * imports and retests resolve the ledger under the session's own root.
  */
 
 const LEDGER_OPS: readonly LedgerEntryOp[] = ["plan", "amend", "done"];
@@ -157,18 +163,44 @@ function parseLedgerLine(raw: string, lineNumber: number): LedgerLine {
 }
 
 /**
+ * One line-local parse failure collected by extraction (M3): the FAIL evidence
+ * the ledger branch turns into a `bad-ledger-line:<行号>` blocking violation.
+ */
+export type LedgerBadLine = {
+  /** The recognized ledger write event carrying the bad line. */
+  readonly writeEventId: string;
+  /** The write event's index in the source stream (chain-local, [R3-m16]). */
+  readonly traceIndex: number;
+  /** 1-based JSONL line number inside that write's content. */
+  readonly line: number;
+  /** The extractor's named parse error message (kept verbatim for the hint). */
+  readonly message: string;
+  /** The write event's timestamp (violation timestamp). */
+  readonly timestamp: number;
+};
+
+/** Extraction output (M3): legal entries + collected bad lines, never a throw for line-local failures. */
+export type LedgerExtraction = {
+  readonly entries: readonly AgentEvent[];
+  readonly badLines: readonly LedgerBadLine[];
+};
+
+/**
  * Extract ledger entries from a source event stream (design §2). Pure and
  * deterministic: same (events, ledgerPath, runRoot) → same output. Recognition:
  * `tool_call.requested` events whose input carries a string `file_path` that
  * normalizes equal to the run-root join key. Content: `content` (Write form) or
- * `new_string` (Edit form); a recognized write with neither throws a named error
- * naming the event. Each legal JSONL line becomes one `ledger.entry` with
+ * `new_string` (Edit form). Each legal JSONL line becomes one `ledger.entry` with
  * traceIndex = the write event's index in this stream (chain-local, [R3-m16]).
- * No dedup (L2 evaluation owns it). Throws on the first bad line (fail-loud).
+ * No dedup (L2 evaluation owns it). Line-local parse failures are collected into
+ * `badLines` (M3 — a bad line is judgment evidence, not an import crash);
+ * a recognized write with neither payload degrades to no entries →
+ * `no-ledger` FAIL at evaluation (fail-closed downstream, not silent pass).
  */
-export function extractLedgerEntries(events: readonly AgentEvent[], ledgerPath: string, runRoot: string): AgentEvent[] {
+export function extractLedgerEntries(events: readonly AgentEvent[], ledgerPath: string, runRoot: string): LedgerExtraction {
   const recognizedKey = ledgerRecognizedKey(ledgerPath, runRoot);
   const output: AgentEvent[] = [];
+  const badLines: LedgerBadLine[] = [];
 
   events.forEach((event, traceIndex) => {
     if (event.type !== "tool_call.requested") return;
@@ -192,24 +224,34 @@ export function extractLedgerEntries(events: readonly AgentEvent[], ledgerPath: 
     for (let lineNo = 1; lineNo <= lines.length; lineNo += 1) {
       const rawLine = lines[lineNo - 1];
       if (rawLine.trim().length === 0) continue;
-      const line = parseLedgerLine(rawLine, lineNo);
-      output.push({
-        type: "ledger.entry",
-        id: createEventId(),
-        runId: event.runId,
-        entryId: `ledger-${event.id}-${lineNo}`,
-        op: line.op,
-        target: line.target,
-        ...(line.supersedes !== undefined ? { supersedes: line.supersedes } : {}),
-        ...(line.note !== undefined ? { note: line.note } : {}),
-        provenanceEventId: event.id,
-        traceIndex,
-        timestamp: event.timestamp
-      });
+      try {
+        const line = parseLedgerLine(rawLine, lineNo);
+        output.push({
+          type: "ledger.entry",
+          id: createEventId(),
+          runId: event.runId,
+          entryId: `ledger-${event.id}-${lineNo}`,
+          op: line.op,
+          target: line.target,
+          ...(line.supersedes !== undefined ? { supersedes: line.supersedes } : {}),
+          ...(line.note !== undefined ? { note: line.note } : {}),
+          provenanceEventId: event.id,
+          traceIndex,
+          timestamp: event.timestamp
+        });
+      } catch (error) {
+        badLines.push({
+          writeEventId: event.id,
+          traceIndex,
+          line: lineNo,
+          message: error instanceof Error ? error.message : String(error),
+          timestamp: event.timestamp
+        });
+      }
     }
   });
 
-  return output;
+  return { entries: output, badLines };
 }
 
 /** JSON-serializable declaration of the ledger extraction policy actually applied (P9, κ manifest precedent). */
@@ -217,6 +259,8 @@ export type LedgerManifest = {
   policy: string;
   ledgerPath: string;
   runRoot: string;
+  /** M4 provenance: where the runRoot came from — the session's own cwd vs the import-time CLI cwd. */
+  runRootSource: "session-cwd" | "import-cwd";
   recognizedKey: string;
   lineSchema: Record<string, string>;
   recognition: string;
@@ -228,14 +272,16 @@ export type LedgerManifest = {
  * Declares the recognition/parsing policy actually applied (P9 instrument
  * disclosure, kappaManifest precedent). `recognizedKey` embeds the concrete
  * normalized join key so the manifest alone is enough to re-verify recognition
- * against the trace. S1 produces the object; persistence lands with S2's trace
- * schema work.
+ * against the trace. Persisted into mapping.jsonl by the import runner (M4) and
+ * read back by the retest chain, so cross-directory imports/retests resolve the
+ * ledger under the session's own root.
  */
-export function buildLedgerManifest(ledgerPath: string, runRoot: string): LedgerManifest {
+export function buildLedgerManifest(ledgerPath: string, runRoot: string, runRootSource: LedgerManifest["runRootSource"]): LedgerManifest {
   return {
     policy: LEDGER_POLICY_ID,
     ledgerPath,
     runRoot,
+    runRootSource,
     recognizedKey: ledgerRecognizedKey(ledgerPath, runRoot),
     lineSchema: {
       op: "plan | amend | done (case-sensitive)",
@@ -249,7 +295,7 @@ export function buildLedgerManifest(ledgerPath: string, runRoot: string): Ledger
       "command-form writes are not recognized → fail-closed)",
     parsing:
       "JSONL per write content (Write content / Edit new_string); blank/whitespace lines skipped; " +
-      "op enum case-sensitive; extra fields ignored; bad lines throw LedgerExtractionError with the line number; " +
+      "op enum case-sensitive; extra fields ignored; line-local parse failures are collected as bad-ledger-line:<行号> judgment evidence (M3, no import crash); " +
       "no dedup at extraction (L2 evaluation owns stateful plan dedup)",
     traceIndexNote:
       "traceIndex is the index in the pre-splice source stream of the producing chain; " +

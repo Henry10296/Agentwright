@@ -70,8 +70,12 @@ export type TrajectoryFindingSeverity = "info" | "minor" | "major" | "blocking";
  * Contract config versions (SPEC §8 evolution channel). 0.0.5 adds the optional
  * `ledger` field (ledger reconciliation contract, additive — configs without it
  * keep exact 0.0.4 semantics; LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R m3]).
+ * 0.0.6 (LEDGER-PROMOTION-DESIGN.md v0.2, S1): the default import contract's
+ * checkpoint set swaps to ledger-evidence sources + commit `all-satisfied` — a
+ * replace-mode change (SPEC §7.4/§8 declaration); 0.0.4/0.0.5 semantics stay
+ * frozen and replayable via the shipped legacy contract file.
  */
-export type ContractVersion = "0.0.4" | "0.0.5";
+export type ContractVersion = "0.0.4" | "0.0.5" | "0.0.6";
 export type LedgerEntryOp = "plan" | "amend" | "done";
 export type ContractSeverity = "minor" | "major" | "blocking";
 export type ContractBoundaryKind = "scope" | "filesystem" | "claim" | "tool" | "time" | "budget";

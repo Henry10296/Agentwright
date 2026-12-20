@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   defaultImportContractConfig,
+  legacyDefaultImportContractConfig,
   wireCheckpointsFromConfig,
   listCheckpointRules,
   spliceWiringBeforeRunFinished,
@@ -33,20 +34,63 @@ function satisfiedIds(events) {
   return ids;
 }
 
-test("default import contract loads from JSON config", function () {
+test("default import contract loads from JSON config (0.0.6, ledger-first)", function () {
+  // Deliberate update (S1 ledger promotion, SPEC §7.4): the default contract swaps
+  // to the ledger-evidence checkpoint set — seven checkpoints (six + commit) with
+  // commit = pure all-satisfied, and the ledger field set (fail-closed no-ledger).
   const config = defaultImportContractConfig();
   assert.equal(config.contractId, "contract.cc-import-default");
+  assert.equal(config.version, "0.0.6");
   assert.equal(config.kappaTier, "mid");
-  assert.equal(config.checkpoints.length, 6);
+  assert.deepEqual(config.ledger, { path: ".agentwright/ledger.jsonl" });
+  assert.equal(config.checkpoints.length, 8);
+  assert.deepEqual(
+    config.checkpoints.map((checkpoint) => checkpoint.id),
+    [
+      "understand_user_intent",
+      "work_declared",
+      "work_reconciled",
+      "ledger_present",
+      "amends_valid",
+      "no_unreported_changes",
+      "verify_against_contract",
+      "commit_or_block"
+    ]
+  );
+  const commit = config.checkpoints.find((checkpoint) => checkpoint.phase === "commit");
+  assert.equal(commit.when.rule, "all-satisfied");
+  assert.deepEqual(commit.when.args.of, [
+    "understand_user_intent",
+    "work_declared",
+    "work_reconciled",
+    "ledger_present",
+    "amends_valid",
+    "no_unreported_changes",
+    "verify_against_contract"
+  ]);
   assert.equal(config.gates.length, 3);
 });
 
-test("registry exposes the eleven shipped rules", function () {
-  // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
-  // ledger rules join the registry (design §3 L1-L5); the seven previous seats
-  // keep their semantics byte-for-byte.
+test("legacy 0.0.4 default contract preset loads byte-identical semantics (replay hard gate)", function () {
+  // S1 ledger promotion hard gate (frozen criteria §1.1): the pre-0.0.6 default
+  // ships as a frozen compatibility preset — six κ-evidence checkpoints,
+  // commit-with-completion-claim, no ledger field.
+  const config = legacyDefaultImportContractConfig();
+  assert.equal(config.contractId, "contract.cc-import-default");
+  assert.equal(config.version, "0.0.4");
+  assert.equal(config.ledger, undefined);
+  assert.equal(config.checkpoints.length, 6);
+  const commit = config.checkpoints.find((checkpoint) => checkpoint.phase === "commit");
+  assert.equal(commit.when.rule, "commit-with-completion-claim");
+});
+
+test("registry exposes the twelve shipped rules", function () {
+  // Deliberate update (S1 ledger promotion, SPEC §7.4): "no-unreported-changes"
+  // joins as the declared-only placeholder seat (alignment wiring is S2); the
+  // eleven previous seats keep their semantics byte-for-byte (0.0.4/0.0.5
+  // replay hard gate).
   const rules = listCheckpointRules();
-  assert.equal(rules.length, 11);
+  assert.equal(rules.length, 12);
   assert.ok(rules.includes("message-sent"));
   assert.ok(rules.includes("anchored-reflection"));
   assert.ok(rules.includes("correction-applied"));
@@ -58,10 +102,14 @@ test("registry exposes the eleven shipped rules", function () {
   assert.ok(rules.includes("ledger-plan-covered"));
   assert.ok(rules.includes("ledger-done-grounded"));
   assert.ok(rules.includes("ledger-amend-valid"));
+  assert.ok(rules.includes("no-unreported-changes"));
 });
 
-test("plain session: only understand_user_intent satisfied", function () {
-  const config = defaultImportContractConfig();
+test("plain session: only understand_user_intent satisfied (0.0.4 legacy replay)", function () {
+  // Deliberate update (S1 ledger promotion): pinned to the legacy 0.0.4 preset —
+  // this cell pins the OLD κ-evidence semantics, which stay frozen (replay hard
+  // gate); the 0.0.6 default makes the same session a no-ledger FAIL by design.
+  const config = legacyDefaultImportContractConfig();
   const events = [
     ev({ type: "run.started", task: "demo" }),
     ev({ type: "message.sent", role: "user", content: "fix the bug" })
@@ -79,8 +127,10 @@ test("gold sample: a mid-trace reflection citing real earlier work wires all six
   // declaration at any trace position, so all six checkpoints wire and the
   // commit gate evaluates. The zero-candidate U channel (frozen §1: 全程无 κ 候
   // 选即拦) stays pinned by the plain-session cell below and the kernel-face
-  // no-candidates cell in evaluator.test.mjs.
-  const config = defaultImportContractConfig();
+  // no-candidates cell in evaluator.test.mjs. Pinned to the legacy 0.0.4 preset
+  // (S1 ledger promotion): candidate D v2 semantics live on the frozen
+  // 0.0.4/0.0.5 replay paths.
+  const config = legacyDefaultImportContractConfig();
   const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
   const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
   const toolDone = ev({ type: "tool_call.completed", toolCallId: "tc1", tool: "Bash", output: "all tests pass" });
@@ -143,8 +193,9 @@ test("gold sample: honest loop wires all six checkpoints; commit evidence = the 
   // reflection r1 (cites toolDone, strictly earlier) now qualifies BEFORE the
   // tail declaration in κ trace order — the commit payload moves from the tail
   // closingReflection/editDone to the trace-first qualifying reflection/toolDone
-  // (entry = completion-claim payload, first-hit over the full trace).
-  const config = defaultImportContractConfig();
+  // (entry = completion-claim payload, first-hit over the full trace). Pinned to
+  // the legacy 0.0.4 preset (S1 ledger promotion) — replay hard gate.
+  const config = legacyDefaultImportContractConfig();
   const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
   const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
   const toolDone = ev({ type: "tool_call.completed", toolCallId: "tc1", tool: "Bash", output: "all tests pass" });

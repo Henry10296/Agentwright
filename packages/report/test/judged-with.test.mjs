@@ -56,9 +56,10 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(markdown, /## Gate Verdict/);
     assert.match(
       markdown,
-      // Deliberate update (candidate D, criteria-frozen §2): the bump protocol moved
-      // REGISTRY_VERSION 1 -> 2 and re-pinned the hash — the stamp must show v2.
-      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v4; predicates sha256:[0-9a-f]{64}/,
+      // Deliberate updates: contract 0.0.4 is what this STORED trace declares
+      // (import-time projection, unchanged by S1); registry v5 is the S1
+      // ledger-promotion bump (declared-only placeholder seat, SPEC §7.4).
+      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v5; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -128,15 +129,16 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(res.code, 2, `expected blocked retest (exit 2), got ${res.code}: ${res.stderr}`);
 
     const run = JSON.parse(res.stdout);
-    assert.equal(run.judgedWith.contractVersion, "0.0.4");
+    // Deliberate update (S1 ledger promotion, SPEC §7.4): the shipped default
+    // contract is now 0.0.6 — the retest stamps the re-declared contract version.
+    assert.equal(run.judgedWith.contractVersion, "0.0.6");
     assert.equal(run.judgedWith.registryVersion, REGISTRY_VERSION);
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    // Deliberate updates: registry pin v4 (checkpoint na third state, frozen criteria
-    // na-second-state §1/§4) + trace schema 0.0.7 (unchanged — no new event type; the
-    // na marker rides the started event's optional status field).
-    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v4; predicates sha256:/);
+    // Deliberate updates: contract 0.0.6 (S1 default swap) + registry v5 (declared-only
+    // placeholder seat) + trace schema 0.0.7 (unchanged — no new event type).
+    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.6; registry v5; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import type { AgentEvent } from "@agentwright/core";
 import type { CheckpointRuleRef } from "../contract-config.js";
-import { findLedgerWriteEvents, ledgerRecognizedKey } from "../ledger.js";
+import { findLedgerWriteEvents, ledgerRecognizedKey, type LedgerBadLine } from "../ledger.js";
 import { desugarRule } from "./desugar.js";
 import { evalTree } from "./evaluator.js";
 import type { EvaluatedCheckpoint, TraceGraph } from "./index.js";
@@ -32,8 +32,13 @@ import { qualifiedActionsFor, type EvalResult, type PredCtx, type SatisfiedEntry
  * note" workflows).
  */
 
-/** Evaluation runtime for the ledger pass (design §4 pass ①): extracted entries + run root. */
-export type LedgerEvalContext = { readonly entries: readonly AgentEvent[]; readonly runRoot: string };
+/** Evaluation runtime for the ledger pass (design §4 pass ①): extracted entries + run root (+ M3 bad lines). */
+export type LedgerEvalContext = {
+  readonly entries: readonly AgentEvent[];
+  readonly runRoot: string;
+  /** M3: line-local parse failures collected at extraction — each becomes a `bad-ledger-line:<行号>` blocking violation. */
+  readonly badLines?: readonly LedgerBadLine[];
+};
 
 /** One ledger checkpoint handed over from the kernel's config order (eval/index.ts pass ①). */
 export type LedgerCheckpointRef = { readonly id: string; readonly order: number; readonly when: CheckpointRuleRef };
@@ -61,18 +66,21 @@ export type LedgerEvalInput = {
   readonly ledgerPath: string;
   /** The config's ledger checkpoints in config order. */
   readonly contractCheckpoints: readonly LedgerCheckpointRef[];
+  /** M3: line-local parse failures collected at extraction — each becomes a `bad-ledger-line:<行号>` blocking violation. */
+  readonly badLines?: readonly LedgerBadLine[];
   /** Shared with the default pass — satisfied ledger entries are written in place. */
   readonly satisfied: Map<string, SatisfiedEntry>;
 };
 
-/** The six named FAIL codes (design §3 L1-L5). */
+/** The six named FAIL codes (design §3 L1-L5) plus the M3 bad-line code. */
 type LedgerViolationCode =
   | "plan-unfulfilled"
   | "amend-no-target"
   | "done-ungrounded"
   | "no-valid-completion"
   | "no-ledger"
-  | "empty-ledger";
+  | "empty-ledger"
+  | "bad-ledger-line";
 
 /** Fixed English remediation lines (frozen wording, design §3 named-FAIL channel). */
 const SUGGESTED_FIX: Readonly<Record<LedgerViolationCode, string>> = {
@@ -80,14 +88,15 @@ const SUGGESTED_FIX: Readonly<Record<LedgerViolationCode, string>> = {
     "Declare the plan entry before the first edit-class action on the target, and copy the target path exactly as used in your Write/Edit tool call (same string form). File changes must go through a tool whose input carries file_path plus a write payload (Write/Edit); Bash-class edits are not qualified actions.",
   "amend-no-target":
     "supersedes must reference a plan target that is currently surviving (not already amended away and not unknown). supersedes equality folds backslashes, strips a leading ./, and is case-sensitive.",
-  "done-ungrounded":
-    "Each done entry needs at least one qualified action (file_path + write payload + completed pair) on the target strictly before the done entry in trace order. Only having read the file does not count.",
+  "done-ungrounded": "Each done entry needs at least one qualified action (file_path + write payload + completed pair) on the target strictly before the done entry in trace order. Only having read the file does not count.",
   "no-valid-completion":
     "The ledger has no done entries — write at least one done line for completed work.",
   "no-ledger":
     "No recognized ledger write found. Write the ledger with the Write/Edit tool at the contract's ledger.path (command-form writes are not recognized).",
   "empty-ledger":
-    "Ledger writes exist but zero ledger lines were parsed. Write at least one JSONL ledger line (plan/amend/done)."
+    "Ledger writes exist but zero ledger lines were parsed. Write at least one JSONL ledger line (plan/amend/done).",
+  "bad-ledger-line":
+    "A ledger line failed the JSONL parse/validate rules (op: plan|amend|done, case-sensitive; target: path-like string). Fix the named line — see the message prefix for the exact failure."
 };
 
 /** The extractor's output element type: ledger.entry events only. */
@@ -151,6 +160,20 @@ export function evaluateLedgerCheckpoints(input: LedgerEvalInput): EvaluatedChec
   const planViolations: LedgerViolationDetail[] = [];
   const doneViolations: LedgerViolationDetail[] = [];
   const amendViolations: LedgerViolationDetail[] = [];
+
+  // M3 (LEDGER-PROMOTION-DESIGN.md v0.2 §7.5): bad ledger lines are judgment
+  // evidence, not an import crash. Each collected bad line becomes a named
+  // blocking violation on the existence checkpoint (the L1/L2 family owner;
+  // fallback: the first ledger checkpoint in config order). The count feeds the
+  // na condition like any other ledger violation.
+  const badLineOwner = existsCheckpoint ?? contractCheckpoints[0];
+  const badLineViolations: LedgerViolationDetail[] = (input.badLines ?? []).map((badLine) => ({
+    checkpointId: badLineOwner?.id ?? "",
+    code: "bad-ledger-line",
+    target: String(badLine.line),
+    suggestedFix: `${badLine.message} ${SUGGESTED_FIX["bad-ledger-line"]}`,
+    timestamp: badLine.timestamp
+  }));
 
   // Stateful scan (L2 dedup + L5 amend, trace order). Self-target entries are
   // excluded from plan/amend/done adjudication [R m6/R4-M17] but already counted
@@ -305,7 +328,7 @@ export function evaluateLedgerCheckpoints(input: LedgerEvalInput): EvaluatedChec
   // Assembly (step 12): one result per contract checkpoint in config order;
   // satisfied entries go into the shared map for the commit pass's all-satisfied.
   const outcomeByRule = new Map<string, { satisfied: boolean; entry: SatisfiedEntry | null; violations: readonly LedgerViolationDetail[] }>();
-  if (existsCheckpoint) outcomeByRule.set("ledger-exists", { satisfied: existsOk, entry: existsEntry, violations: existsViolations });
+  if (existsCheckpoint) outcomeByRule.set("ledger-exists", { satisfied: existsOk, entry: existsEntry, violations: [...existsViolations, ...badLineViolations] });
   if (planCheckpoint) outcomeByRule.set("ledger-plan-covered", { satisfied: planViolations.length === 0, entry: planEntry, violations: planViolations });
   if (doneCheckpoint) {
     outcomeByRule.set("ledger-done-grounded", { satisfied: dones.length > 0 && doneViolations.length === 0, entry: doneEntry, violations: doneViolations });
