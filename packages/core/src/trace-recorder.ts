@@ -10,6 +10,7 @@ import type {
   ContractGateStatus,
   ContractIntent,
   ContractSeverity,
+  ContractVersion,
   CorrectionTargetType,
   ConstraintKind,
   ConstraintStatus,
@@ -214,7 +215,7 @@ export type TrajectoryFindingRecord = {
 export type ContractRecord = {
   contractId: string;
   runId: string;
-  version: "0.0.4";
+  version: ContractVersion;
   intent: ContractIntent;
   boundaries: ContractBoundary[];
   checkpointIds: string[];

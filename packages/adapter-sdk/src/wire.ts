@@ -135,12 +135,24 @@ export const WIRING_ANNOTATION_TYPES: readonly string[] = [
 ];
 
 /**
- * Strip prior wiring (contract.* + κ annotations). Retest path only — fresh
- * imports must keep their declared contract event (it carries mapping provenance).
+ * Derived ledger event type (LEDGER-CONTRACT-DESIGN.md v0.5 §4 配套②): stripped and
+ * re-derived on the retest chain so retried contracts never double-count old
+ * entries. Not a κ annotation — own constant, own lifecycle (extraction, not
+ * annotation).
+ */
+export const LEDGER_DERIVED_EVENT_TYPE = "ledger.entry";
+
+/**
+ * Strip prior wiring (contract.* + κ annotations + derived ledger entries).
+ * Retest path only — fresh imports must keep their declared contract event (it
+ * carries mapping provenance).
  */
 export function stripWiringEvents(events: AgentEvent[]): AgentEvent[] {
   return events.filter(
-    (event) => !event.type.startsWith("contract.") && !WIRING_ANNOTATION_TYPES.includes(event.type)
+    (event) =>
+      !event.type.startsWith("contract.") &&
+      !WIRING_ANNOTATION_TYPES.includes(event.type) &&
+      event.type !== LEDGER_DERIVED_EVENT_TYPE
   );
 }
 

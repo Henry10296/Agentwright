@@ -2,6 +2,7 @@ export * from "./contract-config.js";
 export * from "./contract-suite.js";
 export * from "./import-contract.js";
 export * from "./kappa.js";
+export * from "./ledger.js";
 export * from "./wire.js";
 export * from "./runner.js";
 export * from "./registry.js";

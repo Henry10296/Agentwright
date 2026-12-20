@@ -18,8 +18,19 @@ export const checkpointRuleSchema = z.object({
 
 export const contractConfigSchema = z.object({
   contractId: z.string().min(1),
-  version: z.enum(["0.0.4"]),
+  // 0.0.5 (SPEC §8 additive): adds the optional `ledger` field below. Configs
+  // without it (including every shipped 0.0.4 contract) parse and behave exactly
+  // as before — default-contract behavior is unchanged (LEDGER-CONTRACT-DESIGN.md
+  // v0.5 §4 [R m3]).
+  version: z.enum(["0.0.4", "0.0.5"]),
   kappaTier: z.enum(["loose", "mid", "strict"]).default("mid"),
+  /**
+   * Optional ledger reconciliation contract (v0.5 §2): declares the fixed JSONL
+   * ledger path the agent writes in-session (default `.agentwright/ledger.jsonl`).
+   * Absent = no ledger contract — the import/retest chains emit zero ledger
+   * events. Presence alone only enables extraction; rule evaluation is S2.
+   */
+  ledger: z.object({ path: z.string().min(1) }).optional(),
   intent: z.object({
     summary: z.string().min(1),
     requiredUnderstanding: z.array(z.string()).default([]),

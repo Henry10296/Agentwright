@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
-import { buildJudgedWith, contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
+import { buildJudgedWith, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -78,11 +78,20 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   // session, same inference. No re-inference, no fabrication for old traces.)
   const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
   const annotations = extractAnnotations([...kept, contractEvent], config.kappaTier);
+  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2): gated on the optional
+  // `ledger` config field exactly like the import chain — no `ledger` in the
+  // config means zero extraction calls and zero ledger.entry events (S1 hard
+  // gate). Old entries were stripped above (stripWiringEvents) so retried
+  // contracts never double-count; the re-derivation runs on the stripped body so
+  // traceIndex is chain-local to this retest chain ([R3-m16]). runRoot is the CLI
+  // working directory in S1 (session-cwd wiring is an S2/S3 item, see
+  // buildLedgerManifest's scope comment).
+  const ledgerEntries = config.ledger ? extractLedgerEntries(kept, config.ledger.path, process.cwd()) : [];
   const wired = wireCheckpointsFromConfig(kept, annotations, config);
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
   // contracts never double-count); contract re-declaration + wiring splice before
   // run.finished via the shared assembly helper — same shape as import (review F5).
-  const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...annotations, ...wired]);
+  const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...ledgerEntries, ...annotations, ...wired]);
 
   const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
   return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents), finishReason) as AgentTrace;

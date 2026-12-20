@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
 import { extractAnnotations, type KappaTier } from "./kappa.js";
+import { extractLedgerEntries } from "./ledger.js";
 import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
 import { sha256File, defaultSessionSlug } from "./utils.js";
@@ -135,12 +136,23 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
 
   // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations.
   const contractConfig = options.contractConfig ?? defaultImportContractConfig();
+  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2): gated on the optional
+  // `ledger` config field — a config without it (the default contract, every
+  // shipped 0.0.4 contract) makes ZERO extraction calls and emits ZERO
+  // ledger.entry events (S1 hard gate: default path byte-identical). runRoot in
+  // S1 is the CLI working directory; session-cwd wiring is an S2/S3 item (noted
+  // in buildLedgerManifest's scope comment). Extraction failures throw (named,
+  // line-numbered) — fail-closed for the ledger contract path by design.
+  const ledgerEntries = contractConfig.ledger
+    ? extractLedgerEntries(events, contractConfig.ledger.path, process.cwd())
+    : [];
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
   const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
   // implementation constraint #3); splice shape is shared with the retest rebuild
-  // so the two chains cannot drift (review F5).
-  const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
+  // so the two chains cannot drift (review F5). Ledger entries join the same
+  // pre-run.finished splice block (derived events, design §3 traceIndex note).
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...ledgerEntries, ...annotations, ...wired]);
 
   // finishReason (schema 0.0.6): raw-layer inference of how the session ended.
   // Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.

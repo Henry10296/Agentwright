@@ -47,7 +47,13 @@ function isPathLike(value: string): boolean {
     /\.(ts|tsx|js|jsx|mjs|cjs|json|md|txt|py|cs|java|go|rs|rb|php|html|css|scss|vue|yaml|yml|toml|lua|sh|ps1|cpp|h|hpp|sql|xml)$/i.test(value);
 }
 
-function normalizePathKey(value: string): string {
+/**
+ * Shared path normalization key: backslash-collapsed, lowercased. The ledger
+ * extractor (../ledger.ts) consumes this export for its recognition rule — the
+ * design pins "shared normalizePathKey, not a copy" (LEDGER-CONTRACT-DESIGN.md
+ * v0.5 §2 [R4-M16]).
+ */
+export function normalizePathKey(value: string): string {
   return value.replace(/\\/g, "/").toLowerCase();
 }
 
