@@ -22,11 +22,10 @@ import {
 const kind = (...names) => list(ident("kind"), ...names.map((name) => str(name)));
 const ids = (result) => result.value.map((event) => event.id);
 
-test("whitelist is exactly the 19 §3.1 names (17 + references-before @ P4, + completion-claim-consistent @ D v2)", () => {
-  // Deliberate update (candidate D, criteria-frozen §1): completion-claim-consistent
-  // holds the whitelist seat as the commit completion-consistency judgment — the v1
-  // name closing-claim-consistent and its window params were abolished with the
-  // window shape itself (frozen v2 §0), not a semantic edit of any other predicate.
+test("whitelist is exactly the 23 §3.1 names (19 + entry-op/entry-resolves/entry-before-action/entry-after-action @ ledger S2)", () => {
+  // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
+  // entry-* predicates are the ledger adjudication atoms (design §4 机制映射) —
+  // structural, no vocabulary. The 19 previous names keep their semantics.
   assert.deepEqual([...PREDICATES.keys()].sort(), [
     "after",
     "after-strict",
@@ -35,6 +34,10 @@ test("whitelist is exactly the 19 §3.1 names (17 + references-before @ P4, + co
     "before",
     "completion-claim-consistent",
     "count",
+    "entry-after-action",
+    "entry-before-action",
+    "entry-op",
+    "entry-resolves",
     "exists",
     "has-targets",
     "kind",

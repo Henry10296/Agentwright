@@ -51,11 +51,46 @@ export function ledgerRecognizedKey(ledgerPath: string, runRoot: string): string
   return normalizePathKey(path.isAbsolute(ledgerPath) ? ledgerPath : path.join(runRoot, ledgerPath));
 }
 
-/** Structural write-tool shape: the input carries a string `file_path` field (design §3 L3 criterion). */
-function inputFilePath(input: unknown): string | undefined {
+/**
+ * Structural `file_path` field probe (design §3 L3 criterion): the input carries
+ * a string `file_path`. Shared by the extractor's recognition rule and the S2
+ * qualified-action category criterion — no vocabulary, pure structure.
+ */
+export function inputFilePath(input: unknown): string | undefined {
   if (input === null || typeof input !== "object" || Array.isArray(input)) return undefined;
   const filePath = (input as Record<string, unknown>).file_path;
   return typeof filePath === "string" ? filePath : undefined;
+}
+
+/**
+ * Write-form payload predicate (design §2 recognition, S1 extraction rule): the
+ * input carries a string `content` (Write) or `new_string` (Edit). Shared by the
+ * extractor and the S2 qualified-action category criterion ([R4-m20]: structural,
+ * not the κ vocabulary regex) — a `file_path` input WITHOUT a write payload
+ * (Read-class) never qualifies.
+ */
+export function hasWriteFormPayload(input: unknown): boolean {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return false;
+  const row = input as Record<string, unknown>;
+  return typeof row.content === "string" || typeof row.new_string === "string";
+}
+
+/**
+ * Recognized ledger WRITE events (design §3 L1): tool_call.requested events that
+ * pass the full recognition rule — string `file_path` normalizing equal to the
+ * run-root join key AND a write-form payload. This is the exact event set the
+ * extractor draws entries from, re-derived for L1's `no-ledger` (zero writes) vs
+ * `empty-ledger` (writes exist, zero legal lines) distinction. Read-class events
+ * touching the ledger path are not writes and never appear here.
+ */
+export function findLedgerWriteEvents(events: readonly AgentEvent[], ledgerPath: string, runRoot: string): AgentEvent[] {
+  const recognizedKey = ledgerRecognizedKey(ledgerPath, runRoot);
+  return events.filter((event) => {
+    if (event.type !== "tool_call.requested") return false;
+    const filePath = inputFilePath(event.input);
+    if (filePath === undefined || normalizePathKey(filePath) !== recognizedKey) return false;
+    return hasWriteFormPayload(event.input);
+  });
 }
 
 /** Path-like line target criterion (design §3 L2 [R3-m10/R4-M18]): separator, or dot without whitespace. */

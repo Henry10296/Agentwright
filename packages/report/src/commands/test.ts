@@ -87,7 +87,14 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   // working directory in S1 (session-cwd wiring is an S2/S3 item, see
   // buildLedgerManifest's scope comment).
   const ledgerEntries = config.ledger ? extractLedgerEntries(kept, config.ledger.path, process.cwd()) : [];
-  const wired = wireCheckpointsFromConfig(kept, annotations, config);
+  // S2 two-pass wiring ([R4-M15]): entries + runRoot handed to the wire's ledger
+  // pass — same runRoot the extractor used so traceIndex stays comparable.
+  const wired = wireCheckpointsFromConfig(
+    kept,
+    annotations,
+    config,
+    config.ledger ? { entries: ledgerEntries, runRoot: process.cwd() } : undefined
+  );
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
   // contracts never double-count); contract re-declaration + wiring splice before
   // run.finished via the shared assembly helper — same shape as import (review F5).

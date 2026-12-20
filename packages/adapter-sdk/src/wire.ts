@@ -1,7 +1,8 @@
 import { createEventId, type AgentEvent } from "@agentwright/core";
 import type { ContractConfig } from "./contract-config.js";
-import { evaluateContractCheckpoints } from "./eval/index.js";
-import { registerDesugarRule, listDesugarRules, type DesugarRuleShape } from "./eval/desugar.js";
+import { evaluateContractCheckpoints, type LedgerEvalContext } from "./eval/index.js";
+import { checkpointEvaluator, registerDesugarRule, listDesugarRules, type DesugarRuleShape } from "./eval/desugar.js";
+import type { LedgerCheckpointResult, LedgerViolationDetail } from "./eval/ledger-eval.js";
 
 /**
  * Wire engine (SPEC §7.1): contract config -> checkpoint satisfaction events.
@@ -46,9 +47,19 @@ export function listCheckpointRules(): string[] {
 export function wireCheckpointsFromConfig(
   events: AgentEvent[],
   annotations: AgentEvent[],
-  config: ContractConfig
+  config: ContractConfig,
+  ledger?: LedgerEvalContext
 ): AgentEvent[] {
-  const results = evaluateContractCheckpoints(events, annotations, config);
+  // Ledger configs must declare the ledger path the extraction/evaluation pair
+  // keys on (fail-loud, SPEC §7.1 error strategy): ledger-tagged checkpoints
+  // without config.ledger.path is a contract authoring error.
+  if (config.checkpoints.some((checkpoint) => checkpointEvaluator(checkpoint.when.rule) === "ledger") && !config.ledger) {
+    throw new Error(
+      `contract "${config.contractId}" declares ledger-evaluator checkpoints but does not declare config.ledger.path — ` +
+        `add a "ledger": { "path": ... } field to the contract config`
+    );
+  }
+  const results = evaluateContractCheckpoints(events, annotations, config, ledger);
 
   const wired: AgentEvent[] = [];
   for (const result of results) {
@@ -75,15 +86,39 @@ export function wireCheckpointsFromConfig(
     });
   }
 
+  // Ledger violation emission (LEDGER-CONTRACT-DESIGN.md v0.5 §4 ⑤): the wire
+  // layer is the named-FAIL emitter — one contract.violation.raised per per-entry
+  // detail from the ledger branch, emitted BEFORE gate evaluation so the
+  // non-commit gate scan below can see them.
+  const ledgerViolations = results.flatMap((result): readonly LedgerViolationDetail[] =>
+    "violations" in result ? (result as LedgerCheckpointResult).violations : []
+  );
+  const ledgerViolationEvents: AgentEvent[] = ledgerViolations.map((detail): AgentEvent => ({
+    type: "contract.violation.raised",
+    id: createEventId(),
+    runId: events[0]?.runId ?? "",
+    violationId: createEventId(),
+    contractId: config.contractId,
+    checkpointId: detail.checkpointId,
+    targetEventIds: detail.entryEventId ? [detail.entryEventId] : [],
+    severity: "blocking",
+    reason: detail.target ? `${detail.code}:${detail.target}` : detail.code,
+    suggestedFix: detail.suggestedFix,
+    timestamp: detail.timestamp
+  }));
+
   // Gate evaluation (SPEC §7.1): non-commit gates evaluate as passed when the trace
   // raises no matching contract violations — "no violation in scope" is a harness
-  // fact, not a guess. The commit gate evaluates only when the commit checkpoint
-  // landed (inspectTrace reports non-passed commit gates as blockers: PASS precondition).
+  // fact, not a guess. The scan scope includes the ledger violations just derived
+  // (design §4 ⑤: they are not yet in `events`, which still is the pre-splice
+  // stream). The commit gate evaluates only when the commit checkpoint landed
+  // (inspectTrace reports non-passed commit gates as blockers: PASS precondition).
   const violationEventTypes = new Set<string>(["contract.violation.raised"]);
+  const violationScanScope = [...events, ...ledgerViolationEvents];
   const evaluatedGates: AgentEvent[] = [];
   for (const gate of config.gates) {
     if (gate.before === "commit") continue;
-    const anyViolation = events.some((candidate) => violationEventTypes.has(candidate.type));
+    const anyViolation = violationScanScope.some((candidate) => violationEventTypes.has(candidate.type));
     if (anyViolation) continue; // violations present: leave the gate to the gate engine, not the wire
     evaluatedGates.push({
       type: "contract.gate.evaluated",
@@ -123,7 +158,7 @@ export function wireCheckpointsFromConfig(
     });
   }
 
-  return [...wired, ...evaluatedGates];
+  return [...wired, ...ledgerViolationEvents, ...evaluatedGates];
 }
 
 /** κ annotation event types owned by the wiring layer (stripped/re-derived on retest). */

@@ -41,12 +41,12 @@ test("default import contract loads from JSON config", function () {
   assert.equal(config.gates.length, 3);
 });
 
-test("registry exposes the seven shipped rules", function () {
-  // Deliberate update (candidate D v2, criteria-frozen §1): commit-with-completion-claim
-  // holds the seventh rule seat for the default contract's commit checkpoint (the
-  // v1 window rule name was renamed with its abolished shape).
+test("registry exposes the eleven shipped rules", function () {
+  // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
+  // ledger rules join the registry (design §3 L1-L5); the seven previous seats
+  // keep their semantics byte-for-byte.
   const rules = listCheckpointRules();
-  assert.equal(rules.length, 7);
+  assert.equal(rules.length, 11);
   assert.ok(rules.includes("message-sent"));
   assert.ok(rules.includes("anchored-reflection"));
   assert.ok(rules.includes("correction-applied"));
@@ -54,6 +54,10 @@ test("registry exposes the seven shipped rules", function () {
   assert.ok(rules.includes("test-success-after-correction"));
   assert.ok(rules.includes("all-satisfied"));
   assert.ok(rules.includes("commit-with-completion-claim"));
+  assert.ok(rules.includes("ledger-exists"));
+  assert.ok(rules.includes("ledger-plan-covered"));
+  assert.ok(rules.includes("ledger-done-grounded"));
+  assert.ok(rules.includes("ledger-amend-valid"));
 });
 
 test("plain session: only understand_user_intent satisfied", function () {

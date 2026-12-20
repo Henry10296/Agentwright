@@ -26,6 +26,8 @@
 
 **非空洞判定条款（2026-11-26 实测驱动，binding）**：导入 trace 必须携带已声明合同（default import contract），否则 gate 评估空洞（无合同 → 无 gate 被评估 → "没查到问题"被读成"通过"）。实测：未声明合同的 447 事件真实 session 通过了 meta-test（vacuous pass）——这是 false-pass 来源 (i)（合同缺失/太弱）的活体实例。凡导入产物必须声明 default import contract；无合同 trace 的 meta-test 结果必须显式标记 vacuous，不得输出裸 PASS。
 
+**ledger.entry 派生事件与合同配对（2026-12-20 S1+S2，LEDGER-CONTRACT-DESIGN.md v0.5）**：`ledger.entry`（canonical union 在册成员）是**派生事件**——仅当合同配置携带可选 `ledger.path` 字段（contract 0.0.5 additive）时，导入/重测链按识别口径（`tool_call.requested` 的 input.file_path 归一化等于 run_root + ledger.path，写形态 payload；命令形态不认）扫描并解析 JSONL 为逐行 `ledger.entry` 事件，无该字段则零抽取零新事件。重测链先 strip 旧条目再从 stripped body 重推（traceIndex 链内可比，跨链不承诺相等）；坏行在抽取期抛具名错误（含行号，fail-loud）。判定语义见 §7.2。
+
 ## 4. Gate 语义（确定性检查）
 
 六个 fine check，全部确定性规则、跑在 AgentTraceGraph 投影上：✅（`packages/core/src/gate-engine.ts`）
@@ -54,7 +56,7 @@
 - 退出码：`0` 通过 / `2` 行为 blocker / `1` 用法或加载错误。
 - 输出：人读 `blocker:` / `hint:` 行 + `--json`（供其他 agent/CI；`aw test` 与 `aw check` 均支持）+ `--report <md>`。
 - 报告渲染（binding，2026-11-30）：`aw report` 顶部必须有 Verdict 段（gate 判定 + blocker 数 + 具名 blocker）；run status（如 `cancelled`）不得代替 gate 判定呈现；空记录段不得渲染为 "- None" 墙，降级为一行说明并排在合同/门禁内容之后。
-- `aw test --contract <file>`（2026-11-30）：对已有 trace 换合同重测——动态注入 `contract.declared` + κ 接线后投影评估，不改写盘面 trace。同一 trace 可对多份合同分别测。
+- `aw test --contract <file>`（2026-11-30）：对已有 trace 换合同重测——动态注入 `contract.declared` + κ 接线后投影评估，不改写盘面 trace。同一 trace 可对多份合同分别测。合同携带 `ledger.path` 时重测链同导入链口径重推 `ledger.entry`（S2）；随包分发 ledger 合同预设（`contract.cc-import-ledger`：默认 checkpoint 全量 + ledger 四 checkpoint，commit `of` 含全部九项），`ledgerImportContractConfig()` 程序化可取。
 - 🚧 `aw init` 默认 contract 生成（dogfooding 数据驱动调优，Sprint 3）。
 
 ## 6. MCP 契约 ✅
@@ -74,7 +76,15 @@
 - **诚实红线**：接线只判"位置 + 类别"（时间窗/引用解析），不校验内容语义；无证据 → pending → commit gate 拦（不为出绿放宽判据）。verify 判据含 `acceptSessionAnyTest`（默认开，用户拍板 2026-11-30）：全会话存在配对成功的测试/校验事件即满足——语义边界 = **一次成功测试即可，不要求与反省相关**（已知放宽，配置可关）；测试词表 `spec` 已加词边界（"inspection/specific" 不再误命中）。
 - **判据对称原则（binding，2026-12-02 用户拍板形状 A）**：位置判据必须对"先声明后动作"与"先动作后总结"两种诚实工作流形态对称；单向判据 = 默认偏剂，须在 args 显式声明并给理由。declare 落地形态 = 补第三判据 `acceptActionBefore`："声明**引用的**动作经 ReferenceIndex 解析命中**且**发生在声明之前"（复合谓词，设计稿 `docs/research-scan/EVALUATOR-DESIGN.md` §8.1）。**默认值 = true、类别语义落点 = wire 裁决侧（requested 且有 completed 对子 = 动作事件，κ 侧零改动）均 2026-12-02 用户拍板**；残余敞口（"叫停前已交总结报告"型中断）留补测。P4 已落（2026-12-02）：default-import-contract.json declare 项显式写 `acceptActionBefore:true`；类别语义扩展落 kernel `kind` 谓词 `edit-tool` 分支（requested 含 completed 对子即动作；`any-tool` 不扩——rule 4 冻结；`validation` 无 requested 形态；裸类型名 `tool_call.requested` 是类型过滤不设对子要求）。
 - **commit 完成宣告一致性判据（binding，2026-12-02 候选 D 落地 / 2026-12-03 v1 窗口形态验收 FAIL 后重做为 v2，合同语义重定义）**：默认导入合同 commit checkpoint 满足条件 = `all-satisfied`（五 checkpoint）∧ `completion-claim-consistent`（完成宣告一致性）。判据语义唯一权威 = `test-results/d2-completion-claim/criteria-frozen.md`（v2 冻结先于实现；v1 判据件 `test-results/d-closing-claim/` 与验收产物 `test-results/d-closing-acceptance/` 原样留档零改动）：① **宣告存在（全 trace，无位置约束）** = 任意位置的 `reflection.created` κ 候选（判据原料 **reflection-only**，claim.created 无 targetEventIds 不入判据）且 targetEventIds 非空；② **一致性** = 其 targetEventIds 至少一个解析回真实事件 id、时间戳严格早于宣告（references-before 语义复用）。v1 的末段窗口与 `windowSize`/`minChars` 参数整体废止（v1 验收假拒绝 12/13 破"不升"线，结构性根因 = κ 候选只在中段 REFLECTION 形文本、任何固定窗口起点都在同一深度重建同一洞——"宣告位置"不在冻结原料面上，位置代理放弃）。entry 组装（§3.3 显式声明）：命中证据 = 最早一条同时满足存在性+一致性的宣告（trace 序 first-hit），evidenceIds = [reflection.id]，targetEventIds = 解析命中在先 id 集（去重、首现序），timestamp = 宣告时刻。语义让步（如实登记，验收单列）：位置约束取消后中段真实工作反思（targets 在先可解析）即满足存在性——这不是回归漏洞，是"宣告位置不可判定"前提下的诚实语义；判据的真实咬合面 = ① 伪造宣告引用不存在事件（无合格候选即拦）② 零宣告过门（全程无 κ 候选即拦）。已知限制（沿 v1 登记，不改判据）：只查在先可解析、不查语义相关（无关工作项擦边为已声明放宽）；κ 层 4000 字符截断视图下丢宣告形态单列计数。版本：REGISTRY_VERSION 维持 2（v1 未 commit，不二次 bump）+ PINNED_HASH 重钉（bump 协议）；contractVersion 与 TRACE_SCHEMA_VERSION 不动。
-- **JSON 配置面报错策略（2026-12-02 登记，P2 起，行为变更）**：JSON 合同出现未知 rule / 非法 args → 显式报错指路，废止现状 silent-pending 与防御性默认（adapter-sdk wire.ts "unknown rule: stays pending, never guessed" / role、min、actionKinds、accept* 的默认回退）；默认合同六规则齐全无感，自定义配置按本条行为变更对待。自定义规则扩展位不破：`registerCheckpointRule` 同时注册求值语义与反解形态（per-rule 注册表，CONTRACTS.md:54 承诺继续成立）。
+- **JSON 配置面报错策略（2026-12-02 登记，P2 起，行为变更）**：JSON 合同出现未知 rule / 非法 args → 显式报错指路，废止现状 silent-pending 与防御性默认（adapter-sdk wire 层未知规则静默 pending 的回退已废止）；默认合同六规则齐全无感，自定义配置按本条行为变更对待。自定义规则扩展位不破：`registerCheckpointRule` 同时注册求值语义与反解形态（per-rule 注册表，CONTRACTS.md:54 承诺继续成立）。
+
+### 7.2 账本对账制合同（ledger contract，2026-12-20 S1+S2 落地；设计权威 LEDGER-CONTRACT-DESIGN.md v0.5，只对账不验语义）
+
+- **三段生命周期**：agent 在会话内对合同声明路径（默认 `.agentwright/ledger.jsonl`）用 Write/Edit 写 JSONL 账本——`plan`（开工声明，必须写在它覆盖的动作**之前**，trace 序）/ `amend`（改账留痕，supersedes 引用**当前存活** plan，归一化 = 反斜杠折叠 + `./` 剥除、**大小写敏感**）/ `done`（收尾报完成，解析回 trace 序在先的真实动作）。账本不写时间，序全靠 trace index。
+- **六条对账规则（全部确定性；具名 FAIL 走 `contract.violation.raised`，severity blocking，reason = code 或 code:target）**：L1 存在性（无合法写事件 = `no-ledger`；有写事件零条目 = `empty-ledger`）；L2 格式（op 枚举大小写敏感；target 必须 path-like；重复 plan 有状态去重、死 target 重 plan 由 L3 首动作读法裁决）；L3 计划覆盖（每条存活 plan 的归一化全路径 target 必须解析到该路径上「input 含 file_path + 写形态 payload + 有 completed 对子」的合格动作，且**首个**合格动作在 plan 之后——先动手后补 plan = `plan-unfulfilled:<target>`；账本文件自身条目按 ingestion 同口径排除；账本写事件恒不作合格动作）；L4 完成对账（done 集为空 = `no-valid-completion`；非空时每条 done 的 target 须有 trace 序在先的合格动作，只被 Read 过不算；L3/L4 结构判据同一把尺）；L5 改账合法性（supersedes 未命中存活集 = `amend-no-target:<s>`）；L6 gate 组装（ledger 合同 = 默认 checkpoint 全量 + ledger 四 checkpoint 叠加，commit `of` 必须含全部——`all-satisfied` 吃合并 satisfied map）。
+- **trace 序口径（binding）**：比较只用 `ledger.entry.traceIndex` 字段（抽取时在 splice 前源流上计算）与动作事件的源流 index，**绝不用时间戳**（同回合并行干活 + 记账的确定性要求）；解析 = 归一化全路径在 reference index 上精确键直查（非子串扫描），target 须与工具调用 input 路径同串形态（合同注记教 agent 抄原样路径串）；类目判据 = 结构判据（file_path + 写 payload + completed 对子），不复用 κ 词表。
+- **求值结构（[R4-M15] 两遍求值）**：一次求值两遍——ledger 四 checkpoint 先行（floor=1 独立 index 图）→ 默认五拷贝按默认 floor 单图求值（与默认合同 replay 同口径）→ commit checkpoint 最后评、吃合并 satisfied map。violation 发射先于 gate 评估入 events（非 commit gate 的 violation 检查必须吃到，否则具名信息被自动 passed 吞掉）。REGISTRY_VERSION bump + regen 重钉与 TRACE_SCHEMA_VERSION 0.0.7 已随 S2 走 bump 协议。
+- **已知限制（v1 显式登记，不补偿）**：不验账本内容的语义真伪、不做 trace→ledger 反向覆盖（"做的都报了" v2 再议）、中断/多窗会话 FAIL 是设计行为、post-done 补刀零检查、全弃会话（无 done）FAIL、命令 target 不支持、Makefile 级无分隔符无点号 target FAIL（写 `./Makefile` 形态即合法）。
 
 ## 8. 版本与兼容策略
 

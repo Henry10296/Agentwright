@@ -147,7 +147,17 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     ? extractLedgerEntries(events, contractConfig.ledger.path, process.cwd())
     : [];
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
-  const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
+  // S2 (LEDGER-CONTRACT-DESIGN.md §4 [R4-M15]): the extracted entries feed the
+  // wire's ledger evaluation pass — same runRoot the extractor used, so
+  // entry.traceIndex values stay comparable to the source-stream indices the
+  // evaluator resolves actions by. Absent for every contract without ledger
+  // rules (default path unchanged).
+  const wired = wireCheckpointsFromConfig(
+    events,
+    annotations,
+    contractConfig,
+    contractConfig.ledger ? { entries: ledgerEntries, runRoot: process.cwd() } : undefined
+  );
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
   // implementation constraint #3); splice shape is shared with the retest rebuild
   // so the two chains cannot drift (review F5). Ledger entries join the same

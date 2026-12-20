@@ -36,18 +36,18 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed). */
-export const REGISTRY_VERSION = 2;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5). */
+export const REGISTRY_VERSION = 3;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero
  * placeholder until `scripts/research/regen-registry-hash.mjs` pins it (and the
  * only legitimate way to change it).
  */
-export const PINNED_HASH = "5b86703536322dbd152c10574bc31b330383b0b3a9f53d717f9602d6a566af02";
+export const PINNED_HASH = "42ea729d80714fc650b10e861514089593d2542feef1b13d0d6032e310716fa6";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
-export const TRACE_SCHEMA_VERSION = "0.0.6";
+export const TRACE_SCHEMA_VERSION = "0.0.7";
 
 /** Provenance stamp written onto every judgment output (test results + reports). */
 export type JudgedWith = {
@@ -110,7 +110,7 @@ function registryFingerprint(): string {
     lines.push(`predicate ${name}`, normalizedSource(impl.toString()));
   }
   for (const [name, shape] of listDesugarRuleShapes()) {
-    lines.push(`rule ${name}`, `entry=${shape.entry}`, normalizedSource(shape.tree.toString()));
+    lines.push(`rule ${name}`, `entry=${shape.entry}`, `evaluator=${shape.evaluator ?? "default"}`, normalizedSource(shape.tree.toString()));
     lines.push(shape.fallback ? `fallback ${normalizedSource(shape.fallback.toString())}` : "fallback null");
   }
   return lines.join("\n");

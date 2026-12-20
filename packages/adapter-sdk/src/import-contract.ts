@@ -1,6 +1,7 @@
 import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type RunStatus } from "@agentwright/core";
 import { parseContractConfig, type ContractConfig } from "./contract-config.js";
 import defaultImportContractJson from "./default-import-contract.json" with { type: "json" };
+import ledgerImportContractJson from "./ledger-import-contract.json" with { type: "json" };
 
 /**
  * Build a contract.declared event from a validated ContractConfig (SPEC §7.1).
@@ -44,6 +45,17 @@ export function contractEventFromConfig(config: ContractConfig, runId: string, t
 /** The shipped default import contract (JSON config, replaceable via --contract). */
 export function defaultImportContractConfig(): ContractConfig {
   return parseContractConfig(defaultImportContractJson);
+}
+
+/**
+ * The shipped ledger reconciliation contract (LEDGER-CONTRACT-DESIGN.md v0.5 §5
+ * 组合语义): the default contract's checkpoints copied verbatim PLUS the four
+ * ledger checkpoints, with the commit checkpoint's `of` listing all nine ids
+ * ([R B5] — all-satisfied must eat the merged set). Pair it with `ledger.path`
+ * extraction: a session without a ledger fails named (`no-ledger`) by design.
+ */
+export function ledgerImportContractConfig(): ContractConfig {
+  return parseContractConfig(ledgerImportContractJson);
 }
 
 /**
