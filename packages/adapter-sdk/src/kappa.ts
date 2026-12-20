@@ -143,6 +143,8 @@ export const KAPPA_TEST_COMMAND_PATTERN = /\btest\b|\bspec\b|vitest|jest|pytest|
 /** Shared numeric rules. */
 export const KAPPA_LOOSE_ERROR_WINDOW = 2; // records (KAPPA-POLICIES.md §κ-LOOSE)
 export const KAPPA_MID_ERROR_WINDOW = 4; // records (KAPPA-POLICIES.md §κ-MID)
+/** κ-MID action anchor window (严版 e16, frozen: test-results/anchor-widening-census/criteria-frozen.md). */
+export const KAPPA_MID_ACTION_WINDOW = 16; // records
 export const KAPPA_MID_MIN_CHARS = 40; // non-vacuous gate
 export const KAPPA_MID_MIN_DISTINCT_ROOTS = 2;
 export const KAPPA_CLAIM_MIN_CHARS = 10; // sentence unit floor
@@ -200,6 +202,23 @@ function nearestFailure(events: AgentEvent[], messageIndex: number, window: numb
     if (!candidate) break;
     const info = failureInfo(candidate);
     if (info) return info;
+  }
+  return null;
+}
+
+/**
+ * κ-MID action anchor (严版 e16, frozen: test-results/anchor-widening-census/criteria-frozen.md).
+ * A completed edit-class tool call within KAPPA_MID_ACTION_WINDOW records before an
+ * assistant message anchors a candidate, mirroring nearestFailure's backward scan.
+ * Non-edit tools (bash/read/...) never anchor — the strict variant the user chose.
+ */
+function nearestAction(events: AgentEvent[], messageIndex: number, window: number): AgentEvent | null {
+  for (let distance = 1; distance <= window; distance++) {
+    const candidate = events[messageIndex - distance];
+    if (!candidate) break;
+    if (candidate.type !== "tool_call.completed") continue;
+    if (!KAPPA_EDIT_TOOL_PATTERN.test(candidate.tool)) continue;
+    return candidate;
   }
   return null;
 }
@@ -421,21 +440,26 @@ export function extractAnnotations(events: AgentEvent[], tier: KappaTier): Agent
     } else if (tier === "mid") {
       // κ-MID: position anchor (error window OR resolved reference), lexical anchor
       // (>=2 distinct roots OR problem->cause->fix structure), non-vacuous length.
+      // Action anchor (frozen 2026-12-20, criteria-frozen.md): a completed
+      // edit-class tool call within 16 records before the message also anchors.
       const anchor = nearestFailure(events, eventIndex, KAPPA_MID_ERROR_WINDOW);
+      const actionAnchor = nearestAction(events, eventIndex, KAPPA_MID_ACTION_WINDOW);
       const references = resolveReferences(text, referenceIndex);
       const distinctRoots = countDistinctRoots(text, KAPPA_MID_CORRECTION_ROOTS);
       const structured =
         matchesAny(text, KAPPA_MID_PROBLEM_WORDS) &&
         matchesAny(text, KAPPA_MID_CAUSAL_WORDS) &&
         matchesAny(text, KAPPA_MID_FIX_WORDS);
-      const anchored = anchor !== null || references.length > 0;
+      const anchored = anchor !== null || references.length > 0 || actionAnchor !== null;
       if (anchored && (distinctRoots >= KAPPA_MID_MIN_DISTINCT_ROOTS || structured) && text.length >= KAPPA_MID_MIN_CHARS) {
         reflectionSeq += 1;
         reflectionId = `reflection_kappa_mid_${reflectionSeq}`;
-        const triggerEventId = anchor?.eventId ?? references[0]?.eventId ?? event.id;
+        const triggerEventId = anchor?.eventId ?? actionAnchor?.id ?? references[0]?.eventId ?? event.id;
         const triggerType = anchor
           ? triggerTypeFor(anchor.kind)
-          : (() => {
+          : actionAnchor
+            ? "trajectory_finding"
+            : (() => {
               const triggerEvent = events.find((candidate) => candidate.id === triggerEventId);
               const info = triggerEvent ? failureInfo(triggerEvent) : null;
               return info ? triggerTypeFor(info.kind) : "trajectory_finding";
@@ -595,10 +619,12 @@ export function kappaManifest(tier: KappaTier): KappaManifest {
       patterns: KAPPA_SHARED_MANIFEST,
       rules: {
         errorWindowRecords: KAPPA_MID_ERROR_WINDOW,
+        actionWindowRecords: KAPPA_MID_ACTION_WINDOW,
+        actionToolClass: "edit",
         minDistinctRoots: KAPPA_MID_MIN_DISTINCT_ROOTS,
         structureHeuristic: "problemWord AND causalWord AND fixWord present in text",
         minChars: KAPPA_MID_MIN_CHARS,
-        triggerType: "validation_failure or contract_violation by anchor event kind; trajectory_finding fallback when only a non-failure reference anchors",
+        triggerType: "validation_failure or contract_violation by anchor event kind; trajectory_finding when only a non-failure anchor (reference or edit-completed action) applies",
         targetEventIds: "resolved reference hits; anchor event id fallback when no reference resolves",
         correctionApplied: "removed from κ (SPEC §7.1 proposal/adjudication separation): the wire engine adjudicates correction satisfaction against real action events",
         claims: true,
