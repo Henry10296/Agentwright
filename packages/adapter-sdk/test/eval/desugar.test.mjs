@@ -154,13 +154,44 @@ test("malformed args throw with the rule name in the message", () => {
   assert.throws(() => desugarRule({ rule: "all-satisfied", args: { of: [] } }), /args\.of/);
 });
 
-test("registry lists exactly the six shipped rules, sorted", () => {
+test("registry lists exactly the seven shipped rules, sorted", () => {
+  // Deliberate update (candidate D v2, criteria-frozen §1): commit-with-completion-claim
+  // holds the seventh rule seat — the default contract's commit checkpoint is
+  // all-satisfied ∧ completion-claim-consistent. The six previous rules keep their
+  // trees byte-for-byte; the v1 window rule name was renamed with its shape.
   assert.deepEqual(listDesugarRules(), [
     "all-satisfied",
     "anchored-reflection",
+    "commit-with-completion-claim",
     "correction-applied",
     "message-sent",
     "test-success-after-correction",
     "tool-completed-after-reflection"
   ]);
+});
+
+test("commit-with-completion-claim expands to all-satisfied ∧ completion-claim-consistent (candidate D v2)", () => {
+  // Frozen shape (criteria-frozen v2 §1): satisfied atoms ahead of the declaration
+  // scan; `of` is the only author-facing arg (v1's windowSize/minChars defaults and
+  // their validation cells were abolished with the window itself, frozen §0);
+  // entry = completion-claim.
+  const program = desugarRule({
+    rule: "commit-with-completion-claim",
+    args: { of: ["cp-1", "cp-2"] }
+  });
+  assert.equal(program.entry, "completion-claim");
+  assert.deepEqual(
+    program.tree,
+    list(
+      ident("all"),
+      list(ident("satisfied"), ident("cp-1")),
+      list(ident("satisfied"), ident("cp-2")),
+      list(ident("completion-claim-consistent"), ident(ANCHOR_IDENT))
+    )
+  );
+});
+
+test("commit-with-completion-claim rejects a missing `of` loud (SPEC fail-loud binding)", () => {
+  assert.throws(() => desugarRule({ rule: "commit-with-completion-claim" }), /args\.of is required/);
+  assert.throws(() => desugarRule({ rule: "commit-with-completion-claim", args: { of: [] } }), /args\.of/);
 });

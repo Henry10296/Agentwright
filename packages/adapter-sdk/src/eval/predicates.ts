@@ -17,9 +17,10 @@ import type { TraceGraph } from "./index.js";
  * and reference scans ("after", "after-strict", "before", "references",
  * "references-before", "resolves", "references-pair", "session-any") evaluate to
  * "hit" (one event or null);
- * judgments ("exists", "all", "any", "count", "not", "satisfied", "has-targets")
- * evaluate to "bool". Coercion is explicit: toBool accepts every shape, toEvents
- * accepts "events"/"hit" and throws on "bool" (fail-loud, no silent guessing).
+ * judgments ("completion-claim-consistent", "exists", "all", "any", "count", "not",
+ * "satisfied", "has-targets") evaluate to "bool". Coercion is explicit: toBool
+ * accepts every shape, toEvents accepts "events"/"hit" and throws on "bool"
+ * (fail-loud, no silent guessing).
  *
  * Anchor convention (§3.1): the first argument of positional predicates names an
  * anchor entity. The reserved ident R (ANCHOR_IDENT) binds to the κ reflection
@@ -320,6 +321,65 @@ function predReferencesBefore(args: readonly Sexpr[], env: PredEvalEnv): EvalRes
   return hitResult(null);
 }
 
+/**
+ * Completion-claim consistency (candidate D v2, contract-semantics redesign): the
+ * sole semantic authority is the frozen criteria file
+ * `test-results/d2-completion-claim/criteria-frozen.md` §1 — this predicate is a
+ * restricted transcription of it, not a reinterpretation.
+ *
+ * Signature: (completion-claim-consistent anchor), arity 1, no window parameters.
+ * The anchor is the κ reflection candidate under iteration, so the evaluator's
+ * candidate loop (κ trace order, first-hit-wins) makes the first passing anchor
+ * the *earliest* qualifying declaration — exactly §1.3's "最早一条宣告（trace 序
+ * first-hit）".
+ *
+ * v1→v2 shape change (frozen §0, registered pre-implementation): v1's tail
+ * closing window (closingWindowStart + windowSize/minChars) is abolished. v1
+ * acceptance failed on a structural false-rejection root cause (12/13): κ
+ * candidates live in mid-trace REFLECTION-shaped text, so the tail window
+ * excluded them all, and any fixed N rebuilds the same hole at a different
+ * depth — "is the declaration in a closing position" is not decidable on the
+ * frozen material surface (reflection-only, review F7), so the position proxy
+ * is dropped and declarations qualify at any trace position.
+ *
+ * Per candidate (§1.1-§1.2):
+ * 1. existence (full trace, no position constraint): the anchor must be a
+ *    reflection.created (κ candidate; judgment material is reflection-only —
+ *    claim.created carries no targetEventIds and never enters this criterion,
+ *    review F7) with non-empty targetEventIds (has-targets parity, wire.ts:73-78).
+ * 2. consistency: at least one target resolves through the graph id index to a
+ *    real event strictly earlier than the declaration (references-before
+ *    semantics reused per §1.2: targetEventIds → id index → strict <). The first
+ *    resolved earlier target is noted as the hit evidence.
+ *
+ * Declared semantic concession (frozen §1, accepted not compensated): with the
+ * position constraint gone, a mid-trace work reflection whose targets resolve
+ * strictly earlier satisfies existence — honest under "declaration position is
+ * undecidable", not a regression hole; candidate quality goes to the acceptance
+ * sampling.
+ *
+ * Known limits, declared by the frozen file and intentionally not compensated
+ * here: resolution checks "resolvable + earlier", not semantic relatedness
+ * (unrelated-work-item adjacency is a declared relaxation); the κ-layer 4000-char
+ * truncated view can lose a declaration (structural, counted separately in
+ * acceptance).
+ */
+function predCompletionClaimConsistent(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "completion-claim-consistent", 1);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null || anchor.type !== "reflection.created") return boolResult(false);
+  const targets = targetEventIdsOf(anchor);
+  if (targets.length === 0) return boolResult(false); // has-targets (§1.1), non-resolution checks stay has-targets' own
+  for (const targetId of targets) {
+    const event = env.ctx.graph.byId.get(targetId);
+    if (event && event.timestamp < anchor.timestamp) {
+      env.noteHit(event);
+      return boolResult(true);
+    }
+  }
+  return boolResult(false); // targets exist but none resolves strictly earlier (§1.2)
+}
+
 function predResolves(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   requireArity(args, "resolves", 2);
   const text = atomText(args[0]!, "literal string");
@@ -411,7 +471,7 @@ function predSatisfied(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   return boolResult(env.ctx.satisfied.has(checkpointId));
 }
 
-/** All 18 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4). */
+/** All 19 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4, + completion-claim-consistent @ D v2). */
 export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImpl>([
   ["kind", predKind],
   ["exists", predExists],
@@ -426,6 +486,7 @@ export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImp
   ["any", predAny],
   ["references-pair", predReferencesPair],
   ["has-targets", predHasTargets],
+  ["completion-claim-consistent", predCompletionClaimConsistent],
   ["test-success", predTestSuccess],
   ["session-any", predSessionAny],
   ["count", predCount],

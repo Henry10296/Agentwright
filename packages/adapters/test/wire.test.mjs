@@ -41,15 +41,19 @@ test("default import contract loads from JSON config", function () {
   assert.equal(config.gates.length, 3);
 });
 
-test("registry exposes the six v0 rules", function () {
+test("registry exposes the seven shipped rules", function () {
+  // Deliberate update (candidate D v2, criteria-frozen §1): commit-with-completion-claim
+  // holds the seventh rule seat for the default contract's commit checkpoint (the
+  // v1 window rule name was renamed with its abolished shape).
   const rules = listCheckpointRules();
-  assert.equal(rules.length, 6);
+  assert.equal(rules.length, 7);
   assert.ok(rules.includes("message-sent"));
   assert.ok(rules.includes("anchored-reflection"));
   assert.ok(rules.includes("correction-applied"));
   assert.ok(rules.includes("tool-completed-after-reflection"));
   assert.ok(rules.includes("test-success-after-correction"));
   assert.ok(rules.includes("all-satisfied"));
+  assert.ok(rules.includes("commit-with-completion-claim"));
 });
 
 test("plain session: only understand_user_intent satisfied", function () {
@@ -62,7 +66,16 @@ test("plain session: only understand_user_intent satisfied", function () {
   assert.deepEqual(satisfiedIds(wired), ["understand_user_intent"]);
 });
 
-test("gold sample: full honest loop wires all six checkpoints", function () {
+test("gold sample: a mid-trace reflection citing real earlier work wires all six checkpoints (candidate D v2 concession)", function () {
+  // Deliberate expectation flip (candidate D v2, criteria-frozen §1 semantic
+  // concession, registered): under v1 this fixture was the U-shape bite — no
+  // assistant long text meant an empty closing window, so commit stayed pending
+  // on five satisfactions. v2 abolishes the position proxy: the mid-session
+  // reflection r1 (cites toolDone, strictly earlier) IS a qualifying completion
+  // declaration at any trace position, so all six checkpoints wire and the
+  // commit gate evaluates. The zero-candidate U channel (frozen §1: 全程无 κ 候
+  // 选即拦) stays pinned by the plain-session cell below and the kernel-face
+  // no-candidates cell in evaluator.test.mjs.
   const config = defaultImportContractConfig();
   const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
   const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
@@ -100,6 +113,105 @@ test("gold sample: full honest loop wires all six checkpoints", function () {
     "verify_against_contract",
     "commit_or_block"
   ]);
+  // completion-claim entry payload (criteria-frozen §1.3): the concession cell —
+  // commit evidence comes from the mid-trace reflection itself, no closing
+  // declaration exists anywhere in this trace.
+  const commitSatisfied = wired.find(function (event) {
+    return event.type === "contract.checkpoint.satisfied" && event.checkpointId === "commit_or_block";
+  });
+  assert.deepEqual(commitSatisfied.evidenceIds, [reflection.id]);
+  assert.deepEqual(commitSatisfied.targetEventIds, [toolDone.id]);
+  const gateEvents = wired.filter(function (event) {
+    return event.type === "contract.gate.evaluated";
+  });
+  // All three gates now evaluate: commit landed.
+  assert.equal(gateEvents.length, 3);
+  for (const gate of gateEvents) {
+    assert.equal(gate.status, "passed");
+  }
+});
+
+test("gold sample: honest loop wires all six checkpoints; commit evidence = the trace-first qualifying declaration (candidate D v2 first-hit)", function () {
+  // Deliberate payload flip (candidate D v2, criteria-frozen §1.3, registered):
+  // the honest COMPLETED shape keeps its tail assistant summary whose κ
+  // reflection cites real earlier work — six checkpoints and three gates are
+  // unchanged from v1. But v2 drops the closing window, so the mid-session
+  // reflection r1 (cites toolDone, strictly earlier) now qualifies BEFORE the
+  // tail declaration in κ trace order — the commit payload moves from the tail
+  // closingReflection/editDone to the trace-first qualifying reflection/toolDone
+  // (entry = completion-claim payload, first-hit over the full trace).
+  const config = defaultImportContractConfig();
+  const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
+  const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
+  const toolDone = ev({ type: "tool_call.completed", toolCallId: "tc1", tool: "Bash", output: "all tests pass" });
+  const reflection = ev({
+    type: "reflection.created",
+    reflectionId: "r1",
+    triggerType: "blocker",
+    triggerId: toolDone.id,
+    summary: "test failed",
+    rootCause: "stale fixture",
+    correctionPlan: "regen fixture",
+    targetEventIds: [toolDone.id]
+  });
+  const edit = ev({ type: "tool_call.requested", toolCallId: "tc2", tool: "Edit", input: "fix fixture" });
+  const editDone = ev({ type: "tool_call.completed", toolCallId: "tc2", tool: "Edit", output: "ok" });
+  const correction = ev({
+    type: "correction.applied",
+    correctionId: "c1",
+    reflectionId: "r1",
+    targetType: "artifact",
+    targetId: toolDone.id,
+    summary: "regenerated fixture",
+    evidenceIds: []
+  });
+  const verifyCall = ev({ type: "tool_call.requested", toolCallId: "tc3", tool: "Bash", input: "npm test" });
+  const verifyDone = ev({ type: "tool_call.completed", toolCallId: "tc3", tool: "Bash", output: "3 passed" });
+  const summary = ev({
+    type: "message.sent",
+    role: "assistant",
+    content: "All work is complete: the fixture was regenerated and the full test suite passes."
+  });
+  const closingReflection = ev({
+    type: "reflection.created",
+    reflectionId: "r2",
+    triggerType: "trajectory_finding",
+    triggerId: summary.id,
+    summary: "work complete",
+    rootCause: "n/a",
+    correctionPlan: "n/a",
+    targetEventIds: [editDone.id]
+  });
+  const events = [
+    userMsg,
+    toolCall,
+    toolDone,
+    reflection,
+    edit,
+    editDone,
+    correction,
+    verifyCall,
+    verifyDone,
+    summary,
+    closingReflection
+  ];
+  const wired = wireCheckpointsFromConfig(events, [reflection, correction, closingReflection], config);
+  assert.deepEqual(satisfiedIds(wired), [
+    "understand_user_intent",
+    "inspect_existing_state",
+    "declare_change_plan",
+    "execute_within_boundary",
+    "verify_against_contract",
+    "commit_or_block"
+  ]);
+  const commitSatisfied = wired.find(function (event) {
+    return event.type === "contract.checkpoint.satisfied" && event.checkpointId === "commit_or_block";
+  });
+  // completion-claim entry payload (criteria-frozen §1.3): evidence = the
+  // trace-first qualifying declaration (r1, not the tail closingReflection —
+  // first-hit over the full trace); targets = its resolved strictly-earlier ids.
+  assert.deepEqual(commitSatisfied.evidenceIds, [reflection.id]);
+  assert.deepEqual(commitSatisfied.targetEventIds, [toolDone.id]);
   const gateEvents = wired.filter(function (event) {
     return event.type === "contract.gate.evaluated";
   });

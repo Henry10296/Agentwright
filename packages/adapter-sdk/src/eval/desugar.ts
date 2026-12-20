@@ -18,7 +18,7 @@ import { ident, list, num, str, type Sexpr } from "./reader.js";
  * The six shipped expansions are the §5 equivalence table; entry assembly per
  * rule is the §3.3 table, carried as an EntryAssembly tag the evaluator executes.
  */
-export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors";
+export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors" | "completion-claim";
 
 export type DesugaredRule = {
   readonly rule: string;
@@ -224,6 +224,28 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
         // contract instead (fail-loud, §4).
         const required = optStringArray("all-satisfied", args, "of");
         return list(ident("all"), ...required.map((checkpointId) => list(ident("satisfied"), ident(checkpointId))));
+      }
+    }
+  ],
+  [
+    "commit-with-completion-claim",
+    {
+      entry: "completion-claim",
+      tree: (args) => {
+        // Candidate D v2 (criteria-frozen, test-results/d2-completion-claim/criteria-frozen.md §1):
+        // commit = all-satisfied(`of`) ∧ completion-claim-consistent. The satisfied
+        // atoms evaluate ahead of the declaration scan; the evaluator's candidate
+        // loop then supplies κ reflections in trace order, so the first anchor at
+        // any trace position with targets resolving strictly earlier wins — the
+        // frozen §1.3 "最早一条宣告（trace 序 first-hit）". v1's tail window and
+        // its windowSize/minChars args are abolished (frozen §0: position proxy
+        // dropped); `of` is the only author-facing arg.
+        const required = optStringArray("commit-with-completion-claim", args, "of");
+        return list(
+          ident("all"),
+          ...required.map((checkpointId) => list(ident("satisfied"), ident(checkpointId))),
+          list(ident("completion-claim-consistent"), ident(ANCHOR_IDENT))
+        );
       }
     }
   ]

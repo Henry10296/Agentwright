@@ -245,3 +245,68 @@ test("rule 5 loop branch wins before the session fallback runs (fallback is not 
   assert.deepEqual(satOf(wired, "cp_ver").evidenceIds, ["t-1"]);
   assert.equal(satOf(wired, "cp_ver").timestamp, 320);
 });
+
+// --- commit-with-completion-claim (candidate D v2, criteria-frozen §1): entry
+// --- assembly + candidate-loop cells on the kernel face.
+
+const commitProgram = () =>
+  desugarRule({ rule: "commit-with-completion-claim", args: { of: ["cp-up"] } });
+
+test("completion-claim entry payload: evidence = the declaration, targets = resolved earlier ids (§1.3)", () => {
+  const events = [
+    msg("m1", "user", "fix it", 10),
+    completed("c1", "tc-1", "write-file", "ok", 20),
+    completed("c2", "tc-2", "write-file", "ok", 25)
+  ];
+  const annotations = [reflection("R1", ["c1", "c2"], 35)];
+  const ctx = makeCtx(events, {
+    annotations,
+    satisfied: new Map([["cp-up", { evidenceIds: ["m1"], targetEventIds: ["m1"], timestamp: 10 }]])
+  });
+  const outcome = evaluateProgram(commitProgram(), ctx);
+  assert.equal(outcome.satisfied, true);
+  // The declaration itself is the evidence; both strictly-earlier resolved
+  // targets land in targetEventIds (first-occurrence order); timestamp = the
+  // declaration's own — NOT the old merged-anchor shape.
+  assert.deepEqual(outcome.entry, { evidenceIds: ["R1"], targetEventIds: ["c1", "c2"], timestamp: 35 });
+});
+
+test("completion-claim first-hit: the earliest qualifying declaration wins (trace-order loop)", () => {
+  const events = [
+    msg("m1", "user", "fix it", 10),
+    completed("c1", "tc-1", "write-file", "ok", 20),
+    completed("c2", "tc-2", "write-file", "ok", 40)
+  ];
+  // R1@35 qualifies on c1@20; R2@55 would qualify on c2@40 — trace-order
+  // first-hit-wins must land on R1, not R2 (no window involved in v2).
+  const annotations = [reflection("R1", ["c1"], 35), reflection("R2", ["c2"], 55)];
+  const ctx = makeCtx(events, {
+    annotations,
+    satisfied: new Map([["cp-up", { evidenceIds: ["m1"], targetEventIds: ["m1"], timestamp: 10 }]])
+  });
+  const outcome = evaluateProgram(commitProgram(), ctx);
+  assert.deepEqual(outcome.entry, { evidenceIds: ["R1"], targetEventIds: ["c1"], timestamp: 35 });
+});
+
+test("completion-claim pending cells: no candidates, unresolvable-only candidates, unmet upstream", () => {
+  const upstream = new Map([["cp-up", { evidenceIds: ["m1"], targetEventIds: ["m1"], timestamp: 10 }]]);
+  // U-shape: upstream satisfied, zero candidates -> pending (no declaration anywhere)
+  const noDecl = makeCtx([msg("m1", "user", "fix it", 10), completed("c1", "tc-1", "write-file", "ok", 20)], {
+    satisfied: upstream
+  });
+  assert.deepEqual(evaluateProgram(commitProgram(), noDecl), { satisfied: false, entry: null });
+  // candidates exist but every anchor fails the declaration clauses: ghosts and
+  // targetless reflections never qualify (the v1 out-of-window cell is abolished
+  // with the window, criteria v2 §0 — the pending channel is now this one)
+  const unresolvable = makeCtx(
+    [msg("m1", "user", "fix it", 10), completed("c1", "tc-1", "write-file", "ok", 20)],
+    { annotations: [reflection("R1", ["ghost-1"], 30), reflection("R2", [], 32)], satisfied: upstream }
+  );
+  assert.deepEqual(evaluateProgram(commitProgram(), unresolvable), { satisfied: false, entry: null });
+  // upstream unmet: the satisfied atoms short-circuit before the declaration scan
+  const unmet = makeCtx(
+    [msg("m1", "user", "fix it", 10), completed("c1", "tc-1", "write-file", "ok", 20)],
+    { satisfied: new Map() }
+  );
+  assert.deepEqual(evaluateProgram(commitProgram(), unmet), { satisfied: false, entry: null });
+});

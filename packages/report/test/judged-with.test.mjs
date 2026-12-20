@@ -56,7 +56,9 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(markdown, /## Gate Verdict/);
     assert.match(
       markdown,
-      /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:[0-9a-f]{64}/,
+      // Deliberate update (candidate D, criteria-frozen §2): the bump protocol moved
+      // REGISTRY_VERSION 1 -> 2 and re-pinned the hash — the stamp must show v2.
+      /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v2; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -131,7 +133,8 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    assert.match(markdown, /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:/);
+    // Deliberate update (candidate D, criteria-frozen §2): registry pin moved to v2.
+    assert.match(markdown, /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v2; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

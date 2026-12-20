@@ -99,6 +99,31 @@ function assembleEntry(
         timestamp: anchor.timestamp
       };
     }
+    case "completion-claim": {
+      // Candidate D v2 (criteria-frozen §1.3): the checkpoint's evidence IS the
+      // completion declaration — evidenceIds = [reflection.id], targetEventIds =
+      // the declaration's resolved strictly-earlier target ids (dedup, first
+      // occurrence), timestamp = the declaration's own. The winning anchor is
+      // the earliest qualifying declaration (trace-order first-hit via the
+      // candidate loop), so the resolution scan here re-derives exactly the set
+      // the predicate accepted on that anchor.
+      if (!anchor || anchor.type !== "reflection.created") {
+        throw new Error("evaluator: completion-claim entry assembly requires a reflection candidate (internal invariant)");
+      }
+      const resolved: string[] = [];
+      for (const targetId of anchor.targetEventIds) {
+        const event = ctx.graph.byId.get(targetId);
+        if (event && event.timestamp < anchor.timestamp && !resolved.includes(event.id)) {
+          resolved.push(event.id);
+        }
+      }
+      if (resolved.length === 0) {
+        // Unreachable for a satisfied checkpoint — the predicate required ≥1
+        // resolved strictly-earlier target. Guards against silent empty-payload drift.
+        throw new Error("evaluator: completion-claim entry assembly found no resolved earlier target (internal invariant)");
+      }
+      return { evidenceIds: [anchor.id], targetEventIds: resolved, timestamp: anchor.timestamp };
+    }
     case "merge-anchors": {
       const required = args.of;
       if (

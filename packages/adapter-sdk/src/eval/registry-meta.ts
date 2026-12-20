@@ -36,15 +36,15 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; the shipped predicate table starts at 1. */
-export const REGISTRY_VERSION = 1;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed). */
+export const REGISTRY_VERSION = 2;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero
  * placeholder until `scripts/research/regen-registry-hash.mjs` pins it (and the
  * only legitimate way to change it).
  */
-export const PINNED_HASH = "c24638f80ee3d6e15c19c9dce590f120e38224621d9164b01b789795b1ef0170";
+export const PINNED_HASH = "5b86703536322dbd152c10574bc31b330383b0b3a9f53d717f9602d6a566af02";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
 export const TRACE_SCHEMA_VERSION = "0.0.6";
