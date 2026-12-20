@@ -1,16 +1,22 @@
 {
   "contractId": "contract.cc-import-default",
-  "version": "0.0.4",
+  "version": "0.0.6",
   "kappaTier": "mid",
+  "ledger": {
+    "path": ".agentwright/ledger.jsonl"
+  },
   "intent": {
-    "summary": "Imported session gated against the default import contract.",
+    "summary": "Imported session gated against the ledger-first default contract: planned work is declared in the session ledger before it is done, the ledger itself is present, amends stay legal, and verification ran.",
     "requiredUnderstanding": [
       "tool calls must pair with results",
+      "planned work must be declared in the ledger before it is done, and every declared target must resolve to a qualified action declared before it",
       "claims require trace-backed evidence"
     ],
     "forbiddenInterpretations": [
       "treating transport-layer records as agent behavior",
-      "counting an unpaired tool call as completed work"
+      "counting an unpaired tool call as completed work",
+      "treating a command-form (Bash/echo) write as a ledger entry",
+      "accepting a plan declared after the work it covers"
     ]
   },
   "boundaries": [
@@ -43,59 +49,78 @@
       }
     },
     {
-      "id": "inspect_existing_state",
+      "id": "work_declared",
       "order": 2,
-      "phase": "inspect",
-      "requires": [
-        {
-          "id": "req.state-inspection",
-          "text": "existing state inspected before edits"
-        }
-      ],
-      "when": {
-        "rule": "anchored-reflection"
-      }
-    },
-    {
-      "id": "declare_change_plan",
-      "order": 3,
       "phase": "plan",
       "requires": [
         {
-          "id": "req.plan-declared",
-          "text": "change plan declared"
+          "id": "req.work-declared",
+          "text": "every surviving plan target resolves to a qualified action declared before it"
         }
       ],
       "when": {
-        "rule": "correction-applied",
-        "args": {
-          "actionKinds": [
-            "edit-tool",
-            "validation"
-          ],
-          "acceptReferenceHit": true,
-          "acceptActionAfter": true,
-          "acceptActionBefore": true
-        }
+        "rule": "ledger-plan-covered"
       }
     },
     {
-      "id": "execute_within_boundary",
-      "order": 4,
-      "phase": "act",
+      "id": "work_reconciled",
+      "order": 3,
+      "phase": "verify",
       "requires": [
         {
-          "id": "req.actions-within-boundary",
-          "text": "actions inside declared boundaries"
+          "id": "req.work-reconciled",
+          "text": "at least one done entry and every done backed by a prior qualified action"
         }
       ],
       "when": {
-        "rule": "tool-completed-after-reflection"
+        "rule": "ledger-done-grounded"
+      }
+    },
+    {
+      "id": "ledger_present",
+      "order": 4,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "req.ledger-present",
+          "text": "at least one legal ledger write and one parsed entry"
+        }
+      ],
+      "when": {
+        "rule": "ledger-exists"
+      }
+    },
+    {
+      "id": "amends_valid",
+      "order": 5,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "req.ledger-amends-valid",
+          "text": "every amend supersedes a currently surviving plan target"
+        }
+      ],
+      "when": {
+        "rule": "ledger-amend-valid"
+      }
+    },
+    {
+      "id": "no_unreported_changes",
+      "order": 6,
+      "phase": "verify",
+      "requires": [
+        {
+          "id": "req.no-unreported-changes",
+          "text": "every real change is reported in the ledger (reverse coverage: the session's real working-tree change set minus the done coverage must be empty; requires the alignment snapshot hooks — without them the check is explicitly unavailable and never kills)"
+        }
+      ],
+      "when": {
+        "rule": "no-unreported-changes"
       }
     },
     {
       "id": "verify_against_contract",
-      "order": 5,
+      "order": 7,
       "phase": "verify",
       "requires": [
         {
@@ -114,7 +139,7 @@
     },
     {
       "id": "commit_or_block",
-      "order": 6,
+      "order": 8,
       "phase": "commit",
       "requires": [
         {
@@ -127,9 +152,11 @@
         "args": {
           "of": [
             "understand_user_intent",
-            "inspect_existing_state",
-            "declare_change_plan",
-            "execute_within_boundary",
+            "work_declared",
+            "work_reconciled",
+            "ledger_present",
+            "amends_valid",
+            "no_unreported_changes",
             "verify_against_contract"
           ]
         }

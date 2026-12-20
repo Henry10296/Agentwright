@@ -24,10 +24,12 @@ export type ClaudeCodeImportStats = AdapterImportStats & { thinkingBlocks: numbe
 type ClaudeCodeRecord = {
   type?: string;
   uuid?: string;
+  sessionId?: unknown;
   timestamp?: string;
   isSidechain?: boolean;
   toolUseResult?: unknown;
   version?: unknown;
+  cwd?: unknown;
   message?: { role?: string; sessionMeta?: unknown; content?: unknown };
 };
 
@@ -114,6 +116,30 @@ export function createClaudeCodeAdapter(): PlatformAdapter {
       if (sawInterruptMarker) return "interrupted";
       if (sawClosingText) return "natural-end";
       return "unknown";
+    },
+
+    // M4 (SPEC §7.4): the session's own working directory — a structural
+    // top-level `cwd` string field on claude-code records. First record that
+    // carries it wins; null when no record carries it (runner falls back to the
+    // import-time CLI cwd with manifest provenance "import-cwd").
+    sessionCwd(parsedRecords: unknown[]): string | null {
+      for (const parsed of parsedRecords) {
+        const rec = parsed as ClaudeCodeRecord;
+        if (typeof rec.cwd === "string" && rec.cwd.length > 0) return rec.cwd;
+      }
+      return null;
+    },
+
+    // S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the session's own id — a
+    // structural top-level `sessionId` string field on claude-code records.
+    // First record that carries it wins; null when no record carries it (the
+    // runner records the alignment discovery as unavailable with that reason).
+    sessionId(parsedRecords: unknown[]): string | null {
+      for (const parsed of parsedRecords) {
+        const rec = parsed as ClaudeCodeRecord;
+        if (typeof rec.sessionId === "string" && rec.sessionId.length > 0) return rec.sessionId;
+      }
+      return null;
     },
 
     mapRecord(rawRecord: unknown, ctx: MapRecordContext): void {

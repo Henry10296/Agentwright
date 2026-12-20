@@ -1,8 +1,10 @@
 import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type FinishReason, type RunStatus } from "@agentwright/core";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
 import { extractAnnotations, type KappaTier } from "./kappa.js";
+import { alignmentCompanionPath, readAlignmentCompanion } from "./alignment.js";
+import { buildLedgerManifest, extractLedgerEntries } from "./ledger.js";
 import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
 import { sha256File, defaultSessionSlug } from "./utils.js";
@@ -135,12 +137,50 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
 
   // SPEC §7.1 κ wiring: deterministic checkpoint satisfaction from annotations.
   const contractConfig = options.contractConfig ?? defaultImportContractConfig();
+  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2 + SPEC §7.4 M4): gated on
+  // the optional `ledger` config field. runRoot is the SESSION's own cwd when the
+  // adapter records one (claude-code: per-record `cwd` field), else the import-time
+  // CLI cwd (tri-state provenance recorded in the ledger manifest, M4) — cross-
+  // directory imports no longer systematically misfire no-ledger. Bad lines are
+  // collected (M3), not thrown: they become named blocking violations at evaluation.
+  const sessionCwd = adapter.sessionCwd?.(parsedRecords) ?? null;
+  const runRoot = sessionCwd ?? process.cwd();
+  // S2 alignment discovery (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the
+  // SessionStop hook's companion, looked up at the session's own convention path
+  // (<session cwd>/.agentwright/alignment/<sessionId>.json). Fail-soft: a missing
+  // or malformed companion is the frozen "缺证据不构罪" degradation — the discovery
+  // reason lands in the mapping.jsonl annotation row, never a crash, never a kill.
+  // Discovered only for ledger contracts (alignment checkpoints require
+  // config.ledger; legacy --contract imports stay untouched).
+  const sessionId = adapter.sessionId?.(parsedRecords) ?? null;
+  const alignmentDiscovery = contractConfig.ledger
+    ? readAlignmentCompanion(sessionCwd, sessionId)
+    : null;
+  const ledgerExtraction = contractConfig.ledger
+    ? extractLedgerEntries(events, contractConfig.ledger.path, runRoot)
+    : { entries: [], badLines: [] };
+  const ledgerManifest = contractConfig.ledger
+    ? buildLedgerManifest(contractConfig.ledger.path, runRoot, sessionCwd ? "session-cwd" : "import-cwd")
+    : undefined;
   const annotations = extractAnnotations(events, contractConfig.kappaTier);
-  const wired = wireCheckpointsFromConfig(events, annotations, contractConfig);
+  // S2 (LEDGER-CONTRACT-DESIGN.md §4 [R4-M15]): the extracted entries feed the
+  // wire's ledger evaluation pass — same runRoot the extractor used, so
+  // entry.traceIndex values stay comparable to the source-stream indices the
+  // evaluator resolves actions by. The alignment companion rides the same
+  // context; absent = the degradation semantics (缺证据不构罪, frozen §3.4).
+  const wired = wireCheckpointsFromConfig(
+    events,
+    annotations,
+    contractConfig,
+    contractConfig.ledger
+      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot, alignment: alignmentDiscovery?.companion ?? null }
+      : undefined
+  );
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
   // implementation constraint #3); splice shape is shared with the retest rebuild
-  // so the two chains cannot drift (review F5).
-  const finalEvents = spliceWiringBeforeRunFinished(events, [...annotations, ...wired]);
+  // so the two chains cannot drift (review F5). Ledger entries join the same
+  // pre-run.finished splice block (derived events, design §3 traceIndex note).
+  const finalEvents = spliceWiringBeforeRunFinished(events, [...ledgerExtraction.entries, ...annotations, ...wired]);
 
   // finishReason (schema 0.0.6): raw-layer inference of how the session ended.
   // Frozen rule: test-results/p5-exposure/finish-reason-criteria-frozen.md.
@@ -160,6 +200,42 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     ...mapping.map((entry) => JSON.stringify(entry)),
     JSON.stringify({ kind: "unmapped-inventory", byType: unmappedByType }),
     ...(degradationWarning ? [JSON.stringify({ kind: "degradation-warning", unmappedRatio, note: degradationWarning })] : []),
+    // M4 (SPEC §7.4): the ledger manifest persists the extraction policy AND the
+    // run-root provenance so the retest chain can key the ledger under the
+    // session's own cwd (companion row — no new trace event type, frozen §2.1).
+    ...(ledgerManifest ? [JSON.stringify({ kind: "ledger-manifest", ...ledgerManifest })] : []),
+    // S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the alignment annotation
+    // travels with the trace — the companion (when found) is copied beside it and
+    // the manifest row records the discovery outcome (checked / unavailable with
+    // the honest reason). This is the verdict-visible "alignment: unavailable"
+    // annotation channel (frozen §3.4); no new trace event type.
+    ...(alignmentDiscovery
+      ? alignmentDiscovery.status === "checked" && sessionCwd && sessionId
+        ? (() => {
+            try {
+              copyFileSync(alignmentCompanionPath(sessionCwd, sessionId), path.join(outDir, "alignment.json"));
+              return [
+                JSON.stringify({
+                  kind: "alignment-manifest",
+                  status: "checked",
+                  sessionId: alignmentDiscovery.companion.sessionId,
+                  snapshotAvailable: alignmentDiscovery.companion.snapshot.available,
+                  phantomCount: alignmentDiscovery.companion.phantom.length,
+                  path: "alignment.json"
+                })
+              ];
+            } catch {
+              return [JSON.stringify({ kind: "alignment-manifest", status: "unavailable", reason: "companion copy failed" })];
+            }
+          })()
+        : [
+            JSON.stringify({
+              kind: "alignment-manifest",
+              status: "unavailable",
+              reason: alignmentDiscovery.status === "unavailable" ? alignmentDiscovery.reason : "companion found but session cwd/id missing"
+            })
+          ]
+      : []),
     JSON.stringify({ kind: "stats", parsedLines, mappedLines: mapping.filter((m) => m.eventId !== null).length })
   ];
   writeFileSync(mappingPath, `${mappingLines.join("\n")}\n`, "utf8");
@@ -184,6 +260,8 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     rawSha256: sha256File(rawCopyPath),
     traceSha256: sha256File(tracePath),
     outPaths: { raw: rawCopyPath, trace: tracePath, mapping: mappingPath },
-    platformStats
+    platformStats,
+    alignmentStatus: alignmentDiscovery?.status,
+    alignmentReason: alignmentDiscovery?.status === "unavailable" ? alignmentDiscovery.reason : undefined
   };
 }

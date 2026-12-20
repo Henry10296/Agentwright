@@ -44,7 +44,7 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.equal(res.code, 0, `expected PASS (exit 0), got ${res.code}: ${res.stderr}`);
 
     const run = JSON.parse(res.stdout);
-    assert.equal(run.judgedWith.schemaVersion, "0.0.6");
+    assert.equal(run.judgedWith.schemaVersion, "0.0.7");
     assert.equal(run.judgedWith.contractVersion, "0.0.4");
     assert.equal(run.judgedWith.registryVersion, REGISTRY_VERSION);
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
@@ -56,7 +56,11 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(markdown, /## Gate Verdict/);
     assert.match(
       markdown,
-      /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:[0-9a-f]{64}/,
+      // Deliberate updates: contract 0.0.4 is what this STORED trace declares
+      // (import-time projection, unchanged by S1); registry v6 is the S2
+      // ledger-promotion bump (alignment evaluator branch + κ exit gating,
+      // LEDGER-PROMOTION-DESIGN.md v0.2).
+      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v6; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -96,7 +100,7 @@ test("retest recomputes judgedWith: a poisoned results.json is overwritten, not 
 
     const persisted = JSON.parse(readFileSync(join(resultsDir, "results.json"), "utf8"));
     assert.deepEqual(persisted.judgedWith, {
-      schemaVersion: "0.0.6",
+      schemaVersion: "0.0.7",
       contractVersion: "0.0.4",
       registryVersion: REGISTRY_VERSION,
       predicateTableHash: compilePredicateTableHash()
@@ -126,12 +130,16 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(res.code, 2, `expected blocked retest (exit 2), got ${res.code}: ${res.stderr}`);
 
     const run = JSON.parse(res.stdout);
-    assert.equal(run.judgedWith.contractVersion, "0.0.4");
+    // Deliberate update (S1 ledger promotion, SPEC §7.4): the shipped default
+    // contract is now 0.0.6 — the retest stamps the re-declared contract version.
+    assert.equal(run.judgedWith.contractVersion, "0.0.6");
     assert.equal(run.judgedWith.registryVersion, REGISTRY_VERSION);
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    assert.match(markdown, /- Judged with: schema 0\.0\.6; contract 0\.0\.4; registry v1; predicates sha256:/);
+    // Deliberate updates: contract 0.0.6 (S1 default swap) + registry v6 (S2 alignment
+    // evaluator branch + κ exit gating) + trace schema 0.0.7 (unchanged — no new event type).
+    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.6; registry v6; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

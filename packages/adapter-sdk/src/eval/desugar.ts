@@ -18,7 +18,21 @@ import { ident, list, num, str, type Sexpr } from "./reader.js";
  * The six shipped expansions are the §5 equivalence table; entry assembly per
  * rule is the §3.3 table, carried as an EntryAssembly tag the evaluator executes.
  */
-export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors";
+export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors" | "completion-claim";
+
+/**
+ * Which evaluation branch owns a rule (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R4-M15]
+ * two-pass structure): "default" = the κ first-hit tree evaluator
+ * (eval/evaluator.ts); "ledger" = the stateful per-entry ledger branch
+ * (eval/ledger-eval.ts); "alignment" = the external-truth reconciliation branch
+ * (eval/alignment-eval.ts, S2 ledger promotion); "declared-only" = S1 placeholder
+ * routing (SPEC §7.4), retained as a generic extension slot — no shipped rule
+ * uses it since S2 moved `no-unreported-changes` to the alignment branch: the
+ * kernel auto-satisfies a declared-only checkpoint with empty evidence (the
+ * frozen degradation semantics "缺证据不构罪" degenerate case: no evidence yet,
+ * vacuous pass, never a kill). The tree is a fail-loud stub, never executed.
+ */
+export type RuleEvaluator = "default" | "ledger" | "alignment" | "declared-only";
 
 export type DesugaredRule = {
   readonly rule: string;
@@ -39,6 +53,13 @@ export type DesugaredRule = {
 export type DesugarRuleShape = {
   readonly tree: (args: Record<string, unknown>) => Sexpr;
   readonly entry: EntryAssembly;
+  /**
+   * Optional evaluator-branch tag (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R4-M15]):
+   * "ledger" routes the rule to the stateful ledger branch (eval/ledger-eval.ts);
+   * missing = "default". The routing decision reads this only via
+   * checkpointEvaluator.
+   */
+  readonly evaluator?: RuleEvaluator;
   /**
    * Optional session-phase builder (§3.3 session phase): return the fallback tree
    * when the rule's JSON flags declare a session-wide criterion, null otherwise.
@@ -97,6 +118,14 @@ function optStringArray(
 }
 
 const actionKindsFilter = (kinds: readonly string[]): Sexpr => list(ident("kind"), ...kinds.map((name) => str(name)));
+
+/** Ledger rules take no author args (fail-loud, §4): any present key throws. */
+function requireNoArgs(ruleName: string, args: Record<string, unknown>): void {
+  const keys = Object.keys(args);
+  if (keys.length > 0) {
+    throw new Error(`rule "${ruleName}": takes no args, got ${keys.map((key) => JSON.stringify(key)).join(", ")}`);
+  }
+}
 
 const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
   [
@@ -226,8 +255,120 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
         return list(ident("all"), ...required.map((checkpointId) => list(ident("satisfied"), ident(checkpointId))));
       }
     }
+  ],
+  [
+    "commit-with-completion-claim",
+    {
+      entry: "completion-claim",
+      tree: (args) => {
+        // Candidate D v2 (criteria-frozen, test-results/d2-completion-claim/criteria-frozen.md §1):
+        // commit = all-satisfied(`of`) ∧ completion-claim-consistent. The satisfied
+        // atoms evaluate ahead of the declaration scan; the evaluator's candidate
+        // loop then supplies κ reflections in trace order, so the first anchor at
+        // any trace position with targets resolving strictly earlier wins — the
+        // frozen §1.3 "最早一条宣告（trace 序 first-hit）". v1's tail window and
+        // its windowSize/minChars args are abolished (frozen §0: position proxy
+        // dropped); `of` is the only author-facing arg.
+        const required = optStringArray("commit-with-completion-claim", args, "of");
+        return list(
+          ident("all"),
+          ...required.map((checkpointId) => list(ident("satisfied"), ident(checkpointId))),
+          list(ident("completion-claim-consistent"), ident(ANCHOR_IDENT))
+        );
+      }
+    }
+  ],
+  // ---- Ledger rule family (S2, LEDGER-CONTRACT-DESIGN.md v0.5 §3/§4): routed to
+  // the stateful ledger branch (eval/ledger-eval.ts) via evaluator: "ledger" —
+  // the κ first-hit loop never runs these. `entry: "first-hit"` is therefore
+  // never executed for this family: the ledger branch assembles its own per-entry
+  // evidence (design §3 L3/L4). amend-valid/exists trees are fail-loud stubs —
+  // neither branch's happy path runs them, and if the default evaluator ever
+  // did, the non-whitelisted "ledger-branch" predicate throws (deliberate).
+  // plan-covered/done-grounded trees ARE executed by the ledger branch as
+  // per-entry criterion carriers (anchor = the entry under iteration, R).
+  [
+    "ledger-plan-covered",
+    {
+      entry: "first-hit",
+      evaluator: "ledger",
+      tree: (args) => {
+        requireNoArgs("ledger-plan-covered", args);
+        // L3 per-entry criterion, first-action reading [R B4]: any qualified
+        // action on the target before the declaration = late declaration.
+        return list(ident("entry-before-action"), ident(ANCHOR_IDENT));
+      }
+    }
+  ],
+  [
+    "ledger-done-grounded",
+    {
+      entry: "first-hit",
+      evaluator: "ledger",
+      tree: (args) => {
+        requireNoArgs("ledger-done-grounded", args);
+        // L4 per-entry criterion, any-before reading: ≥1 qualified action on the
+        // target strictly before the done entry.
+        return list(ident("entry-after-action"), ident(ANCHOR_IDENT));
+      }
+    }
+  ],
+  [
+    "ledger-amend-valid",
+    {
+      entry: "first-hit",
+      evaluator: "ledger",
+      tree: (args) => {
+        requireNoArgs("ledger-amend-valid", args);
+        // Fail-loud stub: L5 amend legality lives in the ledger branch's
+        // stateful surviving-set scan, not in a tree.
+        return list(ident("ledger-branch"), str("amend-valid"));
+      }
+    }
+  ],
+  [
+    "ledger-exists",
+    {
+      entry: "first-hit",
+      evaluator: "ledger",
+      tree: (args) => {
+        requireNoArgs("ledger-exists", args);
+        // Fail-loud stub: L1 existence lives in the ledger branch.
+        return list(ident("ledger-branch"), str("exists"));
+      }
+    }
+  ],
+  // ---- Alignment rule family (S2, LEDGER-PROMOTION-DESIGN.md v0.2 §5/§7 B2 +
+  // §7.5 M7): routed to the external-truth reconciliation branch
+  // (eval/alignment-eval.ts) via evaluator: "alignment". The κ first-hit loop and
+  // the ledger branch's per-entry trees never run this rule; the SessionStop hook's
+  // frozen companion is the judgment input. `entry: "first-hit"` is never executed:
+  // the tree is a fail-loud stub — if some future code path evaluates it, the
+  // unknown predicate throws (deliberate).
+  [
+    "no-unreported-changes",
+    {
+      entry: "first-hit",
+      evaluator: "alignment",
+      tree: (args) => {
+        requireNoArgs("no-unreported-changes", args);
+        // Fail-loud stub: the real unreported-change judgment lives in
+        // eval/alignment-eval.ts over the frozen alignment companion.
+        return list(ident("alignment-branch"), str("no-unreported-changes"));
+      }
+    }
   ]
 ]);
+
+/**
+ * Which evaluation branch owns a rule (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R4-M15]):
+ * the kernel routes ledger-tagged rules to the ledger branch (eval/ledger-eval.ts)
+ * and everything else to the default tree evaluator. Unknown names read as
+ * "default" — desugarRule is where they fail loud.
+ */
+export function checkpointEvaluator(ruleName: string): RuleEvaluator {
+  return DESUGAR_RULES.get(ruleName)?.evaluator ?? "default";
+}
 
 /** Expand a contract rule reference to its tree + entry-assembly declaration. */
 export function desugarRule(rule: CheckpointRuleRef): DesugaredRule {

@@ -262,6 +262,81 @@ test("all-satisfied: half deps pending keeps commit empty; full deps merge ancho
   assert.deepEqual(cpOrder, ["cp_a", "cp_b", "cp_c"]);
 });
 
+test("commit-with-completion-claim: production path pins the completion payload and the mid-trace concession (candidate D v2)", () => {
+  // Deliberate shape + expectation update (candidate D v2, criteria-frozen §1):
+  // commit = all-satisfied ∧ completion-claim-consistent, no window. Two cells:
+  // (1) A-shape — loop + tail assistant summary whose κ reflection cites real
+  // earlier work -> commit satisfied with the completion-claim payload and the
+  // commit gate citing the resolved targets (unchanged from v1: the only
+  // candidate qualifies under both shapes); (2) the v1 U-shape cell flips —
+  // the mid-trace reflection r1 (cites ed1, strictly earlier) was excluded by
+  // the v1 window but qualifies at any position under v2 (frozen §1 semantic
+  // concession, registered), so commit wires with r1 as evidence.
+  const cpA = cp("cp_a", 1, { rule: "message-sent", args: { role: "user", min: 1 } });
+  const cpB = cp("cp_b", 2, { rule: "anchored-reflection" });
+  const cpCommit = {
+    ...cp("cp_commit", 3, {
+      rule: "commit-with-completion-claim",
+      args: { of: ["cp_a", "cp_b"] }
+    }),
+    phase: "commit"
+  };
+  const cfg = configFor([cpA, cpB, cpCommit]);
+  cfg.gates = [{ id: "commit_gate", before: "commit", blockOn: [] }];
+  const events1 = [
+    msg("m1", "user", "t", 100),
+    completed("ed1", "tc1", "Edit", "ok", 200),
+    msg("s1", "assistant", "All requested edits are complete and the checks above came back clean.", 300)
+  ];
+  const closing = reflection("r2", ["ed1"], 320);
+  const full = wireCheckpointsFromConfig(events1, [closing], cfg);
+  assert.deepEqual(cpOf(full, "cp_commit"), [
+    {
+      type: "contract.checkpoint.started",
+      checkpointId: "cp_commit",
+      evidenceIds: undefined,
+      targetEventIds: ["ed1"],
+      timestamp: 320
+    },
+    {
+      type: "contract.checkpoint.satisfied",
+      checkpointId: "cp_commit",
+      evidenceIds: ["r2"],
+      targetEventIds: ["ed1"],
+      timestamp: 320
+    }
+  ]);
+  const fullGates = full.filter((e) => e.type === "contract.gate.evaluated");
+  assert.equal(fullGates.length, 1);
+  assert.deepEqual(fullGates[0].targetEventIds, ["ed1"]);
+
+  // v1 U-shape fixture, v2 expectation: r1 cites ed1 (strictly earlier), so the
+  // declaration qualifies mid-trace -> commit satisfied with the completion
+  // payload and the commit gate evaluated (registered flip; the zero-candidate
+  // U channel is pinned by the kernel-face no-candidates cells).
+  const events2 = [msg("m1", "user", "t", 100), completed("ed1", "tc1", "Edit", "ok", 200)];
+  const half = wireCheckpointsFromConfig(events2, [reflection("r1", ["ed1"], 300)], cfg);
+  assert.deepEqual(cpOf(half, "cp_commit"), [
+    {
+      type: "contract.checkpoint.started",
+      checkpointId: "cp_commit",
+      evidenceIds: undefined,
+      targetEventIds: ["ed1"],
+      timestamp: 300
+    },
+    {
+      type: "contract.checkpoint.satisfied",
+      checkpointId: "cp_commit",
+      evidenceIds: ["r1"],
+      targetEventIds: ["ed1"],
+      timestamp: 300
+    }
+  ]);
+  const halfGates = half.filter((e) => e.type === "contract.gate.evaluated");
+  assert.equal(halfGates.length, 1);
+  assert.deepEqual(halfGates[0].targetEventIds, ["ed1"]);
+});
+
 test("fail-loud error strategy: unknown rule and malformed args throw with pointers (SPEC §7.1)", () => {
   const events = [msg("m1", "user", "t", 100)];
   const run = (when) => wireCheckpointsFromConfig(events, [], configFor([cp("cp_x", 1, when)]));

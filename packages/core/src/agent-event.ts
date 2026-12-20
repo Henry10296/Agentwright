@@ -66,11 +66,28 @@ export type TrajectoryFindingKind =
   | "good_recovery"
   | "efficient_path";
 export type TrajectoryFindingSeverity = "info" | "minor" | "major" | "blocking";
-export type ContractVersion = "0.0.4";
+/**
+ * Contract config versions (SPEC §8 evolution channel). 0.0.5 adds the optional
+ * `ledger` field (ledger reconciliation contract, additive — configs without it
+ * keep exact 0.0.4 semantics; LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R m3]).
+ * 0.0.6 (LEDGER-PROMOTION-DESIGN.md v0.2, S1): the default import contract's
+ * checkpoint set swaps to ledger-evidence sources + commit `all-satisfied` — a
+ * replace-mode change (SPEC §7.4/§8 declaration); 0.0.4/0.0.5 semantics stay
+ * frozen and replayable via the shipped legacy contract file.
+ */
+export type ContractVersion = "0.0.4" | "0.0.5" | "0.0.6";
+export type LedgerEntryOp = "plan" | "amend" | "done";
 export type ContractSeverity = "minor" | "major" | "blocking";
 export type ContractBoundaryKind = "scope" | "filesystem" | "claim" | "tool" | "time" | "budget";
 export type ContractCheckpointPhase = "understand" | "inspect" | "plan" | "act" | "verify" | "commit";
-export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated";
+/**
+ * na third state (2026-12-20, frozen criteria `test-results/na-second-state/criteria-frozen.md`
+ * §1): a checkpoint the evidence rules never adjudicated (pending) that is structurally
+ * out of scope for them — zero κ reflection candidates, real qualified work present,
+ * zero contract violations. na is NOT satisfied (no evidence landed) and NOT pending
+ * (the commit aggregation consumes it as a pass).
+ */
+export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated" | "na";
 export type ContractGateBefore = "action" | "tool_approval" | "final_answer" | "commit";
 export type ContractGateStatus = "pending" | "passed" | "failed" | "blocked";
 export type ContractIntent = {
@@ -341,6 +358,13 @@ export type AgentEvent =
       runId: string;
       contractId: string;
       checkpointId: string;
+      /**
+       * na marker (frozen criteria na-second-state §1/§4): present and "na" only on
+       * the wire's not-applicable emission — no satisfied event is emitted for an na
+       * checkpoint (na ≠ satisfied, na ≠ pending). Absent = the historical started
+       * event; old consumers treat the field exactly as before.
+       */
+      status?: "na";
       targetEventIds: string[];
       timestamp: number;
     }
@@ -420,6 +444,30 @@ export type AgentEvent =
   | { type: "decision.proposed"; id: string; runId: string; decisionId: string; kind: DecisionKind; payload: unknown; timestamp: number }
   | { type: "decision.committed"; id: string; runId: string; decisionId: string; timestamp: number }
   | { type: "violation.raised"; id: string; runId: string; violationId: string; rule: string; targetId: string; severity: ViolationSeverity; timestamp: number }
+  | {
+      /**
+       * Ledger reconciliation entry (LEDGER-CONTRACT-DESIGN.md v0.5 §2/§4): one
+       * parsed JSONL line from a recognized ledger write (tool_call.requested whose
+       * input.file_path normalizes equal to run_root + ledger.path). Derived
+       * deterministically by the extractor (adapter-sdk/src/ledger.ts); only ever
+       * present when the contract config carries a `ledger` field — the default
+       * contract path emits zero of these. traceIndex is the index in the pre-splice
+       * source stream of the producing chain (comparable within that chain only,
+       * [R3-m16]); provenanceEventId is the write event's requested id. SCHEMA §3
+       * classification (A, untrusted self-report) is an S2 concern.
+       */
+      type: "ledger.entry";
+      id: string;
+      runId: string;
+      entryId: string;
+      op: LedgerEntryOp;
+      target: string;
+      supersedes?: string;
+      note?: string;
+      provenanceEventId: string;
+      traceIndex: number;
+      timestamp: number;
+    }
   | { type: "run.finished"; id: string; runId: string; status: RunStatus; error?: string; timestamp: number };
 
 const eventTypes = new Set([
@@ -468,6 +516,7 @@ const eventTypes = new Set([
   "decision.proposed",
   "decision.committed",
   "violation.raised",
+  "ledger.entry",
   "run.finished"
 ]);
 
@@ -615,7 +664,9 @@ function assertTargetIds(event: AgentEvent): void {
       return;
     case "contract.declared":
       assertRequired(event.contractId, "contractId");
-      if (event.version !== "0.0.4") throw new Error("AgentEvent.version must be 0.0.4");
+      // SPEC §8 additive evolution: 0.0.4 configs keep their exact semantics; 0.0.5
+      // adds the optional `ledger` field (ledger reconciliation contract).
+      if (event.version !== "0.0.4" && event.version !== "0.0.5") throw new Error("AgentEvent.version must be 0.0.4 or 0.0.5");
       if (!Array.isArray(event.intent.requiredUnderstanding)) throw new Error("AgentEvent.intent.requiredUnderstanding must be an array");
       if (!Array.isArray(event.intent.forbiddenInterpretations)) throw new Error("AgentEvent.intent.forbiddenInterpretations must be an array");
       if (!Array.isArray(event.boundaries)) throw new Error("AgentEvent.boundaries must be an array");
@@ -626,6 +677,7 @@ function assertTargetIds(event: AgentEvent): void {
       assertRequired(event.contractId, "contractId");
       assertRequired(event.checkpointId, "checkpointId");
       if (!Array.isArray(event.targetEventIds)) throw new Error("AgentEvent.targetEventIds must be an array");
+      if (event.status !== undefined && event.status !== "na") throw new Error('AgentEvent.status must be "na" when present');
       return;
     case "contract.checkpoint.satisfied":
       assertRequired(event.contractId, "contractId");
@@ -680,6 +732,13 @@ function assertTargetIds(event: AgentEvent): void {
     case "violation.raised":
       assertRequired(event.violationId, "violationId");
       assertRequired(event.targetId, "targetId");
+      return;
+    case "ledger.entry":
+      assertRequired(event.entryId, "entryId");
+      assertRequired(event.target, "target");
+      assertRequired(event.provenanceEventId, "provenanceEventId");
+      if (event.op !== "plan" && event.op !== "amend" && event.op !== "done") throw new Error("AgentEvent.op must be plan | amend | done");
+      if (typeof event.traceIndex !== "number") throw new Error("AgentEvent.traceIndex must be a number");
       return;
     default:
       return;

@@ -251,7 +251,10 @@ function contractSection(trace: EvidenceTrace): string[] {
         const evidence = checkpoint.evidenceIds.length > 0 ? checkpoint.evidenceIds.join(", ") : "missing evidence";
         const targets = checkpoint.targetEventIds.length > 0 ? `; targetEvents=${checkpoint.targetEventIds.join(", ")}` : "";
         const requires = checkpoint.requires.map((item) => item.text).join(" | ");
-        return `- ${checkpoint.checkpointId} [${checkpoint.phase}] -> ${checkpoint.status}; evidence=${evidence}${targets}; requires=${requires}`;
+        // na visible note (frozen criteria na-second-state §1): one plain-language
+        // line so the report states why a checkpoint is na instead of a bare token.
+        const naNote = checkpoint.status === "na" ? "; note=not applicable (no reflection candidates; real work present)" : "";
+        return `- ${checkpoint.checkpointId} [${checkpoint.phase}] -> ${checkpoint.status}; evidence=${evidence}${targets}${naNote}; requires=${requires}`;
       })
     ),
     "",

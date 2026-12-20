@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
-import { buildJudgedWith, contractEventFromConfig, extractAnnotations, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
+import { buildJudgedWith, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -41,7 +41,9 @@ export const testCommand: CliCommand = {
     const tracesForReport = new Map<string, AgentTrace>();
     for (const file of files) {
       const loaded = await readTrace(file);
-      const trace = contractConfig ? rebuildTraceWithContract(loaded, contractConfig) : loaded;
+      const trace = contractConfig
+        ? rebuildTraceWithContract(loaded, contractConfig, await ledgerRunRootFor(file, contractConfig), await alignmentCompanionFor(file))
+        : loaded;
       tracesForReport.set(file, trace);
       const inspection = inspectTrace(trace);
       results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection });
@@ -65,7 +67,7 @@ export const testCommand: CliCommand = {
  * wire checkpoint evidence deterministically (κ annotations from the trace's own
  * events), and re-project records. The on-disk trace is never modified.
  */
-function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): AgentTrace {
+function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, runRoot: string, alignment?: AlignmentCompanion | null): AgentTrace {
   if (!Array.isArray((trace as { events?: unknown }).events)) {
     throw new Error(`--contract requires a canonical trace with events (schema 0.0.6); ${trace.runId ?? "(unknown)"} is not.`);
   }
@@ -78,14 +80,85 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig): Ag
   // session, same inference. No re-inference, no fabrication for old traces.)
   const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
   const annotations = extractAnnotations([...kept, contractEvent], config.kappaTier);
-  const wired = wireCheckpointsFromConfig(kept, annotations, config);
+  // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2 + SPEC §7.4 M4): gated on
+  // the optional `ledger` config field exactly like the import chain — no `ledger`
+  // in the config means zero extraction calls and zero ledger.entry events. Old
+  // entries were stripped above (stripWiringEvents) so retried contracts never
+  // double-count; the re-derivation runs on the stripped body so traceIndex is
+  // chain-local to this retest chain ([R3-m16]). runRoot = the session cwd the
+  // IMPORT chain recorded (ledger manifest row in the sibling mapping.jsonl), so
+  // cross-directory retests resolve the ledger under the session's own root;
+  // absent companion → the import-time CLI cwd (pre-M4 behavior). Bad lines are
+  // collected (M3), not thrown.
+  const ledgerExtraction = config.ledger ? extractLedgerEntries(kept, config.ledger.path, runRoot) : { entries: [], badLines: [] };
+  // S2 two-pass wiring ([R4-M15]): entries + runRoot handed to the wire's ledger
+  // pass — same runRoot the extractor used so traceIndex stays comparable. The
+  // frozen alignment companion (the import chain copied it beside the trace)
+  // rides the same context; absent = the degradation semantics (缺证据不构罪,
+  // frozen ledger-promotion §3.4). Legacy contracts without the alignment rule
+  // never read it (zero change).
+  const wired = wireCheckpointsFromConfig(
+    kept,
+    annotations,
+    config,
+    config.ledger
+      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot, alignment: alignment ?? null }
+      : undefined
+  );
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
   // contracts never double-count); contract re-declaration + wiring splice before
   // run.finished via the shared assembly helper — same shape as import (review F5).
-  const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...annotations, ...wired]);
+  const finalEvents = spliceWiringBeforeRunFinished(kept, [contractEvent, ...ledgerExtraction.entries, ...annotations, ...wired]);
 
   const recorder = new TraceRecorder(runId, { name: trace.agent.name, adapter: trace.agent.adapter });
   return recorder.createTrace(finalEvents, projectAgentDOM(finalEvents), finishReason) as AgentTrace;
+}
+
+/**
+ * M4 (SPEC §7.4): the retest chain keys the ledger under the SAME run root the
+ * import chain recorded — the `ledger-manifest` row in the sibling mapping.jsonl
+ * (the aw import outDir convention: trace.json + mapping.jsonl). Absent companion
+ * (hand-built traces, pre-M4 imports) → the import-time CLI cwd, the pre-M4
+ * behavior; contracts without a ledger field never read the file at all, so the
+ * 0.0.4/0.0.5 replay paths stay byte-identical.
+ */
+async function ledgerRunRootFor(tracePath: string, config: ContractConfig): Promise<string> {
+  if (!config.ledger) return process.cwd();
+  try {
+    const mappingPath = join(dirname(tracePath), "mapping.jsonl");
+    const lines = (await readFile(mappingPath, "utf8")).split(/\r?\n/);
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const row = JSON.parse(line) as { kind?: unknown; runRoot?: unknown };
+        if (row.kind === "ledger-manifest" && typeof row.runRoot === "string" && row.runRoot.length > 0) {
+          return row.runRoot;
+        }
+      } catch {
+        // Malformed row → keep scanning (the manifest row is not a judgment input).
+      }
+    }
+  } catch {
+    // No mapping.jsonl companion → fall through to the CLI cwd.
+  }
+  return process.cwd();
+}
+
+/**
+ * S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the frozen alignment companion
+ * the IMPORT chain copied beside the trace (`alignment.json` in the aw import
+ * outDir). Absent or unreadable → null = the frozen "缺证据不构罪" degradation
+ * (vacuous satisfied, alignmentStatus "unavailable") — never a crash, never a
+ * kill. Hand-built traces (no companion) keep their pre-S2 behavior.
+ */
+async function alignmentCompanionFor(tracePath: string): Promise<AlignmentCompanion | null> {
+  try {
+    const companionPath = join(dirname(tracePath), "alignment.json");
+    const discovery = parseAlignmentCompanion(await readFile(companionPath, "utf8"));
+    return discovery.companion;
+  } catch {
+    return null;
+  }
 }
 
 /**

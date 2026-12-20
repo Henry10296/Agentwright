@@ -5,12 +5,13 @@ import type {
   ContractGate,
   ContractGateBefore,
   ContractIntent,
-  ContractSeverity
+  ContractSeverity,
+  ContractVersion
 } from "./agent-event.js";
 
 export type AgentContract = {
   contractId: string;
-  version: "0.0.4";
+  version: ContractVersion;
   intent: ContractIntent;
   boundaries: ContractBoundary[];
   checkpoints: ContractCheckpoint[];

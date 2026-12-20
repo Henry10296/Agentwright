@@ -17,7 +17,12 @@ export function contractGateBlockers(trace: EvidenceTrace): string[] {
     if (contract.status === "violated") blockers.push(`contract ${contract.contractId} is violated`);
   }
   for (const checkpoint of trace.contractCheckpoints) {
-    if (checkpoint.status !== "satisfied") blockers.push(`checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
+    // na (frozen criteria na-second-state §1) is a pass-shaped third state: the
+    // commit aggregation consumed it, so it must not block the gate verdict.
+    // na ≠ pending — the whole point of the frozen batch.
+    if (checkpoint.status !== "satisfied" && checkpoint.status !== "na") {
+      blockers.push(`checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
+    }
   }
   for (const gate of trace.contractGates) {
     if (gate.status === "failed" || gate.status === "blocked") blockers.push(`gate ${gate.gateId} is ${gate.status}`);

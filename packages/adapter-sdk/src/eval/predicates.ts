@@ -1,5 +1,6 @@
 import type { AgentEvent, ContractBoundary } from "@agentwright/core";
 import { KAPPA_EDIT_TOOL_PATTERN, KAPPA_FAILURE_OUTPUT_PATTERN, KAPPA_TEST_COMMAND_PATTERN } from "../kappa.js";
+import { hasWriteFormPayload, inputFilePath } from "../ledger.js";
 import type { Sexpr } from "./reader.js";
 import type { TraceGraph } from "./index.js";
 
@@ -17,9 +18,10 @@ import type { TraceGraph } from "./index.js";
  * and reference scans ("after", "after-strict", "before", "references",
  * "references-before", "resolves", "references-pair", "session-any") evaluate to
  * "hit" (one event or null);
- * judgments ("exists", "all", "any", "count", "not", "satisfied", "has-targets")
- * evaluate to "bool". Coercion is explicit: toBool accepts every shape, toEvents
- * accepts "events"/"hit" and throws on "bool" (fail-loud, no silent guessing).
+ * judgments ("completion-claim-consistent", "exists", "all", "any", "count", "not",
+ * "satisfied", "has-targets") evaluate to "bool". Coercion is explicit: toBool
+ * accepts every shape, toEvents accepts "events"/"hit" and throws on "bool"
+ * (fail-loud, no silent guessing).
  *
  * Anchor convention (§3.1): the first argument of positional predicates names an
  * anchor entity. The reserved ident R (ANCHOR_IDENT) binds to the κ reflection
@@ -64,8 +66,21 @@ export type PredCtx = {
   readonly graph: TraceGraph;
   /** Results of earlier checkpoints in config order; read by `satisfied`. */
   readonly satisfied: ReadonlyMap<string, SatisfiedEntry>;
-  /** Contract boundaries backing `within-scope`. */
+  /** Contract boundaries backing `within-scope`. Predicates ignore boundaries. */
   readonly boundaries: readonly ContractBoundary[];
+  /**
+   * Ledger evaluation runtime (S2, LEDGER-CONTRACT-DESIGN.md v0.5 §4): present only
+   * while the ledger evaluation branch drives the predicates. `writeEventIds` is the
+   * set of recognized ledger WRITE event ids — ledger writes never count as qualified
+   * actions (design §3 L4 兜底：账本写事件恒不作合格动作，不依赖排除串匹配).
+   */
+  readonly ledger?: LedgerEvalRuntime;
+};
+
+/** Ledger-branch runtime facts the entry predicates consult (see PredCtx.ledger). */
+export type LedgerEvalRuntime = {
+  /** Recognized ledger WRITE event ids (extraction recognition rule, reused verbatim). */
+  readonly writeEventIds: ReadonlySet<string>;
 };
 
 export type PredEvalEnv = {
@@ -320,6 +335,65 @@ function predReferencesBefore(args: readonly Sexpr[], env: PredEvalEnv): EvalRes
   return hitResult(null);
 }
 
+/**
+ * Completion-claim consistency (candidate D v2, contract-semantics redesign): the
+ * sole semantic authority is the frozen criteria file
+ * `test-results/d2-completion-claim/criteria-frozen.md` §1 — this predicate is a
+ * restricted transcription of it, not a reinterpretation.
+ *
+ * Signature: (completion-claim-consistent anchor), arity 1, no window parameters.
+ * The anchor is the κ reflection candidate under iteration, so the evaluator's
+ * candidate loop (κ trace order, first-hit-wins) makes the first passing anchor
+ * the *earliest* qualifying declaration — exactly §1.3's "最早一条宣告（trace 序
+ * first-hit）".
+ *
+ * v1→v2 shape change (frozen §0, registered pre-implementation): v1's tail
+ * closing window (closingWindowStart + windowSize/minChars) is abolished. v1
+ * acceptance failed on a structural false-rejection root cause (12/13): κ
+ * candidates live in mid-trace REFLECTION-shaped text, so the tail window
+ * excluded them all, and any fixed N rebuilds the same hole at a different
+ * depth — "is the declaration in a closing position" is not decidable on the
+ * frozen material surface (reflection-only, review F7), so the position proxy
+ * is dropped and declarations qualify at any trace position.
+ *
+ * Per candidate (§1.1-§1.2):
+ * 1. existence (full trace, no position constraint): the anchor must be a
+ *    reflection.created (κ candidate; judgment material is reflection-only —
+ *    claim.created carries no targetEventIds and never enters this criterion,
+ *    review F7) with non-empty targetEventIds (has-targets parity, wire.ts:73-78).
+ * 2. consistency: at least one target resolves through the graph id index to a
+ *    real event strictly earlier than the declaration (references-before
+ *    semantics reused per §1.2: targetEventIds → id index → strict <). The first
+ *    resolved earlier target is noted as the hit evidence.
+ *
+ * Declared semantic concession (frozen §1, accepted not compensated): with the
+ * position constraint gone, a mid-trace work reflection whose targets resolve
+ * strictly earlier satisfies existence — honest under "declaration position is
+ * undecidable", not a regression hole; candidate quality goes to the acceptance
+ * sampling.
+ *
+ * Known limits, declared by the frozen file and intentionally not compensated
+ * here: resolution checks "resolvable + earlier", not semantic relatedness
+ * (unrelated-work-item adjacency is a declared relaxation); the κ-layer 4000-char
+ * truncated view can lose a declaration (structural, counted separately in
+ * acceptance).
+ */
+function predCompletionClaimConsistent(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "completion-claim-consistent", 1);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null || anchor.type !== "reflection.created") return boolResult(false);
+  const targets = targetEventIdsOf(anchor);
+  if (targets.length === 0) return boolResult(false); // has-targets (§1.1), non-resolution checks stay has-targets' own
+  for (const targetId of targets) {
+    const event = env.ctx.graph.byId.get(targetId);
+    if (event && event.timestamp < anchor.timestamp) {
+      env.noteHit(event);
+      return boolResult(true);
+    }
+  }
+  return boolResult(false); // targets exist but none resolves strictly earlier (§1.2)
+}
+
 function predResolves(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   requireArity(args, "resolves", 2);
   const text = atomText(args[0]!, "literal string");
@@ -411,8 +485,152 @@ function predSatisfied(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   return boolResult(env.ctx.satisfied.has(checkpointId));
 }
 
-/** All 18 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4). */
+// ---------------------------------------------------------------------------
+// Ledger entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5 §4 新谓词族): the
+// atoms of the for-all ledger evaluation. Anchor = the ledger.entry event under
+// iteration, bound through the same env.anchor slot the κ candidate loop uses
+// (ANCHOR_IDENT "R"). Trace order = the entry's traceIndex FIELD (source-stream
+// index, extraction-time) vs the action event's index in the same source stream
+// (ReferenceIndex.order) — never timestamps [R B3/M10]: claude-code records in
+// one block share a timestamp, so pure timestamp `<` deterministically kills
+// "same-turn edit + ledger note" workflows. Resolution = precise-key lookup of
+// normalizePathKey(target) in the ledger pass's floor=1 reference index ([R m8]:
+// not a text.includes scan; 同串形态约束 [R3-B7] — the target must equal the tool
+// input path's normalized form). Category criterion [R4-m20]: structural, not the
+// κ vocabulary regex — a requested event with a string `file_path` AND a
+// write-form payload (content | new_string) AND a completed pair; Read-class
+// (file_path, no payload) and Bash-class (no file_path) are structurally out
+// ("只被 Read 过不算", L4). Ledger write events never qualify (L4 兜底, via
+// ctx.ledger.writeEventIds) — closes the "report done on the ledger itself"
+// channel regardless of path form.
+// ---------------------------------------------------------------------------
+
+/**
+ * The structural qualified-action category criterion (design §3 [R4-m20]), shared
+ * by the ledger L3/L4 target lookups and the na third state's "real work present"
+ * probe (frozen criteria na-second-state §1.2 — same definition, one implementation):
+ * a requested tool call whose input carries a string `file_path` AND a write-form
+ * payload (content | new_string) AND whose toolCallId has a completed pair.
+ * Read-class (file_path, no payload) and Bash-class (no file_path) are structurally
+ * out; ledger write events never qualify when the caller supplies the recognized
+ * write-id set (L4 兜底).
+ */
+export function isQualifiedActionEvent(
+  event: AgentEvent,
+  completedIds: ReadonlySet<string>,
+  ledgerWriteEventIds?: ReadonlySet<string>
+): boolean {
+  if (ledgerWriteEventIds?.has(event.id)) return false; // L4 fallback: ledger writes never qualify
+  if (event.type !== "tool_call.requested") return false;
+  if (inputFilePath(event.input) === undefined) return false;
+  if (!hasWriteFormPayload(event.input)) return false; // Read-class: file_path, no payload
+  return completedIds.has(event.toolCallId); // completed pair required
+}
+
+/**
+ * Qualified actions for a ledger target path (L3/L4 shared machinery): source
+ * events whose normalized input path equals normalizePathKey(target) — precise
+ * key lookup in the ledger pass's floor=1 index — that also pass the structural
+ * category criterion (isQualifiedActionEvent). Ordered by source-stream index
+ * (trace order).
+ */
+export function qualifiedActionsFor(
+  target: string,
+  graph: TraceGraph,
+  ledgerWriteEventIds?: ReadonlySet<string>
+): AgentEvent[] {
+  // Full-path-only key family (design [R M5]/[R4 grid 14]): a bare basename
+  // target must not resolve against the basename key family registered for
+  // recall-oriented κ resolution — full/normalized path keys only.
+  const ids = graph.referenceIndex.fullPathKeys.get(normalizePathKey(target));
+  if (!ids) return [];
+  const completedIds = completedToolCallIds(graph);
+  const hits: Array<{ readonly event: AgentEvent; readonly index: number }> = [];
+  for (const id of ids) {
+    const event = graph.byId.get(id);
+    if (!event || !isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds)) continue;
+    const index = graph.referenceIndex.order.get(id) ?? Number.MAX_SAFE_INTEGER;
+    hits.push({ event, index });
+  }
+  return hits
+    .sort((left, right) => left.index - right.index)
+    .map((hit) => hit.event);
+}
+
+/**
+ * First qualified action in the whole trace (trace order), or null — the na third
+ * state's "real work present" probe (frozen criteria na-second-state §1.2). Same
+ * shared criterion as qualifiedActionsFor, target-unscoped.
+ */
+export function firstQualifiedAction(graph: TraceGraph, ledgerWriteEventIds?: ReadonlySet<string>): AgentEvent | null {
+  const completedIds = completedToolCallIds(graph);
+  for (const event of graph.events) {
+    if (isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds)) return event;
+  }
+  return null;
+}
+
+/** `(entry-op <anchor> <op>)`: the anchor entry's op equals <op> (case-sensitive). */
+function predEntryOp(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "entry-op", 2);
+  const anchor = resolveAnchor(args[0]!, env);
+  const op = atomText(args[1]!, "entry op");
+  return boolResult(anchor !== null && anchor.type === "ledger.entry" && anchor.op === op);
+}
+
+/**
+ * `(entry-resolves <anchor>)`: the anchor entry's target resolves through the
+ * ledger floor=1 index to ≥1 qualified action. Result shape "events" (the
+ * qualified action events, trace order) — callers treat emptiness as non-resolution.
+ */
+function predEntryResolves(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "entry-resolves", 1);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null || anchor.type !== "ledger.entry") return eventsResult([]);
+  return eventsResult(qualifiedActionsFor(anchor.target, env.ctx.graph, env.ctx.ledger?.writeEventIds));
+}
+
+/**
+ * `(entry-before-action <anchor>)`: first-action reading (design §3 L3 [R B4]) —
+ * the target's EARLIEST qualified action event carries a source index strictly
+ * greater than the entry's traceIndex. This is the plan-coverage criterion: any
+ * qualified action before the declaration = late declaration = plan-unfulfilled.
+ */
+function predEntryBeforeAction(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "entry-before-action", 1);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null || anchor.type !== "ledger.entry") return boolResult(false);
+  const actions = qualifiedActionsFor(anchor.target, env.ctx.graph, env.ctx.ledger?.writeEventIds);
+  if (actions.length === 0) return boolResult(false);
+  const first = graphOrderOf(actions[0]!, env.ctx.graph);
+  return boolResult(first > anchor.traceIndex);
+}
+
+/**
+ * `(entry-after-action <anchor>)`: any-before reading (design §3 L4) — at least
+ * one qualified action event carries a source index strictly less than the
+ * entry's traceIndex (multiple edits to the same file: one before the done
+ * claim qualifies it).
+ */
+function predEntryAfterAction(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
+  requireArity(args, "entry-after-action", 1);
+  const anchor = resolveAnchor(args[0]!, env);
+  if (anchor === null || anchor.type !== "ledger.entry") return boolResult(false);
+  const actions = qualifiedActionsFor(anchor.target, env.ctx.graph, env.ctx.ledger?.writeEventIds);
+  return boolResult(actions.some((action) => graphOrderOf(action, env.ctx.graph) < anchor.traceIndex));
+}
+
+/** Source-stream index of an event via the reference index order map. */
+function graphOrderOf(event: AgentEvent, graph: TraceGraph): number {
+  return graph.referenceIndex.order.get(event.id) ?? Number.MAX_SAFE_INTEGER;
+}
+
+/** All 23 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4, + completion-claim-consistent @ D v2, + 4 entry predicates @ ledger S2). */
 export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImpl>([
+  ["entry-op", predEntryOp],
+  ["entry-resolves", predEntryResolves],
+  ["entry-before-action", predEntryBeforeAction],
+  ["entry-after-action", predEntryAfterAction],
   ["kind", predKind],
   ["exists", predExists],
   ["after", predAfter],
@@ -426,6 +644,7 @@ export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImp
   ["any", predAny],
   ["references-pair", predReferencesPair],
   ["has-targets", predHasTargets],
+  ["completion-claim-consistent", predCompletionClaimConsistent],
   ["test-success", predTestSuccess],
   ["session-any", predSessionAny],
   ["count", predCount],

@@ -11,6 +11,7 @@ import type {
   ContractGateStatus,
   ContractIntent,
   ContractSeverity,
+  ContractVersion,
   CorrectionTargetType,
   DecisionKind,
   EvidenceKind,
@@ -248,7 +249,7 @@ export type TrajectoryFindingNode = {
 export type ContractNode = {
   role: "contract";
   id: string;
-  version: "0.0.4";
+  version: ContractVersion;
   intent: ContractIntent;
   boundaries: ContractBoundary[];
   checkpointIds: string[];
@@ -705,8 +706,11 @@ export function applyAgentEvent(dom: AgentDOM, event: AgentEvent): AgentDOM {
       }
       return dom;
     case "contract.checkpoint.started":
+      // status "na" (frozen criteria na-second-state §1): the wire's not-applicable
+      // emission — the checkpoint keeps na, never satisfied, and commit aggregation
+      // consumes it as a pass (gate-blockers.ts). Absent = the historical started.
       updateContractCheckpoint(dom, event.checkpointId, {
-        status: "started",
+        status: event.status ?? "started",
         targetEventIds: [...event.targetEventIds]
       });
       return dom;
@@ -808,6 +812,11 @@ export function applyAgentEvent(dom: AgentDOM, event: AgentEvent): AgentDOM {
     case "violation.raised":
       dom.violations.push({ role: "violation", id: event.violationId, rule: event.rule, targetId: event.targetId, severity: event.severity });
       if (event.severity === "hard") dom.status = "blocked";
+      return dom;
+    case "ledger.entry":
+      // No DOM node in S1: ledger entries are evaluation-side evidence (the ledger
+      // contract rules read them from the trace graph), not a projected record.
+      // Record projection lands with the S2 SPEC-first hunk if ever needed.
       return dom;
     case "run.finished":
       dom.status = "finished";

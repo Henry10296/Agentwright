@@ -1,6 +1,6 @@
 {
   "name": "agentwright-cli",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "CI-grade behavior testing for AI agent traces.",
   "type": "module",
   "license": "Apache-2.0",

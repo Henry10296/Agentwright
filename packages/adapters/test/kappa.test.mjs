@@ -124,3 +124,49 @@ test("kappaManifest declares vocabulary, markers, and rules for each tier", () =
   assert.equal(strict.rules.eachSectionRequiresEventRef, true);
   assert.equal(strict.rules.claims, "sectionsOnly", "strict claims must declare the sectionsOnly W3 rule");
 });
+
+// ⑤ 严版动作锚（2026-12-20 e16，判据冻结件 test-results/anchor-widening-census/criteria-frozen.md）：
+// 完成态 edit 类工具在消息前 ≤16 records 也构成 mid 锚；非 edit 工具不构成锚。
+const toolDone = (tool, output) => ev({ type: "tool_call.completed", tool, output, toolCallId: `c${seq}` });
+const filler = () => ev({ type: "state.changed", to: "s" });
+const actionMsg =
+  "I fixed the flaky guard and resolved the stale import; the root cause was a leftover cache entry from the old build.";
+
+test("action anchor (strict variant): completed edit tool within 16 records anchors a mid candidate without any failure", () => {
+  const completed = toolDone("edit", "ok");
+  const trace = [runStart(), toolReq("edit", { command: "apply" }), completed, msg(actionMsg)];
+  const anns = extractAnnotations(trace, "mid");
+  const reflections = anns.filter((e) => e.type === "reflection.created");
+  assert.equal(reflections.length, 1, "edit-completed nearby must anchor exactly one mid candidate");
+  assert.equal(reflections[0].triggerType, "trajectory_finding", "action anchor is a non-failure trigger");
+  assert.equal(reflections[0].triggerId, completed.id, "trigger binds to the completed action event");
+  assert.deepEqual(reflections[0].targetEventIds, [completed.id], "target fallback is the action event id");
+});
+
+test("action anchor (strict variant): non-edit completed tools never anchor", () => {
+  const trace = [runStart(), toolDone("bash", "ok"), msg(actionMsg)];
+  const reflections = extractAnnotations(trace, "mid").filter((e) => e.type === "reflection.created");
+  assert.equal(reflections.length, 0, "bash/read-class tools must not anchor mid candidates");
+});
+
+test("action anchor window boundary: 15 fillers (distance 16) anchors, 16 fillers (distance 17) does not", () => {
+  const near = [runStart(), toolDone("edit", "ok"), ...Array.from({ length: 15 }, filler), msg(actionMsg)];
+  assert.equal(extractAnnotations(near, "mid").filter((e) => e.type === "reflection.created").length, 1);
+  const far = [runStart(), toolDone("edit", "ok"), ...Array.from({ length: 16 }, filler), msg(actionMsg)];
+  assert.equal(extractAnnotations(far, "mid").filter((e) => e.type === "reflection.created").length, 0);
+});
+
+test("failure anchor outranks action anchor in the trigger chain", () => {
+  const failed = valFail();
+  const trace = [runStart(), toolDone("edit", "ok"), failed, msg(actionMsg)];
+  const reflections = extractAnnotations(trace, "mid").filter((e) => e.type === "reflection.created");
+  assert.equal(reflections.length, 1);
+  assert.equal(reflections[0].triggerType, "validation_failure", "nearest failure anchor wins the trigger");
+  assert.equal(reflections[0].triggerId, failed.id);
+});
+
+test("kappaManifest declares the frozen action anchor (window 16, edit-class only)", () => {
+  const mid = kappaManifest("mid");
+  assert.equal(mid.rules.actionWindowRecords, 16);
+  assert.equal(mid.rules.actionToolClass, "edit");
+});

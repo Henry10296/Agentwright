@@ -36,18 +36,18 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; the shipped predicate table starts at 1. */
-export const REGISTRY_VERSION = 1;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20), v5 = S1 ledger-promotion: declared-only evaluator branch + no-unreported-changes placeholder rule (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2), v6 = S2 ledger promotion: alignment evaluator branch (no-unreported-changes real judgment over the frozen companion) + κ exit gating (na off for 0.0.6). */
+export const REGISTRY_VERSION = 6;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero
  * placeholder until `scripts/research/regen-registry-hash.mjs` pins it (and the
  * only legitimate way to change it).
  */
-export const PINNED_HASH = "c24638f80ee3d6e15c19c9dce590f120e38224621d9164b01b789795b1ef0170";
+export const PINNED_HASH = "623eb1f573e9433f4709a398667fa33532518349ea34ecb47b22d535e1a78b93";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
-export const TRACE_SCHEMA_VERSION = "0.0.6";
+export const TRACE_SCHEMA_VERSION = "0.0.7";
 
 /** Provenance stamp written onto every judgment output (test results + reports). */
 export type JudgedWith = {
@@ -110,7 +110,7 @@ function registryFingerprint(): string {
     lines.push(`predicate ${name}`, normalizedSource(impl.toString()));
   }
   for (const [name, shape] of listDesugarRuleShapes()) {
-    lines.push(`rule ${name}`, `entry=${shape.entry}`, normalizedSource(shape.tree.toString()));
+    lines.push(`rule ${name}`, `entry=${shape.entry}`, `evaluator=${shape.evaluator ?? "default"}`, normalizedSource(shape.tree.toString()));
     lines.push(shape.fallback ? `fallback ${normalizedSource(shape.fallback.toString())}` : "fallback null");
   }
   return lines.join("\n");

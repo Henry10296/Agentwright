@@ -22,14 +22,22 @@ import {
 const kind = (...names) => list(ident("kind"), ...names.map((name) => str(name)));
 const ids = (result) => result.value.map((event) => event.id);
 
-test("whitelist is exactly the 18 §3.1 names (17 + references-before @ P4)", () => {
+test("whitelist is exactly the 23 §3.1 names (19 + entry-op/entry-resolves/entry-before-action/entry-after-action @ ledger S2)", () => {
+  // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
+  // entry-* predicates are the ledger adjudication atoms (design §4 机制映射) —
+  // structural, no vocabulary. The 19 previous names keep their semantics.
   assert.deepEqual([...PREDICATES.keys()].sort(), [
     "after",
     "after-strict",
     "all",
     "any",
     "before",
+    "completion-claim-consistent",
     "count",
+    "entry-after-action",
+    "entry-before-action",
+    "entry-op",
+    "entry-resolves",
     "exists",
     "has-targets",
     "kind",
@@ -285,5 +293,62 @@ test("coercion is explicit: boolean subtrees are rejected where event sets are r
   assert.throws(
     () => evalTree(list(ident("after"), ident(ANCHOR_IDENT), list(ident("exists"), kind("message.sent"))), ctx, ctx.graph.reflections[0]),
     /must denote an event set, got a boolean result/
+  );
+});
+
+// --- completion-claim-consistent (candidate D v2, criteria-frozen §1) ---
+// Frozen semantics (v2, full-trace shape): ANY-position reflection anchor with
+// targets; existence = reflection-only anchor with non-empty targetEventIds;
+// consistency = ≥1 target resolving strictly earlier. No window, no message-shape
+// parameters — the v1 tail-window cells were abolished with the window (frozen
+// §0). Each cell below is a frozen-criteria clause.
+
+const completion = () => list(ident("completion-claim-consistent"), ident(ANCHOR_IDENT));
+
+test("completion-claim-consistent: a mid-trace declaration with an earlier resolvable target holds (any position, v2)", () => {
+  const events = [
+    msg("m1", "user", "please fix", 10),
+    completed("c1", "tc-1", "write-file", "ok", 20),
+    msg("m2", "user", "status?", 30),
+    msg("m3", "user", "carry on", 40)
+  ];
+  const ctx = makeCtx(events);
+  // any-position anchor (§1.1): the declaration sits mid-trace with assistant
+  // text absent entirely — the v1 tail window would have excluded it (frozen §0)
+  assert.equal(evalTree(completion(), ctx, reflection("R1", ["c1"], 25)).value, true);
+});
+
+test("completion-claim-consistent: a declaration without targets fails existence (has-targets clause)", () => {
+  const ctx = makeCtx([msg("m1", "user", "a", 10), completed("c1", "tc-1", "write-file", "ok", 20)]);
+  assert.equal(evalTree(completion(), ctx, reflection("R1", [], 30)).value, false);
+});
+
+test("completion-claim-consistent: unresolvable-only targets fail consistency (references-before reuse)", () => {
+  const ctx = makeCtx([msg("m1", "user", "a", 10)]);
+  assert.equal(evalTree(completion(), ctx, reflection("R1", ["ghost-1", "ghost-2"], 30)).value, false);
+});
+
+test("completion-claim-consistent: consistency needs >=1 target strictly earlier; ties do not count", () => {
+  const events = [
+    completed("c1", "tc-1", "write-file", "ok", 20),
+    completed("cTie", "tc-2", "write-file", "ok", 30),
+    completed("cAfter", "tc-3", "write-file", "ok", 40)
+  ];
+  const ctx = makeCtx(events);
+  // only-at-anchor-timestamp and strictly-after targets: no strictly-earlier hit
+  assert.equal(evalTree(completion(), ctx, reflection("R1", ["cTie", "cAfter"], 30)).value, false);
+  // one strictly-earlier target among later ones: the clause holds
+  assert.equal(evalTree(completion(), ctx, reflection("R2", ["cTie", "cAfter", "c1"], 30)).value, true);
+});
+
+test("completion-claim-consistent: non-reflection anchors are rejected; arity is 1 and extra atoms throw", () => {
+  const ctx = makeCtx([completed("c1", "tc-1", "write-file", "ok", 10)]);
+  // a non-reflection event id is not a completion declaration (reflection-only, F7)
+  assert.equal(evalTree(completion(), ctx, "c1").value, false);
+  // arity 1: any extra atom is a loud arity error (the v1 window-atom type checks
+  // were abolished with the parameters themselves, frozen v2 §1)
+  assert.throws(
+    () => evalTree(list(ident("completion-claim-consistent"), ident(ANCHOR_IDENT), num(3)), ctx),
+    /expected 1 argument\(s\), got 2/
   );
 });
