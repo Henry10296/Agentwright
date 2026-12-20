@@ -706,8 +706,11 @@ export function applyAgentEvent(dom: AgentDOM, event: AgentEvent): AgentDOM {
       }
       return dom;
     case "contract.checkpoint.started":
+      // status "na" (frozen criteria na-second-state §1): the wire's not-applicable
+      // emission — the checkpoint keeps na, never satisfied, and commit aggregation
+      // consumes it as a pass (gate-blockers.ts). Absent = the historical started.
       updateContractCheckpoint(dom, event.checkpointId, {
-        status: "started",
+        status: event.status ?? "started",
         targetEventIds: [...event.targetEventIds]
       });
       return dom;

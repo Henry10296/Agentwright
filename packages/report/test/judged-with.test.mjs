@@ -58,7 +58,7 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
       markdown,
       // Deliberate update (candidate D, criteria-frozen §2): the bump protocol moved
       // REGISTRY_VERSION 1 -> 2 and re-pinned the hash — the stamp must show v2.
-      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v3; predicates sha256:[0-9a-f]{64}/,
+      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v4; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -133,8 +133,10 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    // Deliberate updates: registry pin v3 + trace schema 0.0.7 (ledger S2, criteria-frozen ledger-contract §3).
-    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v3; predicates sha256:/);
+    // Deliberate updates: registry pin v4 (checkpoint na third state, frozen criteria
+    // na-second-state §1/§4) + trace schema 0.0.7 (unchanged — no new event type; the
+    // na marker rides the started event's optional status field).
+    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v4; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

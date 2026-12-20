@@ -506,16 +506,33 @@ function predSatisfied(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
 // ---------------------------------------------------------------------------
 
 /**
- * Qualified actions for a ledger target path (L3/L4 shared machinery): source
- * events whose normalized input path equals normalizePathKey(target) — precise
- * key lookup in the ledger pass's floor=1 index — that also pass the structural
- * category criterion. Ordered by source-stream index (trace order).
+ * The structural qualified-action category criterion (design §3 [R4-m20]), shared
+ * by the ledger L3/L4 target lookups and the na third state's "real work present"
+ * probe (frozen criteria na-second-state §1.2 — same definition, one implementation):
+ * a requested tool call whose input carries a string `file_path` AND a write-form
+ * payload (content | new_string) AND whose toolCallId has a completed pair.
+ * Read-class (file_path, no payload) and Bash-class (no file_path) are structurally
+ * out; ledger write events never qualify when the caller supplies the recognized
+ * write-id set (L4 兜底).
  */
+export function isQualifiedActionEvent(
+  event: AgentEvent,
+  completedIds: ReadonlySet<string>,
+  ledgerWriteEventIds?: ReadonlySet<string>
+): boolean {
+  if (ledgerWriteEventIds?.has(event.id)) return false; // L4 fallback: ledger writes never qualify
+  if (event.type !== "tool_call.requested") return false;
+  if (inputFilePath(event.input) === undefined) return false;
+  if (!hasWriteFormPayload(event.input)) return false; // Read-class: file_path, no payload
+  return completedIds.has(event.toolCallId); // completed pair required
+}
+
 /**
  * Qualified actions for a ledger target path (L3/L4 shared machinery): source
  * events whose normalized input path equals normalizePathKey(target) — precise
  * key lookup in the ledger pass's floor=1 index — that also pass the structural
- * category criterion. Ordered by source-stream index (trace order).
+ * category criterion (isQualifiedActionEvent). Ordered by source-stream index
+ * (trace order).
  */
 export function qualifiedActionsFor(
   target: string,
@@ -530,18 +547,27 @@ export function qualifiedActionsFor(
   const completedIds = completedToolCallIds(graph);
   const hits: Array<{ readonly event: AgentEvent; readonly index: number }> = [];
   for (const id of ids) {
-    if (ledgerWriteEventIds?.has(id)) continue; // L4 fallback: ledger writes never qualify
     const event = graph.byId.get(id);
-    if (!event || event.type !== "tool_call.requested") continue;
-    if (inputFilePath(event.input) === undefined) continue;
-    if (!hasWriteFormPayload(event.input)) continue; // Read-class: file_path, no payload
-    if (!completedIds.has(event.toolCallId)) continue; // completed pair required
+    if (!event || !isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds)) continue;
     const index = graph.referenceIndex.order.get(id) ?? Number.MAX_SAFE_INTEGER;
     hits.push({ event, index });
   }
   return hits
     .sort((left, right) => left.index - right.index)
     .map((hit) => hit.event);
+}
+
+/**
+ * First qualified action in the whole trace (trace order), or null — the na third
+ * state's "real work present" probe (frozen criteria na-second-state §1.2). Same
+ * shared criterion as qualifiedActionsFor, target-unscoped.
+ */
+export function firstQualifiedAction(graph: TraceGraph, ledgerWriteEventIds?: ReadonlySet<string>): AgentEvent | null {
+  const completedIds = completedToolCallIds(graph);
+  for (const event of graph.events) {
+    if (isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds)) return event;
+  }
+  return null;
 }
 
 /** `(entry-op <anchor> <op>)`: the anchor entry's op equals <op> (case-sensitive). */

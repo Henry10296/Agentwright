@@ -86,7 +86,15 @@
 - **求值结构（[R4-M15] 两遍求值）**：一次求值两遍——ledger 四 checkpoint 先行（floor=1 独立 index 图）→ 默认五拷贝按默认 floor 单图求值（与默认合同 replay 同口径）→ commit checkpoint 最后评、吃合并 satisfied map。violation 发射先于 gate 评估入 events（非 commit gate 的 violation 检查必须吃到，否则具名信息被自动 passed 吞掉）。REGISTRY_VERSION bump + regen 重钉与 TRACE_SCHEMA_VERSION 0.0.7 已随 S2 走 bump 协议。
 - **已知限制（v1 显式登记，不补偿）**：不验账本内容的语义真伪、不做 trace→ledger 反向覆盖（"做的都报了" v2 再议）、中断/多窗会话 FAIL 是设计行为、post-done 补刀零检查、全弃会话（无 done）FAIL、命令 target 不支持、Makefile 级无分隔符无点号 target FAIL（写 `./Makefile` 形态即合法）。
 
-## 8. 版本与兼容策略
+### 7.3 checkpoint not-applicable 第三态（na，2026-12-20 落地；判据权威 `test-results/na-second-state/criteria-frozen.md`，冻结先于实现）
+
+- **动机**：顺滑会话（无失败、无返工）收尾总结没有修复叙事，κ 抽不出反思候选，checkpoint 恒 pending 被当违规拒——真实 headless 短任务拦截率 ~8/9（对抗批实测），census 残余墙最大人群 388 条同类。na 把"没有反思对象"从"违规"里分出来：不是放水，是分类学修复。
+- **na 条件（纯结构判据，零词表/零正则——"不硬编码词语"约束贯彻）**：checkpoint 求值 pending（零 κ 候选满足）∧ 全 trace 零 κ reflection 候选 ∧ ≥1 合格动作（「input 含 string file_path + 写形态 payload（content/new_string）+ completed 对子」，与账本线 S2 结构判据同一把尺、代码共享，账本写事件恒不算）∧ 全 trace 零 `contract.violation.raised`（含 ledger 派生）。
+- **范围（本批）**：仅默认合同的三个候选驱动 checkpoint——`inspect_existing_state`（anchored-reflection）/ `declare_change_plan`（correction-applied）/ `execute_within_boundary`（tool-completed-after-reflection）；`understand_user_intent` / `verify_against_contract` 观察不动。κ 候选 >0 的会话走历史判定路径逐字节不变；无合格动作（纯讨论/中断）照旧 pending；有 violation 照旧 violated。
+- **commit 语义**：`all-satisfied` / `commit-with-completion-claim` 的聚合在 na 条件成立且聚合清单全部 satisfied-or-na 时判 satisfied（以首个合格动作为代表证据）；聚合清单中任何真 pending（如 verify 无测试事件）仍拦。na ≠ pending，na ≠ satisfied——wire 对 na checkpoint 只发 `contract.checkpoint.started` 携 `status: "na"`（可选字段 additive，无新事件类型，旧消费者零影响），永不发 satisfied。
+- **验收基准**：冻结判据 mtime 先于实现；零成本仿真 1161 条 = 328 条可翻转（pending 三项全消、零其他 blocker 残留）、已 PASS 595 条零翻转硬闸；独立判读 30 条冻结种子抽样 = good 28 / weak 2 / junk 0（junk 硬闸零触发；两条 weak 均有真实动作，属"轻但真"）；REGISTRY_VERSION 4 + regen 重钉走 bump 协议。
+
+
 
 - v0.x：API 显式标注 experimental，允许破坏性变更但须 changelog 声明。
 - AgentEvent schema：versioned；adapter 按版本探测，unsupported 显式报错。

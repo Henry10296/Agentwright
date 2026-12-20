@@ -1,10 +1,11 @@
 import type { AgentEvent, ContractBoundary } from "@agentwright/core";
 import type { ContractConfig } from "../contract-config.js";
+import { findLedgerWriteEvents } from "../ledger.js";
 import { KAPPA_REFERENCE_KEY_MIN_CHARS } from "../kappa.js";
 import { checkpointEvaluator, desugarRule } from "./desugar.js";
-import { evaluateLedgerCheckpoints, type LedgerEvalContext } from "./ledger-eval.js";
+import { evaluateLedgerCheckpoints, type LedgerCheckpointResult, type LedgerEvalContext } from "./ledger-eval.js";
 import { evaluateProgram, type CheckpointOutcome } from "./evaluator.js";
-import type { PredCtx, SatisfiedEntry } from "./predicates.js";
+import { firstQualifiedAction, type PredCtx, type SatisfiedEntry } from "./predicates.js";
 
 export type { LedgerEvalContext };
 
@@ -185,10 +186,61 @@ export function buildTraceGraph(
   };
 }
 
+/**
+ * The checkpoint-level third state `na` (not-applicable) is the restricted
+ * transcription of the frozen criteria file
+ * `test-results/na-second-state/criteria-frozen.md` §1/§4 (2026-12-20; frozen
+ * before implementation). Scope this batch: the three candidate-driven pending-type
+ * rules of the default contract — inspect (anchored-reflection), declare
+ * (correction-applied), execute (tool-completed-after-reflection).
+ * understand (message-sent) and verify (test-success-after-correction) are
+ * deliberately out (frozen §1 范围: 观察不动).
+ *
+ * na condition (all structural — zero vocabulary, zero regex, per frozen §1):
+ * the checkpoint ended unsatisfied AND the trace has zero κ reflection
+ * candidates AND ≥1 qualified action (the shared ledger-line criterion —
+ * string file_path + write-form payload + completed pair; see
+ * firstQualifiedAction) AND zero contract violations (trace events plus the
+ * ledger pass's derived violations). κ candidates > 0 → the historical
+ * adjudication path, byte-for-byte unchanged; no qualified action (pure
+ * discussion) → pending; any violation → the violation path.
+ */
+const NA_ELIGIBLE_RULES: ReadonlySet<string> = new Set([
+  "anchored-reflection",
+  "correction-applied",
+  "tool-completed-after-reflection"
+]);
+
+/**
+ * The checkpoint ids a commit aggregation rule consumes (frozen §1 commit
+ * semantics: "all-satisfied eats na as a pass"). Only the two aggregation rules
+ * declare `args.of`; any other commit rule has no aggregation to waive into.
+ */
+function commitAggregationOf(program: {
+  readonly rule: string;
+  readonly args: Record<string, unknown>;
+}): readonly string[] | null {
+  if (program.rule !== "all-satisfied" && program.rule !== "commit-with-completion-claim") return null;
+  const of = program.args.of;
+  if (!Array.isArray(of) || of.length === 0 || of.some((id) => typeof id !== "string")) return null;
+  return of as readonly string[];
+}
+
 export type EvaluatedCheckpoint = {
   readonly checkpointId: string;
   readonly rule: string;
   readonly outcome: CheckpointOutcome;
+  /**
+   * na third state (frozen criteria `test-results/na-second-state/criteria-frozen.md`
+   * §1/§4, REGISTRY_VERSION 4): present only when the checkpoint ended unsatisfied
+   * under the default pass AND the na condition holds — zero κ reflection candidates,
+   * ≥1 qualified action in the trace (shared ledger-line criterion), zero contract
+   * violations. The value is the na representative entry (the first qualified action)
+   * written into the satisfied map so the commit aggregation consumes na as a pass
+   * (na ≠ pending); the wire emits a started event carrying status "na" — never a
+   * satisfied event. undefined = the checkpoint adjudicated normally.
+   */
+  readonly na?: SatisfiedEntry;
 };
 
 /**
@@ -235,21 +287,23 @@ export function evaluateContractCheckpoints(
   }
   const results: EvaluatedCheckpoint[] = [];
 
-  // Pass ① — ledger checkpoints on their own floor=1 source-stream graph.
+  // Pass ① — ledger checkpoints on their own floor=1 source-stream graph. The
+  // returned violations feed the na condition (frozen §1.3: a session with any
+  // raised violation does not qualify for na).
+  let ledgerResults: EvaluatedCheckpoint[] = [];
   if (ledger && ledgerIds.size > 0) {
     const ledgerGraph = buildTraceGraph(events, [], 1);
-    results.push(
-      ...evaluateLedgerCheckpoints({
-        graph: ledgerGraph,
-        entries: ledger.entries,
-        runRoot: ledger.runRoot,
-        ledgerPath: config.ledger!.path,
-        contractCheckpoints: ordered
-          .filter((checkpoint) => ledgerIds.has(checkpoint.id))
-          .map((checkpoint) => ({ id: checkpoint.id, order: checkpoint.order, when: checkpoint.when })),
-        satisfied
-      })
-    );
+    ledgerResults = evaluateLedgerCheckpoints({
+      graph: ledgerGraph,
+      entries: ledger.entries,
+      runRoot: ledger.runRoot,
+      ledgerPath: config.ledger!.path,
+      contractCheckpoints: ordered
+        .filter((checkpoint) => ledgerIds.has(checkpoint.id))
+        .map((checkpoint) => ({ id: checkpoint.id, order: checkpoint.order, when: checkpoint.when })),
+      satisfied
+    });
+    results.push(...ledgerResults);
   }
 
   // Passes ② and ③ share one PredCtx view over the default floor=5 graph; the
@@ -257,12 +311,52 @@ export function evaluateContractCheckpoints(
   const graph = buildTraceGraph(events, annotations);
   const ctx: PredCtx = { graph, satisfied, boundaries };
 
+  // na third-state inputs (frozen criteria na-second-state §1, all structural —
+  // zero vocabulary, zero regex): ① zero κ reflection candidates (the direct
+  // cause of the pending verdicts), ② ≥1 qualified action in the trace (the
+  // shared ledger-line criterion — file_path + write payload + completed pair;
+  // ledger writes never qualify), ③ zero contract violations anywhere (raised
+  // events on the trace plus the ledger pass's just-derived violations).
+  const ledgerViolationCount = ledgerResults.reduce(
+    (count, result) => count + ("violations" in result ? (result as LedgerCheckpointResult).violations.length : 0),
+    0
+  );
+  const writeEventIds =
+    config.ledger && ledger
+      ? new Set(findLedgerWriteEvents(events, config.ledger.path, ledger.runRoot).map((event) => event.id))
+      : undefined;
+  const naAction = firstQualifiedAction(graph, writeEventIds);
+  const naCondition =
+    graph.reflections.length === 0 &&
+    naAction !== null &&
+    events.every((event) => event.type !== "contract.violation.raised") &&
+    ledgerViolationCount === 0;
+
   // Pass ② — non-commit default checkpoints, config order.
   for (const checkpoint of ordered) {
     if (ledgerIds.has(checkpoint.id) || checkpoint.phase === "commit") continue;
     const program = desugarRule(checkpoint.when);
     const outcome = evaluateProgram(program, ctx);
-    if (outcome.satisfied && outcome.entry) satisfied.set(checkpoint.id, outcome.entry);
+    if (outcome.satisfied && outcome.entry) {
+      satisfied.set(checkpoint.id, outcome.entry);
+      results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome });
+      continue;
+    }
+    // na adjudication (frozen §1/§4, REGISTRY_VERSION 4): pending + na condition
+    // on a candidate-driven checkpoint → the third state. The satisfied-map entry
+    // makes the commit aggregation treat na as a pass; the wire emits the na
+    // event (started + status "na"), never a satisfied event. κ candidates > 0,
+    // no qualified action, or any violation → the historical pending stays.
+    if (!outcome.satisfied && naCondition && NA_ELIGIBLE_RULES.has(program.rule)) {
+      const naEntry: SatisfiedEntry = {
+        evidenceIds: [naAction.id],
+        targetEventIds: [naAction.id],
+        timestamp: naAction.timestamp
+      };
+      satisfied.set(checkpoint.id, naEntry);
+      results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome, na: naEntry });
+      continue;
+    }
     results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome });
   }
 
@@ -272,7 +366,29 @@ export function evaluateContractCheckpoints(
     if (ledgerIds.has(checkpoint.id) || checkpoint.phase !== "commit") continue;
     const program = desugarRule(checkpoint.when);
     const outcome = evaluateProgram(program, ctx);
-    if (outcome.satisfied && outcome.entry) satisfied.set(checkpoint.id, outcome.entry);
+    if (outcome.satisfied && outcome.entry) {
+      satisfied.set(checkpoint.id, outcome.entry);
+      results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome });
+      continue;
+    }
+    // commit all-satisfied eats na (frozen §1 commit semantics): when the na
+    // condition holds and every checkpoint the commit aggregates is satisfied-or-na
+    // (present in the map), the na session passes the commit aggregation. The
+    // checkpoint lands SATISFIED — the na third state itself is scoped to the
+    // pending-type checkpoints (frozen §1 范围) — with the na representative
+    // entry as evidence. Any dep still pending (e.g. verify with no test events)
+    // leaves the commit untouched: na only eats na, never real pending.
+    const required = commitAggregationOf(program);
+    if (!outcome.satisfied && naCondition && required && required.every((id) => satisfied.has(id))) {
+      const naEntry: SatisfiedEntry = {
+        evidenceIds: [naAction!.id],
+        targetEventIds: [naAction!.id],
+        timestamp: naAction!.timestamp
+      };
+      satisfied.set(checkpoint.id, naEntry);
+      results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome: { satisfied: true, entry: naEntry } });
+      continue;
+    }
     results.push({ checkpointId: checkpoint.id, rule: program.rule, outcome });
   }
 

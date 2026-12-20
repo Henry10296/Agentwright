@@ -63,6 +63,23 @@ export function wireCheckpointsFromConfig(
 
   const wired: AgentEvent[] = [];
   for (const result of results) {
+    // na third state (frozen criteria na-second-state §1/§4): emit the na
+    // marker on the existing started event type (no new event type — the
+    // optional `status: "na"` field is additive, old consumers unaffected);
+    // no satisfied event is ever emitted for an na checkpoint.
+    if (result.na) {
+      wired.push({
+        type: "contract.checkpoint.started",
+        id: createEventId(),
+        runId: events[0]?.runId ?? "",
+        contractId: config.contractId,
+        checkpointId: result.checkpointId,
+        status: "na",
+        targetEventIds: [...result.na.targetEventIds],
+        timestamp: result.na.timestamp
+      });
+      continue;
+    }
     const entry = result.outcome.satisfied ? result.outcome.entry : null;
     if (!entry) continue;
     wired.push({

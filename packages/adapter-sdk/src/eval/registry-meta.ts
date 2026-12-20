@@ -36,8 +36,8 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5). */
-export const REGISTRY_VERSION = 3;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20). */
+export const REGISTRY_VERSION = 4;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero

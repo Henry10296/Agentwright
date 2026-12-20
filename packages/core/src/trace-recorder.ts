@@ -233,7 +233,7 @@ export type ContractCheckpointRecord = {
   order: number;
   phase: ContractCheckpoint["phase"];
   requires: ContractCheckpoint["requires"];
-  status: "pending" | "started" | "satisfied" | "violated";
+  status: "pending" | "started" | "satisfied" | "violated" | "na";
   evidenceIds: string[];
   targetEventIds: string[];
   createdAt: number;
@@ -781,7 +781,9 @@ function deriveTraceRecords(events: AgentEvent[]): {
       case "contract.checkpoint.started": {
         const checkpoint = contractCheckpoints.get(event.checkpointId);
         if (checkpoint) {
-          checkpoint.status = "started";
+          // status "na" (frozen criteria na-second-state §1): the wire's
+          // not-applicable emission; absent = the historical started.
+          checkpoint.status = event.status ?? "started";
           checkpoint.targetEventIds = [...event.targetEventIds];
           checkpoint.updatedAt = event.timestamp;
         }

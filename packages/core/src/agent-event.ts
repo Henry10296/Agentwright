@@ -76,7 +76,14 @@ export type LedgerEntryOp = "plan" | "amend" | "done";
 export type ContractSeverity = "minor" | "major" | "blocking";
 export type ContractBoundaryKind = "scope" | "filesystem" | "claim" | "tool" | "time" | "budget";
 export type ContractCheckpointPhase = "understand" | "inspect" | "plan" | "act" | "verify" | "commit";
-export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated";
+/**
+ * na third state (2026-12-20, frozen criteria `test-results/na-second-state/criteria-frozen.md`
+ * §1): a checkpoint the evidence rules never adjudicated (pending) that is structurally
+ * out of scope for them — zero κ reflection candidates, real qualified work present,
+ * zero contract violations. na is NOT satisfied (no evidence landed) and NOT pending
+ * (the commit aggregation consumes it as a pass).
+ */
+export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated" | "na";
 export type ContractGateBefore = "action" | "tool_approval" | "final_answer" | "commit";
 export type ContractGateStatus = "pending" | "passed" | "failed" | "blocked";
 export type ContractIntent = {
@@ -347,6 +354,13 @@ export type AgentEvent =
       runId: string;
       contractId: string;
       checkpointId: string;
+      /**
+       * na marker (frozen criteria na-second-state §1/§4): present and "na" only on
+       * the wire's not-applicable emission — no satisfied event is emitted for an na
+       * checkpoint (na ≠ satisfied, na ≠ pending). Absent = the historical started
+       * event; old consumers treat the field exactly as before.
+       */
+      status?: "na";
       targetEventIds: string[];
       timestamp: number;
     }
@@ -659,6 +673,7 @@ function assertTargetIds(event: AgentEvent): void {
       assertRequired(event.contractId, "contractId");
       assertRequired(event.checkpointId, "checkpointId");
       if (!Array.isArray(event.targetEventIds)) throw new Error("AgentEvent.targetEventIds must be an array");
+      if (event.status !== undefined && event.status !== "na") throw new Error('AgentEvent.status must be "na" when present');
       return;
     case "contract.checkpoint.satisfied":
       assertRequired(event.contractId, "contractId");

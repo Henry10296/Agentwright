@@ -225,6 +225,13 @@ test("[§7] grid 11: minimal compliant ledger + undeclared heavy work → defaul
   const byId = new Map(results.map((r) => [r.checkpointId, r]));
   assert.equal(byId.get("verify_against_contract")?.outcome.satisfied, false, "grid 11: default verify checkpoint blocks");
   assert.equal(byId.get("commit_or_block")?.outcome.satisfied, false, "grid 11: commit blocked at the default layer");
+  // na third state (frozen criteria na-second-state §1/§4): this grid IS an na
+  // session (zero candidates + qualified work + zero violations), so the three
+  // pending-type default checkpoints carry the third state — but na eats only
+  // na, never the genuinely-pending verify, so commit stays blocked.
+  for (const id of ["inspect_existing_state", "declare_change_plan", "execute_within_boundary"]) {
+    assert.ok(byId.get(id)?.na, `grid 11: ${id} carries the na third state`);
+  }
   for (const id of LEDGER_IDS) {
     const result = byId.get(id);
     assert.equal(result?.outcome.satisfied, true, `grid 11: ${id} satisfied`);
