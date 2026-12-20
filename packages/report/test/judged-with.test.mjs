@@ -57,9 +57,10 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(
       markdown,
       // Deliberate updates: contract 0.0.4 is what this STORED trace declares
-      // (import-time projection, unchanged by S1); registry v5 is the S1
-      // ledger-promotion bump (declared-only placeholder seat, SPEC §7.4).
-      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v5; predicates sha256:[0-9a-f]{64}/,
+      // (import-time projection, unchanged by S1); registry v6 is the S2
+      // ledger-promotion bump (alignment evaluator branch + κ exit gating,
+      // LEDGER-PROMOTION-DESIGN.md v0.2).
+      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v6; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -136,9 +137,9 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    // Deliberate updates: contract 0.0.6 (S1 default swap) + registry v5 (declared-only
-    // placeholder seat) + trace schema 0.0.7 (unchanged — no new event type).
-    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.6; registry v5; predicates sha256:/);
+    // Deliberate updates: contract 0.0.6 (S1 default swap) + registry v6 (S2 alignment
+    // evaluator branch + κ exit gating) + trace schema 0.0.7 (unchanged — no new event type).
+    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.6; registry v6; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

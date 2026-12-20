@@ -387,6 +387,10 @@ test("L4 cell: done citing a target with no qualified action → done-ungrounded
   assert.ok(blockers.some((line) => line.includes("done-ungrounded")), "verdict carries the named done-ungrounded blocker");
 });
 
-test("REGISTRY_VERSION is 5 (S1 bump protocol)", () => {
-  assert.equal(REGISTRY_VERSION, 5);
+test("REGISTRY_VERSION is 6 (S2 bump protocol)", () => {
+  // Deliberate update (S2 ledger promotion): v5 pinned the S1 declared-only
+  // placeholder seat; S2 moves no-unreported-changes to the alignment evaluator
+  // branch (real judgment over the frozen companion) and gates the κ/na machinery
+  // off for 0.0.6 — bump protocol, regen re-pin.
+  assert.equal(REGISTRY_VERSION, 6);
 });

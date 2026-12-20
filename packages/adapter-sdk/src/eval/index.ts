@@ -2,7 +2,9 @@ import type { AgentEvent, ContractBoundary } from "@agentwright/core";
 import type { ContractConfig } from "../contract-config.js";
 import { findLedgerWriteEvents } from "../ledger.js";
 import { KAPPA_REFERENCE_KEY_MIN_CHARS } from "../kappa.js";
+import type { AlignmentCompanion } from "../alignment.js";
 import { checkpointEvaluator, desugarRule } from "./desugar.js";
+import { annotateAlignmentCheckpoint, type AlignmentCheckpointRef } from "./alignment-eval.js";
 import { evaluateLedgerCheckpoints, type LedgerCheckpointResult, type LedgerEvalContext } from "./ledger-eval.js";
 import { evaluateProgram, type CheckpointOutcome } from "./evaluator.js";
 import { firstQualifiedAction, type PredCtx, type SatisfiedEntry } from "./predicates.js";
@@ -255,9 +257,11 @@ export type EvaluatedCheckpoint = {
  * pass's floor=5 graph keeps the default five copies at replay parity
  * ([R3-M14] index instance binding).
  * Pass ②: the remaining non-commit checkpoints on the default floor=5 graph
- * ("declared-only" rules auto-satisfy with empty evidence — S1 placeholder routing,
- * SPEC §7.4). Pass ③: commit checkpoints last — all-satisfied consumes the merged
- * satisfied map (default five + ledger four, design §3 L6 [R B5]).
+ * ("alignment" rules adjudicate via the frozen alignment companion — S2,
+ * eval/alignment-eval.ts; "declared-only" rules auto-satisfy with empty evidence —
+ * retained extension slot, SPEC §7.4). Pass ③: commit checkpoints last —
+ * all-satisfied consumes the merged satisfied map (default five + ledger four,
+ * design §3 L6 [R B5]).
  *
  * For a contract without ledger rules this reduces to the historical single pass
  * over non-commit checkpoints followed by commit — the shipped default contract
@@ -284,6 +288,19 @@ export function evaluateContractCheckpoints(
     throw new Error(
       `contract "${config.contractId}" declares ledger-evaluator checkpoints (${[...ledgerIds].join(", ")}) ` +
         "but no ledger evaluation context was provided"
+    );
+  }
+  // S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §5/§7 B2): alignment checkpoints need the
+  // ledger context (entries → done coverage, runRoot) AND config.ledger.path — a
+  // contract declaring them without either is an authoring error (fail-loud,
+  // SPEC §7.1 error strategy).
+  const alignmentIds = new Set(
+    ordered.filter((checkpoint) => checkpointEvaluator(checkpoint.when.rule) === "alignment").map((checkpoint) => checkpoint.id)
+  );
+  if (alignmentIds.size > 0 && (!ledger || !config.ledger)) {
+    throw new Error(
+      `contract "${config.contractId}" declares alignment checkpoints (${[...alignmentIds].join(", ")}) ` +
+        "but no ledger evaluation context (entries/runRoot) or config.ledger.path was provided"
     );
   }
   const results: EvaluatedCheckpoint[] = [];
@@ -328,7 +345,15 @@ export function evaluateContractCheckpoints(
       ? new Set(findLedgerWriteEvents(events, config.ledger.path, ledger.runRoot).map((event) => event.id))
       : undefined;
   const naAction = firstQualifiedAction(graph, writeEventIds);
+  // κ 退出判定链 (S2, LEDGER-PROMOTION-DESIGN.md v0.2 §4): the na third state is a
+  // LEGACY-contract behavior — the 0.0.6 default contract's evaluation path consumes
+  // NO κ reflection candidates (na 不再承重, design §4: the ledger evidence sources
+  // replaced the κ candidate-driven checkpoints). The gate reads config.version, so
+  // graph.reflections is only touched when na machinery is live (0.0.4/0.0.5 and
+  // pre-0.0.6 custom contracts keep na byte-identically — hard gate 1).
+  const naEligibleContract = config.version !== "0.0.6";
   const naCondition =
+    naEligibleContract &&
     graph.reflections.length === 0 &&
     naAction !== null &&
     events.every((event) => event.type !== "contract.violation.raised") &&
@@ -337,7 +362,25 @@ export function evaluateContractCheckpoints(
   // Pass ② — non-commit default checkpoints, config order.
   for (const checkpoint of ordered) {
     if (ledgerIds.has(checkpoint.id) || checkpoint.phase === "commit") continue;
-    // S1 declared-only placeholder (SPEC §7.4): the checkpoint is declared (loads,
+    // S2 alignment branch (LEDGER-PROMOTION-DESIGN.md v0.2 §5/§7 B2/M7): the
+    // external-truth reconciliation (eval/alignment-eval.ts) adjudicates inline at
+    // this config-order position, so the wire's satisfied-event order stays
+    // identical to the S1 placeholder's (result position preserved). annotate-
+    // AlignmentCheckpoint writes the satisfied entry in place; its violations ride
+    // on the result for the wire's named-FAIL emitter.
+    if (checkpointEvaluator(checkpoint.when.rule) === "alignment") {
+      results.push(
+        annotateAlignmentCheckpoint({ id: checkpoint.id, when: checkpoint.when }, {
+          alignment: ledger?.alignment ?? null,
+          entries: ledger?.entries ?? [],
+          runRoot: ledger?.runRoot ?? "",
+          ledgerPath: config.ledger!.path,
+          satisfied
+        })
+      );
+      continue;
+    }
+    // S1 declared-only extension slot (SPEC §7.4): the checkpoint is declared (loads,
     // joins the commit aggregation) but its judgment wiring lands in S2 (alignment
     // snapshot diff). Auto-satisfy with empty evidence — the degenerate case of the
     // frozen S2 degradation semantics "缺证据不构罪": no alignment evidence exists

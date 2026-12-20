@@ -85,10 +85,10 @@ test("legacy 0.0.4 default contract preset loads byte-identical semantics (repla
 });
 
 test("registry exposes the twelve shipped rules", function () {
-  // Deliberate update (S1 ledger promotion, SPEC §7.4): "no-unreported-changes"
-  // joins as the declared-only placeholder seat (alignment wiring is S2); the
-  // eleven previous seats keep their semantics byte-for-byte (0.0.4/0.0.5
-  // replay hard gate).
+  // Deliberate update (S1+S2 ledger promotion, SPEC §7.4): "no-unreported-changes"
+  // joins at S1 as the declared-only placeholder seat and at S2 moves to the
+  // alignment evaluator branch; the eleven previous seats keep their semantics
+  // byte-for-byte (0.0.4/0.0.5 replay hard gate).
   const rules = listCheckpointRules();
   assert.equal(rules.length, 12);
   assert.ok(rules.includes("message-sent"));

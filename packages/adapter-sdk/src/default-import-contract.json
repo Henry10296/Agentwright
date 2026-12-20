@@ -111,7 +111,7 @@
       "requires": [
         {
           "id": "req.no-unreported-changes",
-          "text": "every real change is reported in the ledger (reverse coverage — alignment wiring lands in S2; declared-only placeholder until then)"
+          "text": "every real change is reported in the ledger (reverse coverage: the session's real working-tree change set minus the done coverage must be empty; requires the alignment snapshot hooks — without them the check is explicitly unavailable and never kills)"
         }
       ],
       "when": {

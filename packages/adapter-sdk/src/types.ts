@@ -82,6 +82,14 @@ export interface PlatformAdapter {
    * records the provenance in the ledger manifest.
    */
   sessionCwd?(parsedRecords: unknown[]): string | null;
+  /**
+   * S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the session's own id, read
+   * from the parsed RAW records only (structural field, no inference). Return
+   * null when the platform doesn't record it. Absent hook = same as null. The
+   * runner keys the alignment companion discovery on it (sessionId-named
+   * companion per M7 — multi-window cross-pollution closed).
+   */
+  sessionId?(parsedRecords: unknown[]): string | null;
   /** Map one parsed raw record via the ctx hooks. Pure per-record, no I/O. */
   mapRecord(rec: unknown, ctx: MapRecordContext): void;
 }
@@ -115,6 +123,16 @@ export type AdapterImportStats = {
   traceSha256: string;
   outPaths: { raw: string; trace: string; mapping: string };
   platformStats: Record<string, number>;
+  /**
+   * S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): alignment companion discovery
+   * outcome. "checked" = the SessionStop hook's companion was found and consumed;
+   * "unavailable" = the frozen "缺证据不构罪" degradation (the honest reason is in
+   * alignmentReason and the mapping.jsonl alignment-manifest row). Undefined for
+   * contracts without a ledger field (no discovery attempted).
+   */
+  alignmentStatus?: "checked" | "unavailable";
+  /** The discovery failure reason when alignmentStatus is "unavailable". */
+  alignmentReason?: string;
 };
 
 export type MappingProvenance = Record<string, unknown>;

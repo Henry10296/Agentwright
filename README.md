@@ -47,6 +47,22 @@ aw test "$(npm root -g)/agentwright-cli/demos/p1-demo.trace.json"
 
 Your own sessions where the work actually happened pass, with the evidence listed per checkpoint. Sessions that only talk fail — which is the point.
 
+## Ledger workflow (0.0.6 default contract)
+
+The default contract judges sessions against a session-written ledger. A session that does real work without a ledger FAILs named (`no-ledger`) — write the ledger as you work:
+
+```jsonl
+{"op":"plan","target":"src/guard.ts"}
+{"op":"done","target":"src/guard.ts"}
+```
+
+- **Session start**: rewrite the ledger from scratch (one Write with your full plan) — only this session's captured ledger writes are judged.
+- **Plan before work** (`plan-unfulfilled` otherwise); **done at the end** (`done-ungrounded` if no real Write/Edit backs it, `phantom-file` if the file is missing at session end).
+- **Copy the target path exactly** as your Write/Edit call uses it (same string form).
+- Optional reverse coverage (`unreported-change:<path>` for unreported working-tree changes) needs the alignment snapshot hooks — see `hooks/claude-code/` in the repo; without them the check is explicitly unavailable and never kills.
+
+`aw init` writes the full protocol to `agentwright-ledger-protocol.md` (paste it into your project's CLAUDE.md). Pre-0.0.6 semantics: `aw test --contract <repo>/packages/adapter-sdk/src/legacy-import-contract-0.0.4.json`.
+
 ## Status
 
 - 0.x: schema and CLI flags can change between minor versions

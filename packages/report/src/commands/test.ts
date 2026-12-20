@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
-import { buildJudgedWith, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
+import { buildJudgedWith, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -41,7 +41,9 @@ export const testCommand: CliCommand = {
     const tracesForReport = new Map<string, AgentTrace>();
     for (const file of files) {
       const loaded = await readTrace(file);
-      const trace = contractConfig ? rebuildTraceWithContract(loaded, contractConfig, await ledgerRunRootFor(file, contractConfig)) : loaded;
+      const trace = contractConfig
+        ? rebuildTraceWithContract(loaded, contractConfig, await ledgerRunRootFor(file, contractConfig), await alignmentCompanionFor(file))
+        : loaded;
       tracesForReport.set(file, trace);
       const inspection = inspectTrace(trace);
       results.push({ file, status: inspection.blockers.length > 0 ? "failed" : "passed", inspection });
@@ -65,7 +67,7 @@ export const testCommand: CliCommand = {
  * wire checkpoint evidence deterministically (κ annotations from the trace's own
  * events), and re-project records. The on-disk trace is never modified.
  */
-function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, runRoot: string): AgentTrace {
+function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, runRoot: string, alignment?: AlignmentCompanion | null): AgentTrace {
   if (!Array.isArray((trace as { events?: unknown }).events)) {
     throw new Error(`--contract requires a canonical trace with events (schema 0.0.6); ${trace.runId ?? "(unknown)"} is not.`);
   }
@@ -90,12 +92,18 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, run
   // collected (M3), not thrown.
   const ledgerExtraction = config.ledger ? extractLedgerEntries(kept, config.ledger.path, runRoot) : { entries: [], badLines: [] };
   // S2 two-pass wiring ([R4-M15]): entries + runRoot handed to the wire's ledger
-  // pass — same runRoot the extractor used so traceIndex stays comparable.
+  // pass — same runRoot the extractor used so traceIndex stays comparable. The
+  // frozen alignment companion (the import chain copied it beside the trace)
+  // rides the same context; absent = the degradation semantics (缺证据不构罪,
+  // frozen ledger-promotion §3.4). Legacy contracts without the alignment rule
+  // never read it (zero change).
   const wired = wireCheckpointsFromConfig(
     kept,
     annotations,
     config,
-    config.ledger ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot } : undefined
+    config.ledger
+      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot, alignment: alignment ?? null }
+      : undefined
   );
   // κ proposals re-derived fresh each retest (old ones stripped above so retried
   // contracts never double-count); contract re-declaration + wiring splice before
@@ -134,6 +142,23 @@ async function ledgerRunRootFor(tracePath: string, config: ContractConfig): Prom
     // No mapping.jsonl companion → fall through to the CLI cwd.
   }
   return process.cwd();
+}
+
+/**
+ * S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §7 B2/M7): the frozen alignment companion
+ * the IMPORT chain copied beside the trace (`alignment.json` in the aw import
+ * outDir). Absent or unreadable → null = the frozen "缺证据不构罪" degradation
+ * (vacuous satisfied, alignmentStatus "unavailable") — never a crash, never a
+ * kill. Hand-built traces (no companion) keep their pre-S2 behavior.
+ */
+async function alignmentCompanionFor(tracePath: string): Promise<AlignmentCompanion | null> {
+  try {
+    const companionPath = join(dirname(tracePath), "alignment.json");
+    const discovery = parseAlignmentCompanion(await readFile(companionPath, "utf8"));
+    return discovery.companion;
+  } catch {
+    return null;
+  }
 }
 
 /**

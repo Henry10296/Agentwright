@@ -155,8 +155,9 @@ test("malformed args throw with the rule name in the message", () => {
 });
 
 test("registry lists exactly the twelve shipped rules, sorted", () => {
-  // Deliberate update (S1 ledger promotion, SPEC §7.4): "no-unreported-changes"
-  // joins as the declared-only placeholder seat (alignment wiring is S2) — twelve
+  // Deliberate update (S1+S2 ledger promotion, SPEC §7.4): "no-unreported-changes"
+  // joins at S1 as the declared-only placeholder seat and at S2 moves to the
+  // alignment evaluator branch (real judgment over the frozen companion) — twelve
   // rules total. The eleven previous rules keep their trees byte-for-byte
   // (0.0.4/0.0.5 replay hard gate).
   assert.deepEqual(listDesugarRules(), [

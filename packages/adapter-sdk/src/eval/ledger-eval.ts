@@ -1,5 +1,6 @@
 import type { AgentEvent } from "@agentwright/core";
 import type { CheckpointRuleRef } from "../contract-config.js";
+import type { AlignmentCompanion } from "../alignment.js";
 import { findLedgerWriteEvents, ledgerRecognizedKey, type LedgerBadLine } from "../ledger.js";
 import { desugarRule } from "./desugar.js";
 import { evalTree } from "./evaluator.js";
@@ -38,6 +39,14 @@ export type LedgerEvalContext = {
   readonly runRoot: string;
   /** M3: line-local parse failures collected at extraction — each becomes a `bad-ledger-line:<行号>` blocking violation. */
   readonly badLines?: readonly LedgerBadLine[];
+  /**
+   * S2 (LEDGER-PROMOTION-DESIGN.md v0.2 §5/§7 B2/M7): the frozen alignment
+   * companion — the SessionStop hook's external-truth reconciliation. Consumed
+   * ONLY by contracts declaring the alignment rule (`no-unreported-changes`);
+   * legacy 0.0.4/0.0.5 contracts never read it (zero change). Absent = the
+   * "缺证据不构罪" degradation (vacuous satisfied + alignmentStatus "unavailable").
+   */
+  readonly alignment?: AlignmentCompanion | null;
 };
 
 /** One ledger checkpoint handed over from the kernel's config order (eval/index.ts pass ①). */

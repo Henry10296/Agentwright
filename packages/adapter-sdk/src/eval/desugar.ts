@@ -24,14 +24,15 @@ export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors" | "
  * Which evaluation branch owns a rule (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R4-M15]
  * two-pass structure): "default" = the κ first-hit tree evaluator
  * (eval/evaluator.ts); "ledger" = the stateful per-entry ledger branch
- * (eval/ledger-eval.ts); "declared-only" = S1 placeholder routing (SPEC §7.4):
- * the checkpoint is declared (loads, joins the commit aggregation) but its real
- * judgment wiring lands in a later slice — the kernel auto-satisfies it with
- * empty evidence (the frozen S2 degradation semantics "缺证据不构罪" degenerate
- * case: no alignment evidence exists yet, vacuous pass, never a kill). The tree
- * is a fail-loud stub, never executed.
+ * (eval/ledger-eval.ts); "alignment" = the external-truth reconciliation branch
+ * (eval/alignment-eval.ts, S2 ledger promotion); "declared-only" = S1 placeholder
+ * routing (SPEC §7.4), retained as a generic extension slot — no shipped rule
+ * uses it since S2 moved `no-unreported-changes` to the alignment branch: the
+ * kernel auto-satisfies a declared-only checkpoint with empty evidence (the
+ * frozen degradation semantics "缺证据不构罪" degenerate case: no evidence yet,
+ * vacuous pass, never a kill). The tree is a fail-loud stub, never executed.
  */
-export type RuleEvaluator = "default" | "ledger" | "declared-only";
+export type RuleEvaluator = "default" | "ledger" | "alignment" | "declared-only";
 
 export type DesugaredRule = {
   readonly rule: string;
@@ -337,23 +338,23 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
       }
     }
   ],
-  // ---- Declared-only placeholder family (S1, SPEC §7.4 / LEDGER-PROMOTION-DESIGN.md
-  // v0.2 §2): the checkpoint is declared in the 0.0.6 default contract and joins the
-  // commit aggregation, but its judgment wiring lands in S2 (alignment snapshot
-  // diff). The kernel auto-satisfies it with empty evidence — the degenerate case of
-  // the frozen S2 degradation semantics "缺证据不构罪" (no alignment evidence exists
-  // yet → no kill, never a false one). The tree is a fail-loud stub, never executed
-  // by either branch; if some future code path evaluates it, the unknown predicate
-  // throws (deliberate).
+  // ---- Alignment rule family (S2, LEDGER-PROMOTION-DESIGN.md v0.2 §5/§7 B2 +
+  // §7.5 M7): routed to the external-truth reconciliation branch
+  // (eval/alignment-eval.ts) via evaluator: "alignment". The κ first-hit loop and
+  // the ledger branch's per-entry trees never run this rule; the SessionStop hook's
+  // frozen companion is the judgment input. `entry: "first-hit"` is never executed:
+  // the tree is a fail-loud stub — if some future code path evaluates it, the
+  // unknown predicate throws (deliberate).
   [
     "no-unreported-changes",
     {
       entry: "first-hit",
-      evaluator: "declared-only",
+      evaluator: "alignment",
       tree: (args) => {
         requireNoArgs("no-unreported-changes", args);
-        // Fail-loud stub: the real unreported-change judgment is S2 (alignment).
-        return list(ident("declared-only"), str("no-unreported-changes"));
+        // Fail-loud stub: the real unreported-change judgment lives in
+        // eval/alignment-eval.ts over the frozen alignment companion.
+        return list(ident("alignment-branch"), str("no-unreported-changes"));
       }
     }
   ]
