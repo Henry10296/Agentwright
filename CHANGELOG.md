@@ -3,7 +3,7 @@
 All notable changes to AgentWright are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is semver, pre-1.0 API is experimental.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-21
 
 ### Changed
 - **κ exit + alignment reverse coverage (S2 ledger promotion, same 0.3.0 batch; design §4/§5/§7 B2, frozen criteria §3)**: the 0.0.6 default contract's evaluation path now consumes ZERO κ reflection candidates — the na third state is gated on `config.version !== "0.0.6"` (设计 §4 "na 不再承重"; legacy 0.0.4/0.0.5 `--contract` replays keep na byte-identically, hard gate), the three κ candidate-driven rules stay retired from the 0.0.6 contract face, and κ annotations continue into the trace + report Advisory section (audit channel). The reflection word-root constants now appear nowhere in the eval consumption face (grep assertion pinned as a CI test cell, frozen hard gate 3). `no_unreported_changes` is wired for real (S1's declared-only placeholder is replaced): the alignment evaluator branch adjudicates the frozen SessionStop companion — a real working-tree change not covered by any done entry raises `unreported-change:<path>` (blocking), a done target missing on disk at session end raises `phantom-file:<target>` (blocking, distinct reason code per M7). Degradation is explicit and never a kill (缺证据不构罪): no companion / no snapshot → the reverse-coverage check is absent, the checkpoint passes vacuously, and the result carries `alignment: unavailable` (mapping.jsonl `alignment-manifest` row + import stats carry the honest reason). REGISTRY_VERSION 6 (alignment evaluator branch + κ exit gating), re-pinned via the bump protocol.

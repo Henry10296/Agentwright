@@ -49,6 +49,8 @@ Your own sessions where the work actually happened pass, with the evidence liste
 
 ## Ledger workflow (0.0.6 default contract)
 
+> **Upgrading from 0.2.x (breaking)**: the default contract now judges sessions against a session-written ledger. Sessions recorded before 0.3.0 have no ledger and FAIL `no-ledger` on re-import or re-test — that is the designed fail-closed behavior, not a bug. Pre-0.3.0 semantics stay available: `aw test --contract <repo>/packages/adapter-sdk/src/legacy-import-contract-0.0.4.json`.
+
 The default contract judges sessions against a session-written ledger. A session that does real work without a ledger FAILs named (`no-ledger`) — write the ledger as you work:
 
 ```jsonl
@@ -82,7 +84,7 @@ npm pack
 Install the package tarball:
 
 ```powershell
-npm install -g .\agentwright-cli-0.2.1.tgz
+npm install -g .\agentwright-cli-0.3.0.tgz
 agentwright -h
 aw -h
 agentwright-mcp --help
