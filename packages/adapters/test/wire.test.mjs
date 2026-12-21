@@ -34,13 +34,14 @@ function satisfiedIds(events) {
   return ids;
 }
 
-test("default import contract loads from JSON config (0.0.6, ledger-first)", function () {
-  // Deliberate update (S1 ledger promotion, SPEC §7.4): the default contract swaps
-  // to the ledger-evidence checkpoint set — seven checkpoints (six + commit) with
-  // commit = pure all-satisfied, and the ledger field set (fail-closed no-ledger).
+test("default import contract loads from JSON config (0.0.7, ledger-first, zero-vocab verify)", function () {
+  // Deliberate update (zero-vocab retirement, frozen criteria
+  // test-results/zero-vocab/criteria-frozen.md §2): the default contract is 0.0.7 —
+  // the verify checkpoint swaps to declared-test-after-work; the ledger-evidence
+  // checkpoint set and commit = pure all-satisfied stay (fail-closed no-ledger).
   const config = defaultImportContractConfig();
   assert.equal(config.contractId, "contract.cc-import-default");
-  assert.equal(config.version, "0.0.6");
+  assert.equal(config.version, "0.0.7");
   assert.equal(config.kappaTier, "mid");
   assert.deepEqual(config.ledger, { path: ".agentwright/ledger.jsonl" });
   assert.equal(config.checkpoints.length, 8);
@@ -84,13 +85,13 @@ test("legacy 0.0.4 default contract preset loads byte-identical semantics (repla
   assert.equal(commit.when.rule, "commit-with-completion-claim");
 });
 
-test("registry exposes the twelve shipped rules", function () {
-  // Deliberate update (S1+S2 ledger promotion, SPEC §7.4): "no-unreported-changes"
-  // joins at S1 as the declared-only placeholder seat and at S2 moves to the
-  // alignment evaluator branch; the eleven previous seats keep their semantics
-  // byte-for-byte (0.0.4/0.0.5 replay hard gate).
+test("registry exposes the thirteen shipped rules", function () {
+  // Deliberate update (zero-vocab retirement, frozen criteria
+  // test-results/zero-vocab/criteria-frozen.md §2): "declared-test-after-work"
+  // joins as the verify evaluator branch seat; the twelve previous seats keep
+  // their semantics byte-for-byte (0.0.4/0.0.5/0.0.6 replay hard gate).
   const rules = listCheckpointRules();
-  assert.equal(rules.length, 12);
+  assert.equal(rules.length, 13);
   assert.ok(rules.includes("message-sent"));
   assert.ok(rules.includes("anchored-reflection"));
   assert.ok(rules.includes("correction-applied"));
@@ -103,6 +104,7 @@ test("registry exposes the twelve shipped rules", function () {
   assert.ok(rules.includes("ledger-done-grounded"));
   assert.ok(rules.includes("ledger-amend-valid"));
   assert.ok(rules.includes("no-unreported-changes"));
+  assert.ok(rules.includes("declared-test-after-work"));
 });
 
 test("plain session: only understand_user_intent satisfied (0.0.4 legacy replay)", function () {

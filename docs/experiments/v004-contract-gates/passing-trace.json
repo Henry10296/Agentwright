@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.0.4",
+  "schemaVersion": "0.0.6",
   "runId": "run_v004_contract_pass",
   "agent": {
     "name": "agentwright-contract-demo-agent",
@@ -290,6 +290,8 @@
         }
       ],
       "contractViolations": [],
+      "reflections": [],
+      "corrections": [],
       "obligations": [],
       "decisions": [
         {
@@ -439,6 +441,8 @@
     }
   ],
   "contractViolations": [],
+  "reflections": [],
+  "corrections": [],
   "expectations": [],
   "actions": [],
   "result": {

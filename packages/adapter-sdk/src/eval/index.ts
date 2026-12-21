@@ -1,13 +1,13 @@
 import type { AgentEvent, ContractBoundary } from "@agentwright/core";
 import type { ContractConfig } from "../contract-config.js";
 import { findLedgerWriteEvents } from "../ledger.js";
-import { KAPPA_REFERENCE_KEY_MIN_CHARS } from "../kappa.js";
 import type { AlignmentCompanion } from "../alignment.js";
 import { checkpointEvaluator, desugarRule } from "./desugar.js";
 import { annotateAlignmentCheckpoint, type AlignmentCheckpointRef } from "./alignment-eval.js";
 import { evaluateLedgerCheckpoints, type LedgerCheckpointResult, type LedgerEvalContext } from "./ledger-eval.js";
 import { evaluateProgram, type CheckpointOutcome } from "./evaluator.js";
 import { firstQualifiedAction, type PredCtx, type SatisfiedEntry } from "./predicates.js";
+import { evaluateDeclaredTestCheckpoints, type VerifyEvalContext } from "./verify-eval.js";
 
 export type { LedgerEvalContext };
 
@@ -23,8 +23,18 @@ export type { LedgerEvalContext };
  * equivalence. Index keys: toolCallId on requested/completed pairs, path-like
  * strings in tool_call.requested inputs (full path + normalized + basename,
  * backslash-normalized, lowercased), artifact.created paths, and platform id
- * fields — nothing below the KAPPA_REFERENCE_KEY_MIN_CHARS floor is indexed.
+ * fields — nothing below the key floor is indexed.
  */
+
+/**
+ * Reference-key noise floor. Zero-vocab retirement note: this was previously the
+ * κ key-floor constant from the legacy kappa module (=5); the eval face now
+ * carries its own local constant with the same value so the legacy replay
+ * semantics are unchanged (the legacy module keeps its own copy in
+ * src/legacy/kappa.ts — the two MUST stay numerically equal, pinned by the
+ * legacy replay cells).
+ */
+const REFERENCE_KEY_MIN_CHARS = 5;
 
 export type ReferenceHit = {
   readonly eventId: string;
@@ -55,19 +65,32 @@ export type TraceGraph = {
   readonly resolve: (text: string) => readonly ReferenceHit[];
 };
 
+/**
+ * Path suffix family for the path-like key heuristic (lowercase). Zero-regex form
+ * (hard gate 4): the previous `/\.(...)$/i` literal is expressed as a lowercase
+ * endsWith membership test — same semantics, no regex literal in the eval face.
+ */
+const PATH_SUFFIXES: readonly string[] = [
+  "ts", "tsx", "js", "jsx", "mjs", "cjs", "json", "md", "txt", "py", "cs", "java",
+  "go", "rs", "rb", "php", "html", "css", "scss", "vue", "yaml", "yml", "toml",
+  "lua", "sh", "ps1", "cpp", "h", "hpp", "sql", "xml"
+];
+
 function isPathLike(value: string): boolean {
-  return /[\\/]/.test(value) ||
-    /\.(ts|tsx|js|jsx|mjs|cjs|json|md|txt|py|cs|java|go|rs|rb|php|html|css|scss|vue|yaml|yml|toml|lua|sh|ps1|cpp|h|hpp|sql|xml)$/i.test(value);
+  if (value.includes("/") || value.includes("\\")) return true;
+  const lowered = value.toLowerCase();
+  return PATH_SUFFIXES.some((suffix) => lowered.endsWith(`.${suffix}`));
 }
 
 /**
  * Shared path normalization key: backslash-collapsed, lowercased. The ledger
  * extractor (../ledger.ts) consumes this export for its recognition rule — the
  * design pins "shared normalizePathKey, not a copy" (LEDGER-CONTRACT-DESIGN.md
- * v0.5 §2 [R4-M16]).
+ * v0.5 §2 [R4-M16]). Zero-regex form (hard gate 4): split/join replaces the
+ * backslash global replace — same semantics, no regex literal.
  */
 export function normalizePathKey(value: string): string {
-  return value.replace(/\\/g, "/").toLowerCase();
+  return value.split("\\").join("/").toLowerCase();
 }
 
 function basenameKey(value: string): string {
@@ -105,7 +128,7 @@ function addKey(keys: Map<string, Set<string>>, key: string, eventId: string, fl
  * path-like strings (full + normalized + basename) from tool_call.requested
  * inputs and artifact paths, and platform id fields assistant text may cite.
  */
-export function buildReferenceIndex(events: readonly AgentEvent[], floor: number = KAPPA_REFERENCE_KEY_MIN_CHARS): ReferenceIndex {
+export function buildReferenceIndex(events: readonly AgentEvent[], floor: number = REFERENCE_KEY_MIN_CHARS): ReferenceIndex {
   const keys = new Map<string, Set<string>>();
   const fullPathKeys = new Map<string, Set<string>>();
   const order = new Map<string, number>();
@@ -172,7 +195,7 @@ export function resolveReferences(text: string, index: ReferenceIndex): Referenc
 export function buildTraceGraph(
   events: readonly AgentEvent[],
   annotations: readonly AgentEvent[] = [],
-  floor: number = KAPPA_REFERENCE_KEY_MIN_CHARS
+  floor: number = REFERENCE_KEY_MIN_CHARS
 ): TraceGraph {
   const referenceIndex = buildReferenceIndex(events, floor);
   return {
@@ -345,19 +368,36 @@ export function evaluateContractCheckpoints(
       ? new Set(findLedgerWriteEvents(events, config.ledger.path, ledger.runRoot).map((event) => event.id))
       : undefined;
   const naAction = firstQualifiedAction(graph, writeEventIds);
-  // κ 退出判定链 (S2, LEDGER-PROMOTION-DESIGN.md v0.2 §4): the na third state is a
-  // LEGACY-contract behavior — the 0.0.6 default contract's evaluation path consumes
-  // NO κ reflection candidates (na 不再承重, design §4: the ledger evidence sources
-  // replaced the κ candidate-driven checkpoints). The gate reads config.version, so
-  // graph.reflections is only touched when na machinery is live (0.0.4/0.0.5 and
-  // pre-0.0.6 custom contracts keep na byte-identically — hard gate 1).
-  const naEligibleContract = config.version !== "0.0.6";
+  // κ 退出判定链 (S2, LEDGER-PROMOTION-DESIGN.md v0.2 §4; zero-vocab tightening,
+  // frozen criteria zero-vocab §2): the na third state is a LEGACY-contract
+  // behavior — the 0.0.6+ contract lines consume NO κ reflection candidates (na
+  // 不再承重). The gate enumerates the legacy versions explicitly so the 0.0.7
+  // zero-vocab line stays κ-free by construction; 0.0.4/0.0.5 (and legacy-version
+  // custom contracts) keep na byte-identically — hard gate 1.
+  const naEligibleContract = config.version === "0.0.4" || config.version === "0.0.5";
   const naCondition =
     naEligibleContract &&
     graph.reflections.length === 0 &&
     naAction !== null &&
     events.every((event) => event.type !== "contract.violation.raised") &&
     ledgerViolationCount === 0;
+
+  // Verify checkpoint collection + fail-loud guard (SPEC §7.1 error strategy): a
+  // contract declaring the zero-vocab verify rule needs the resolved testCommands
+  // context, which travels on the ledger evaluation context (the runner/retest
+  // chains resolve it against the session's runRoot). Declaring the rule without
+  // providing the context is an authoring/caller error — fail loud, same style as
+  // the ledger/alignment guards.
+  const verifyIds = new Set(
+    ordered.filter((checkpoint) => checkpointEvaluator(checkpoint.when.rule) === "verify").map((checkpoint) => checkpoint.id)
+  );
+  if (verifyIds.size > 0 && !ledger?.verify) {
+    throw new Error(
+      `contract "${config.contractId}" declares verify checkpoints (${[...verifyIds].join(", ")}) ` +
+        "but no resolved testCommands context was provided (runner/retest chains resolve it from config.testCommands " +
+        "or the run_root package.json fallback)"
+    );
+  }
 
   // Pass ② — non-commit default checkpoints, config order.
   for (const checkpoint of ordered) {
@@ -375,6 +415,24 @@ export function evaluateContractCheckpoints(
           entries: ledger?.entries ?? [],
           runRoot: ledger?.runRoot ?? "",
           ledgerPath: config.ledger!.path,
+          satisfied
+        })
+      );
+      continue;
+    }
+    // Zero-vocab verify branch (frozen criteria zero-vocab §2 verify 行): the
+    // declared-command verification (eval/verify-eval.ts) adjudicates inline at
+    // this config-order position — satisfied-event order preserved like the
+    // alignment branch.
+    if (checkpointEvaluator(checkpoint.when.rule) === "verify") {
+      results.push(
+        ...evaluateDeclaredTestCheckpoints({
+          graph,
+          verify: ledger!.verify!,
+          contractCheckpoints: ordered
+            .filter((checkpoint) => verifyIds.has(checkpoint.id))
+            .map((checkpoint) => ({ id: checkpoint.id, order: checkpoint.order, when: checkpoint.when })),
+          writeEventIds,
           satisfied
         })
       );

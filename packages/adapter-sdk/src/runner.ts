@@ -2,12 +2,19 @@ import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type Fi
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
-import { extractAnnotations, type KappaTier } from "./kappa.js";
+import { extractAnnotations } from "./legacy/kappa.js";
 import { alignmentCompanionPath, readAlignmentCompanion } from "./alignment.js";
 import { buildLedgerManifest, extractLedgerEntries } from "./ledger.js";
+import { checkpointEvaluator } from "./eval/desugar.js";
+import { resolveDeclaredTestCommands } from "./verify-source.js";
 import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
 import { sha256File, defaultSessionSlug } from "./utils.js";
+
+/** Legacy contract versions that keep the κ extraction service alive (hard gate 1). */
+function isLegacyContractVersion(version: "0.0.4" | "0.0.5" | "0.0.6" | "0.0.7"): boolean {
+  return version === "0.0.4" || version === "0.0.5";
+}
 
 export async function runAdapterImport(adapter: PlatformAdapter, options: AdapterImportOptions): Promise<AdapterImportStats> {
   const rawPath = options.rawPath;
@@ -162,18 +169,38 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
   const ledgerManifest = contractConfig.ledger
     ? buildLedgerManifest(contractConfig.ledger.path, runRoot, sessionCwd ? "session-cwd" : "import-cwd")
     : undefined;
-  const annotations = extractAnnotations(events, contractConfig.kappaTier);
+  // κ extraction is a LEGACY service (zero-vocab retirement, frozen criteria
+  // zero-vocab §2): only 0.0.4/0.0.5 contracts keep the annotation pipeline —
+  // the 0.0.6+ judgment paths consume no κ candidates (S2 exit) and the 0.0.7
+  // line additionally stops PRODUCING them (the zero-vocab judgment needs none).
+  // Legacy replay stays byte-identical (hard gate 1).
+  const annotations = isLegacyContractVersion(contractConfig.version)
+    ? extractAnnotations(events, contractConfig.kappaTier)
+    : [];
+  // Zero-vocab verify resolution (frozen criteria zero-vocab §1.2): the declared
+  // testCommands for contracts declaring the verify rule — contract declaration
+  // first, run_root package.json fallback second, honest unavailability third.
+  const verifyResolution = contractConfig.checkpoints.some((checkpoint) => checkpointEvaluator(checkpoint.when.rule) === "verify")
+    ? resolveDeclaredTestCommands(contractConfig, runRoot)
+    : undefined;
   // S2 (LEDGER-CONTRACT-DESIGN.md §4 [R4-M15]): the extracted entries feed the
   // wire's ledger evaluation pass — same runRoot the extractor used, so
   // entry.traceIndex values stay comparable to the source-stream indices the
   // evaluator resolves actions by. The alignment companion rides the same
-  // context; absent = the degradation semantics (缺证据不构罪, frozen §3.4).
+  // context; absent = the degradation semantics (缺证据不构罪, frozen §3.4). The
+  // zero-vocab verify context rides the same context object too.
   const wired = wireCheckpointsFromConfig(
     events,
     annotations,
     contractConfig,
-    contractConfig.ledger
-      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot, alignment: alignmentDiscovery?.companion ?? null }
+    contractConfig.ledger || verifyResolution
+      ? {
+          entries: ledgerExtraction.entries,
+          badLines: ledgerExtraction.badLines,
+          runRoot,
+          alignment: alignmentDiscovery?.companion ?? null,
+          verify: verifyResolution
+        }
       : undefined
   );
   // κ proposals land in the trace so the evidence chain is auditable (kappa.ts
@@ -209,6 +236,21 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     // the manifest row records the discovery outcome (checked / unavailable with
     // the honest reason). This is the verdict-visible "alignment: unavailable"
     // annotation channel (frozen §3.4); no new trace event type.
+    // Zero-vocab verify (frozen criteria zero-vocab §1.2): the verify-manifest
+    // row records the resolved commands provenance (contract declaration /
+    // package-json fallback / unavailable with the honest reason) — the
+    // verdict-visible unavailability annotation channel, same shape.
+    ...(verifyResolution
+      ? [
+          JSON.stringify({
+            kind: "verify-manifest",
+            status: verifyResolution.commands ? "checked" : "unavailable",
+            source: verifyResolution.source,
+            commandCount: verifyResolution.commands?.length ?? 0,
+            ...(verifyResolution.reason ? { reason: verifyResolution.reason } : {})
+          })
+        ]
+      : []),
     ...(alignmentDiscovery
       ? alignmentDiscovery.status === "checked" && sessionCwd && sessionId
         ? (() => {
@@ -262,6 +304,9 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
     outPaths: { raw: rawCopyPath, trace: tracePath, mapping: mappingPath },
     platformStats,
     alignmentStatus: alignmentDiscovery?.status,
-    alignmentReason: alignmentDiscovery?.status === "unavailable" ? alignmentDiscovery.reason : undefined
+    alignmentReason: alignmentDiscovery?.status === "unavailable" ? alignmentDiscovery.reason : undefined,
+    verifyStatus: verifyResolution?.commands ? "checked" : verifyResolution ? "unavailable" : undefined,
+    verifySource: verifyResolution?.source,
+    verifyReason: verifyResolution && !verifyResolution.commands ? verifyResolution.reason : undefined
   };
 }

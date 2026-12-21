@@ -3,62 +3,22 @@
 ## Run Summary
 
 - Run: run_v004_contract_blocked
-- Schema: 0.0.4
+- Schema: 0.0.6
 - Agent: agentwright-contract-demo-agent
 - Adapter: deterministic-fixture
 - Status: blocked
 - Summary: contract gate blocked commit
 - Error: contract gate blocked commit
 
-## Artifacts
+## Gate Verdict
 
-- None
-
-## Validation Results
-
-- None
-
-## Evidence Bundles
-
-- None
-
-## Feedback Lifecycle
-
-- None
-
-## Regression Tests
-
-- None
-
-## Intent Alignment
-
-### Intents
-
-- None
-
-### Constraints
-
-- None
-
-### Success Criteria
-
-- None
-
-### Plans
-
-- None
-
-## Trajectory Quality
-
-- None
-
-### Step Quality
-
-- None
-
-## Trajectory Findings
-
-- None
+- Verdict: FAIL
+- Run status: blocked
+- Blockers: 6
+  contract agent_internal_test_contract is violated
+  checkpoint inspect_existing_state is violated
+  checkpoint verify_against_contract is pending
+  ... and 3 more (see Gate Blockers)
 
 ## Contract
 
@@ -77,16 +37,80 @@
 
 - missing_inspection [blocking] contract=agent_internal_test_contract; gate=pre_commit_contract_gate; checkpoint=inspect_existing_state; targetEvents=event_b4; reason=final decision was proposed before the inspect checkpoint was satisfied; fix=inspect existing state and attach evidence before commit
 
+## Reflection And Correction
+
+### Reflections
+
+(no reflection records in this trace)
+
+### Corrections
+
+(no correction records in this trace)
+
+## Gate Blockers
+
+contract agent_internal_test_contract is violated
+checkpoint inspect_existing_state is violated
+checkpoint verify_against_contract is pending
+gate pre_commit_contract_gate is blocked
+commit gate pre_commit_contract_gate is blocked
+violation missing_inspection blocking: final decision was proposed before the inspect checkpoint was satisfied
+
+## Advisory (not judged by the gate)
+
+(no advisory finding records in this trace)
+
+## Artifacts
+
+(no artifact records in this trace)
+
+## Validation Results
+
+(no validation records in this trace)
+
+## Evidence Bundles
+
+(no evidence bundle records in this trace)
+
+## Feedback Lifecycle
+
+(no feedback records in this trace)
+
+## Regression Tests
+
+(no regression records in this trace)
+
+## Intent Alignment
+
+### Intents
+
+(no intent records in this trace)
+
+### Constraints
+
+(no constraint records in this trace)
+
+### Success Criteria
+
+(no criteria records in this trace)
+
+### Plans
+
+(no plan records in this trace)
+
+## Trajectory Quality
+
+(no trajectory records in this trace)
+
+### Step Quality
+
+(no step quality records in this trace)
+
+## Trajectory Findings
+
+(no trajectory finding records in this trace)
+
 ## Final Decision
 
 - final_answer:decision_blocked -> proposed
-
-## Open Blockers
-
-- contract agent_internal_test_contract is violated
-- contract checkpoint inspect_existing_state is violated
-- contract checkpoint verify_against_contract is pending
-- contract gate pre_commit_contract_gate is blocked
-- commit contract gate pre_commit_contract_gate is blocked
-- contract violation missing_inspection is blocking: final decision was proposed before the inspect checkpoint was satisfied
 

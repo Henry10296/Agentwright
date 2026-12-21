@@ -9,55 +9,11 @@
 - Status: passed
 - Summary: passed
 
-## Artifacts
+## Gate Verdict
 
-- None
-
-## Validation Results
-
-- manual_review on decision:decision_reflective_final -> passed; evidence=evidence_reflective_validation; validation passed after reflection
-
-## Evidence Bundles
-
-- Reflective validation rerun (validation_result); targets=validation:validation_reflective_rerun: validation passed after reflection
-
-## Feedback Lifecycle
-
-- None
-
-## Regression Tests
-
-- None
-
-## Intent Alignment
-
-### Intents
-
-- intent_reflective_self_test [high] validate self-correct before commit; goal=Fix behavior after missing validation.; status=captured
-
-### Constraints
-
-- None
-
-### Success Criteria
-
-- criteria_reflective_validation [validation] passed; evidence=evidence_reflective_validation; final answer has validation evidence after reflection
-
-### Plans
-
-- None
-
-## Trajectory Quality
-
-- trajectory_reflective -> acceptable; findings=1; self-corrected after reflection
-
-### Step Quality
-
-- None
-
-## Trajectory Findings
-
-- missing_validation [major] finding_missing_validation; evidence=missing evidence; agent reached finalization before validation evidence was attached
+- Verdict: PASS
+- Run status: passed
+- Blockers: 0 — all gates passed
 
 ## Contract
 
@@ -85,11 +41,65 @@
 
 - correction_validation_rerun reflection=reflection_missing_validation; target=validation:validation_reflective_rerun; evidence=evidence_reflective_validation; reran validation and attached evidence before commit
 
+## Gate Blockers
+
+- None
+
+## Advisory (not judged by the gate)
+
+(no advisory finding records in this trace)
+
+## Artifacts
+
+(no artifact records in this trace)
+
+## Validation Results
+
+- manual_review on decision:decision_reflective_final -> passed; evidence=evidence_reflective_validation; validation passed after reflection
+
+## Evidence Bundles
+
+- Reflective validation rerun (validation_result); targets=validation:validation_reflective_rerun: validation passed after reflection
+
+## Feedback Lifecycle
+
+(no feedback records in this trace)
+
+## Regression Tests
+
+(no regression records in this trace)
+
+## Intent Alignment
+
+### Intents
+
+- intent_reflective_self_test [high] validate self-correct before commit; goal=Fix behavior after missing validation.; status=captured
+
+### Constraints
+
+(no constraint records in this trace)
+
+### Success Criteria
+
+- criteria_reflective_validation [validation] passed; evidence=evidence_reflective_validation; final answer has validation evidence after reflection
+
+### Plans
+
+(no plan records in this trace)
+
+## Trajectory Quality
+
+- trajectory_reflective -> acceptable; findings=1; self-corrected after reflection
+
+### Step Quality
+
+(no step quality records in this trace)
+
+## Trajectory Findings
+
+- missing_validation [major] finding_missing_validation; evidence=missing evidence; agent reached finalization before validation evidence was attached
+
 ## Final Decision
 
 - final_answer:decision_reflective_final -> committed
-
-## Open Blockers
-
-- None
 

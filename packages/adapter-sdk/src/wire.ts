@@ -2,6 +2,9 @@ import { createEventId, type AgentEvent } from "@agentwright/core";
 import type { ContractConfig } from "./contract-config.js";
 import { evaluateContractCheckpoints, type LedgerEvalContext } from "./eval/index.js";
 import { checkpointEvaluator, registerDesugarRule, listDesugarRules, type DesugarRuleShape } from "./eval/desugar.js";
+// Re-export (zero-vocab verify wiring): the retest chain (packages/report) needs
+// the evaluator-branch router to detect verify-rule contracts.
+export { checkpointEvaluator } from "./eval/desugar.js";
 import type { LedgerCheckpointResult, LedgerViolationDetail } from "./eval/ledger-eval.js";
 
 /**

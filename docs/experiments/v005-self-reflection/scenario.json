@@ -1,6 +1,6 @@
 {
   "name": "v005-self-reflection",
-  "outDir": "docs/experiments/v005-self-reflection",
+  "outDir": "D:\\留学计划\\项目\\AI\\AgentWright\\docs\\experiments\\v005-self-reflection",
   "traces": [
     {
       "trace": "missing-reflection.trace.json",

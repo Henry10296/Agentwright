@@ -133,6 +133,19 @@ export type AdapterImportStats = {
   alignmentStatus?: "checked" | "unavailable";
   /** The discovery failure reason when alignmentStatus is "unavailable". */
   alignmentReason?: string;
+  /**
+   * Zero-vocab verify (frozen criteria zero-vocab §1.2): declared-test-commands
+   * resolution outcome for contracts declaring the verify rule. "checked" = the
+   * commands resolved (contract declaration or the package.json fallback);
+   * "unavailable" = the frozen 缺证据不构罪 degradation (the honest reason is in
+   * verifyReason and the mapping.jsonl verify-manifest row). Undefined for
+   * contracts without a verify rule (no resolution attempted).
+   */
+  verifyStatus?: "checked" | "unavailable";
+  /** Provenance of the resolved commands: the contract declaration vs the node fallback. */
+  verifySource?: "contract" | "package-json";
+  /** The resolution failure reason when verifyStatus is "unavailable". */
+  verifyReason?: string;
 };
 
 export type MappingProvenance = Record<string, unknown>;

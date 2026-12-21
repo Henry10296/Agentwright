@@ -1,5 +1,5 @@
 import type { AgentEvent, ContractBoundary } from "@agentwright/core";
-import { KAPPA_EDIT_TOOL_PATTERN, KAPPA_FAILURE_OUTPUT_PATTERN, KAPPA_TEST_COMMAND_PATTERN } from "../kappa.js";
+import { isLegacyEditToolEvent, isLegacyTestSuccessEvent } from "../legacy/legacy-verdict.js";
 import { hasWriteFormPayload, inputFilePath } from "../ledger.js";
 import type { Sexpr } from "./reader.js";
 import type { TraceGraph } from "./index.js";
@@ -41,8 +41,9 @@ import type { TraceGraph } from "./index.js";
  * backslash-normalization + lowercasing. claim/time/budget denies are not
  * event-filterable in v0 and are ignored here.
  *
- * Equivalence pointers: outputText and isTestValidationSuccessEvent replicate
- * wire.ts:38-56 (module-private there); the `kind` action categories replicate
+ * Equivalence pointers: the pre-0.0.7 test-success judgment replicates
+ * wire.ts:38-56 (module-private there; relocated to the legacy service, zero-vocab
+ * retirement); the `kind` action categories replicate
  * wire.ts isActionEvent (:100-107) except "any-tool", which is a pure type filter
  * (no failure-output check) because §5 row 4 pins rule 4 to wire.ts:134-138 which
  * only inspects type + time/reference. Golden-master (P3) pins all of this.
@@ -149,50 +150,18 @@ function targetEventIdsOf(event: AgentEvent): readonly string[] {
   return "targetEventIds" in event ? event.targetEventIds : [];
 }
 
-/** wire.ts:38-46 parity (module-private there). */
-function outputText(output: unknown): string {
-  if (typeof output === "string") return output;
-  if (output === null || output === undefined) return "";
-  try {
-    return JSON.stringify(output);
-  } catch {
-    return String(output);
-  }
-}
-
-/** wire.ts:48-56 parity (module-private there); kappa patterns imported, not copied. */
-function isTestValidationSuccessEvent(
-  event: AgentEvent,
-  requestedByToolCallId: ReadonlyMap<string, AgentEvent>
-): boolean {
-  if (event.type === "validation.finished" && event.status === "passed") return true;
-  if (event.type !== "tool_call.completed") return false;
-  if (KAPPA_FAILURE_OUTPUT_PATTERN.test(outputText(event.output))) return false;
-  const requested = requestedByToolCallId.get(event.toolCallId);
-  const commandText = requested?.type === "tool_call.requested" ? outputText(requested.input) : "";
-  return KAPPA_TEST_COMMAND_PATTERN.test(commandText) || KAPPA_TEST_COMMAND_PATTERN.test(outputText(event.output));
-}
-
+/** wire.ts:48-56 parity, relocated verbatim (zero-vocab retirement): the
+ * pre-0.0.7 test-success judgment is a legacy-contract concern — the κ pattern
+ * consumption moved to the legacy judgment service
+ * (src/legacy/legacy-verdict.ts); this eval face carries zero legacy-vocabulary
+ * references (CI-asserted, hard gate 4). */
 function eventMatchesKind(event: AgentEvent, name: string, completedIds: ReadonlySet<string>): boolean {
   if (name === "validation") return event.type === "validation.started" || event.type === "validation.finished";
   if (name === "edit-tool") {
-    if (event.type === "tool_call.completed") return KAPPA_EDIT_TOOL_PATTERN.test(event.tool);
-    // §8.2 category semantics (裁决侧 B, 2026-12-02 user-approved): an edit-class
-    // tool_call.requested whose toolCallId has a completed pair counts as an
-    // action event. κ path keys hang on requested inputs only, so "the edit the
-    // summary cites" resolves to requested events — without this the declare
-    // reference branches structurally miss (13/13 S-layer, s13-diagnosis.md §2).
-    // The pair requirement is the pinned counterfactual口径 (requested-with-pair):
-    // S 12/13 → PASS with i6 correctly rejected, N-layer 0/5 false passes.
-    // Scoping notes: `any-tool` is deliberately NOT extended (rule 4
-    // tool-completed-after-reflection is frozen at per-anchor completed-only
-    // semantics + evidence attribution, P3 golden-master A-collection); the raw
-    // type name "tool_call.requested" stays a pure type filter (no pair
-    // requirement); `validation` has no requested analog.
-    if (event.type === "tool_call.requested") {
-      return KAPPA_EDIT_TOOL_PATTERN.test(event.tool) && completedIds.has(event.toolCallId);
-    }
-    return false;
+    // §8.2 category semantics preserved verbatim through isLegacyEditToolEvent
+    // (completed: pattern only; requested: pattern + completed pair). Legacy-only:
+    // the zero-vocab line (0.0.7+) ships no rule consuming "edit-tool".
+    return isLegacyEditToolEvent(event, completedIds);
   }
   // Pure type filter, deliberately no failure-output check: EVALUATOR-DESIGN.md §5
   // row 4 pins rule 4 to wire.ts:134-138 which only inspects type + time/reference.
@@ -209,7 +178,9 @@ function eventMatchesKind(event: AgentEvent, name: string, completedIds: Readonl
 }
 
 function normalizePathKey(value: string): string {
-  return value.replace(/\\/g, "/").toLowerCase();
+  // Zero-regex form (hard gate 4: no regex literals in the eval face) of the
+  // shared normalizePathKey semantics — backslash-collapsed, lowercased.
+  return value.split("\\").join("/").toLowerCase();
 }
 
 function denyHits(event: AgentEvent, kind: ContractBoundary["kind"], deny: string): boolean {
@@ -449,8 +420,12 @@ function predHasTargets(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
 
 function predTestSuccess(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   requireArity(args, "test-success", 0);
+  // Zero-vocab retirement: the κ-pattern judgment lives in the legacy service
+  // (src/legacy/legacy-verdict.ts) — the pre-0.0.7 verify rule keeps its exact
+  // frozen semantics for old-contract replay (hard gate 1); the 0.0.7+ default
+  // contract ships `declared-test-after-work` instead.
   return eventsResult(
-    env.ctx.graph.events.filter((event) => isTestValidationSuccessEvent(event, env.ctx.graph.requestedByToolCallId))
+    env.ctx.graph.events.filter((event) => isLegacyTestSuccessEvent(event, env.ctx.graph.requestedByToolCallId))
   );
 }
 
@@ -514,17 +489,38 @@ function predSatisfied(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
  * Read-class (file_path, no payload) and Bash-class (no file_path) are structurally
  * out; ledger write events never qualify when the caller supplies the recognized
  * write-id set (L4 兜底).
+ *
+ * Zero-vocab failure exclusion (frozen criteria zero-vocab §2 合格动作行): a call
+ * whose completed pair carries `failed: true` is NEVER a qualified action — the
+ * fake-Edit loophole closes. `failedIdSet` is derived from the same graph (see
+ * failedToolCallIds); absent field = unknown outcome, still eligible (declared
+ * permissive edge for legacy traces).
  */
 export function isQualifiedActionEvent(
   event: AgentEvent,
   completedIds: ReadonlySet<string>,
-  ledgerWriteEventIds?: ReadonlySet<string>
+  ledgerWriteEventIds?: ReadonlySet<string>,
+  failedIdSet?: ReadonlySet<string>
 ): boolean {
   if (ledgerWriteEventIds?.has(event.id)) return false; // L4 fallback: ledger writes never qualify
   if (event.type !== "tool_call.requested") return false;
+  if (failedIdSet?.has(event.toolCallId)) return false; // failed calls never qualify (fake-Edit closure)
   if (inputFilePath(event.input) === undefined) return false;
   if (!hasWriteFormPayload(event.input)) return false; // Read-class: file_path, no payload
   return completedIds.has(event.toolCallId); // completed pair required
+}
+
+/**
+ * Completed-pair id set for calls whose platform failure bit is set
+ * (`tool_call.completed` with `failed: true`). Rebuilt per evaluation like
+ * completedToolCallIds — zero vocabulary, a structural boolean field.
+ */
+function failedToolCallIds(graph: TraceGraph): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const event of graph.events) {
+    if (event.type === "tool_call.completed" && event.failed === true) ids.add(event.toolCallId);
+  }
+  return ids;
 }
 
 /**
@@ -545,10 +541,11 @@ export function qualifiedActionsFor(
   const ids = graph.referenceIndex.fullPathKeys.get(normalizePathKey(target));
   if (!ids) return [];
   const completedIds = completedToolCallIds(graph);
+  const failedIds = failedToolCallIds(graph);
   const hits: Array<{ readonly event: AgentEvent; readonly index: number }> = [];
   for (const id of ids) {
     const event = graph.byId.get(id);
-    if (!event || !isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds)) continue;
+    if (!event || !isQualifiedActionEvent(event, completedIds, ledgerWriteEventIds, failedIds)) continue;
     const index = graph.referenceIndex.order.get(id) ?? Number.MAX_SAFE_INTEGER;
     hits.push({ event, index });
   }

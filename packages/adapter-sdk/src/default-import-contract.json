@@ -1,6 +1,6 @@
 {
   "contractId": "contract.cc-import-default",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "kappaTier": "mid",
   "ledger": {
     "path": ".agentwright/ledger.jsonl"
@@ -16,7 +16,8 @@
       "treating transport-layer records as agent behavior",
       "counting an unpaired tool call as completed work",
       "treating a command-form (Bash/echo) write as a ledger entry",
-      "accepting a plan declared after the work it covers"
+      "accepting a plan declared after the work it covers",
+      "guessing verification from command or output text (only the declared testCommands count, exact/prefix string match)"
     ]
   },
   "boundaries": [
@@ -129,12 +130,7 @@
         }
       ],
       "when": {
-        "rule": "test-success-after-correction",
-        "args": {
-          "acceptReferenceHit": true,
-          "acceptActionAfter": true,
-          "acceptSessionAnyTest": true
-        }
+        "rule": "declared-test-after-work"
       }
     },
     {

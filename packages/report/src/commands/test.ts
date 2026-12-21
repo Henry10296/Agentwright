@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
-import { buildJudgedWith, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
+import { buildJudgedWith, checkpointEvaluator, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, resolveDeclaredTestCommands, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -79,7 +80,20 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, run
   // body, so an already-inferred finishReason is carried forward as-is — same
   // session, same inference. No re-inference, no fabrication for old traces.)
   const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
-  const annotations = extractAnnotations([...kept, contractEvent], config.kappaTier);
+  // κ extraction is a LEGACY service (zero-vocab retirement): only 0.0.4/0.0.5
+  // contracts keep the annotation pipeline on the retest chain — the 0.0.6+
+  // judgment paths consume no κ candidates, and the 0.0.7 line additionally stops
+  // PRODUCING them. Legacy replay stays byte-identical (hard gate 1).
+  const annotations =
+    config.version === "0.0.4" || config.version === "0.0.5"
+      ? extractAnnotations([...kept, contractEvent], config.kappaTier)
+      : [];
+  // Zero-vocab verify resolution (frozen criteria zero-vocab §1.2): same
+  // resolution as the import chain — contract declaration first, run_root
+  // package.json fallback second, honest unavailability third.
+  const verifyResolution = config.checkpoints.some((checkpoint) => checkpointEvaluator(checkpoint.when.rule) === "verify")
+    ? resolveDeclaredTestCommands(config, runRoot)
+    : undefined;
   // Ledger extraction (LEDGER-CONTRACT-DESIGN.md v0.5 §2 + SPEC §7.4 M4): gated on
   // the optional `ledger` config field exactly like the import chain — no `ledger`
   // in the config means zero extraction calls and zero ledger.entry events. Old
@@ -95,14 +109,20 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, run
   // pass — same runRoot the extractor used so traceIndex stays comparable. The
   // frozen alignment companion (the import chain copied it beside the trace)
   // rides the same context; absent = the degradation semantics (缺证据不构罪,
-  // frozen ledger-promotion §3.4). Legacy contracts without the alignment rule
-  // never read it (zero change).
+  // frozen ledger-promotion §3.4). The zero-vocab verify context rides the same
+  // context object. Legacy contracts consume neither (zero change).
   const wired = wireCheckpointsFromConfig(
     kept,
     annotations,
     config,
-    config.ledger
-      ? { entries: ledgerExtraction.entries, badLines: ledgerExtraction.badLines, runRoot, alignment: alignment ?? null }
+    config.ledger || verifyResolution
+      ? {
+          entries: ledgerExtraction.entries,
+          badLines: ledgerExtraction.badLines,
+          runRoot,
+          alignment: alignment ?? null,
+          verify: verifyResolution
+        }
       : undefined
   );
   // κ proposals re-derived fresh each retest (old ones stripped above so retried

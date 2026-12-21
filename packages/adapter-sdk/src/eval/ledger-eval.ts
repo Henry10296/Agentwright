@@ -6,6 +6,7 @@ import { desugarRule } from "./desugar.js";
 import { evalTree } from "./evaluator.js";
 import type { EvaluatedCheckpoint, TraceGraph } from "./index.js";
 import { qualifiedActionsFor, type EvalResult, type PredCtx, type SatisfiedEntry } from "./predicates.js";
+import type { VerifyEvalContext } from "./verify-eval.js";
 
 /**
  * Ledger evaluation branch (LEDGER-CONTRACT-DESIGN.md v0.5 §3/§4, S2): the pass-①
@@ -47,6 +48,14 @@ export type LedgerEvalContext = {
    * "缺证据不构罪" degradation (vacuous satisfied + alignmentStatus "unavailable").
    */
   readonly alignment?: AlignmentCompanion | null;
+  /**
+   * Zero-vocab verify context (frozen criteria zero-vocab §1.2): the resolved
+   * declared-test-commands (contract declaration or the run_root package.json
+   * scripts.test fallback; null = unavailable → the vacuous-satisfied
+   * degradation). Consumed ONLY by contracts declaring the verify rule
+   * (`declared-test-after-work`, 0.0.7+); legacy contracts never read it.
+   */
+  readonly verify?: VerifyEvalContext;
 };
 
 /** One ledger checkpoint handed over from the kernel's config order (eval/index.ts pass ①). */
@@ -123,10 +132,14 @@ function asLedgerEntry(event: AgentEvent): LedgerEntryEvent {
  * supersedes/target equality for the stateful scan (L5 [R M5]): backslash fold +
  * leading "./" strip, deliberately NOT lowercased — unlike normalizePathKey
  * (eval/index.ts), which folds case. State-change equality is exact; taking
- * normalizePathKey here would silently widen the amend channel.
+ * normalizePathKey here would silently widen the amend channel. Zero-regex form
+ * (hard gate 4): split/join + a startsWith strip loop replace the regex replaces —
+ * same semantics, no regex literal in the eval face.
  */
 function amendKey(value: string): string {
-  return value.replace(/\\/g, "/").replace(/^(\.\/)+/, "");
+  let folded = value.split("\\").join("/");
+  while (folded.startsWith("./")) folded = folded.slice(2);
+  return folded;
 }
 
 /**

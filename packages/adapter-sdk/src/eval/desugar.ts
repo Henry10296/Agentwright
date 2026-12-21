@@ -32,7 +32,7 @@ export type EntryAssembly = "first-hit" | "anchor-targets" | "merge-anchors" | "
  * frozen degradation semantics "缺证据不构罪" degenerate case: no evidence yet,
  * vacuous pass, never a kill). The tree is a fail-loud stub, never executed.
  */
-export type RuleEvaluator = "default" | "ledger" | "alignment" | "declared-only";
+export type RuleEvaluator = "default" | "ledger" | "alignment" | "verify" | "declared-only";
 
 export type DesugaredRule = {
   readonly rule: string;
@@ -355,6 +355,27 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
         // Fail-loud stub: the real unreported-change judgment lives in
         // eval/alignment-eval.ts over the frozen alignment companion.
         return list(ident("alignment-branch"), str("no-unreported-changes"));
+      }
+    }
+  ],
+  // ---- Zero-vocab verify rule family (frozen criteria zero-vocab §2, 2026-12-21):
+  // routed to the declared-command verification branch (eval/verify-eval.ts) via
+  // evaluator: "verify". Judgment = structural only: declared testCommands
+  // (exact/prefix string match against the Bash command string), the platform
+  // failure bit (failed: true), and trace order — the frozen "禁止猜文字" binding.
+  // Takes no author args (the commands are declared at the CONTRACT level via
+  // config.testCommands, not per-checkpoint). `entry: "first-hit"` is never
+  // executed: the tree is a fail-loud stub.
+  [
+    "declared-test-after-work",
+    {
+      entry: "first-hit",
+      evaluator: "verify",
+      tree: (args) => {
+        requireNoArgs("declared-test-after-work", args);
+        // Fail-loud stub: the real declared-command judgment lives in
+        // eval/verify-eval.ts over the resolved testCommands context.
+        return list(ident("verify-branch"), str("declared-test-after-work"));
       }
     }
   ]

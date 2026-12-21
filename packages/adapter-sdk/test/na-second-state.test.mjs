@@ -329,12 +329,13 @@ test("report renders the na checkpoint with its plain-language note", () => {
 // stamps must attribute na verdicts to REGISTRY_VERSION 4.
 // ---------------------------------------------------------------------------
 
-test("REGISTRY_VERSION bumped to 6 (na third state lineage: v4 na, v5 declared-only seat, v6 alignment branch + κ exit gating)", () => {
-  // Deliberate update (S2 ledger promotion): v4 pinned the na third state and v5
-  // the S1 declared-only seat; S2 moves no-unreported-changes to the alignment
-  // evaluator branch and turns na OFF for 0.0.6 (na 不再承重, design §4) — the na
-  // machinery itself stays byte-identical for legacy contracts (hard gate 1,
-  // pinned by this file's cells which keep passing unchanged). Bump protocol,
-  // regen re-pin.
-  assert.equal(REGISTRY_VERSION, 6);
+test("REGISTRY_VERSION bumped to 7 (na third state lineage: v4 na, v5 declared-only seat, v6 alignment branch + κ exit gating, v7 zero-vocab retirement)", () => {
+  // Deliberate update (zero-vocab retirement, frozen criteria zero-vocab §2): v7
+  // relocates the edit-tool/test-success judgments to the legacy service, adds
+  // the declared-test-after-work verify rule/branch, and excludes failed calls
+  // from the qualified-action criterion (the na "real work" probe inherits the
+  // exclusion — failed calls were never real work). The na machinery itself stays
+  // byte-identical for legacy contracts (hard gate 1, pinned by this file's cells
+  // which keep passing unchanged). Bump protocol, regen re-pin.
+  assert.equal(REGISTRY_VERSION, 7);
 });

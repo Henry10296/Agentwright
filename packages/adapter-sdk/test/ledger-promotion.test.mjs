@@ -91,10 +91,16 @@ const compliantLedgerEvents = (root) => [
 /** Production chain: declare → extract with the given runRoot → wire → verdict surfaces. */
 function runS1Chain(events, config, runRoot) {
   const extraction = extractLedgerEntries(events, config.ledger.path, runRoot);
+  // Zero-vocab verify context (0.0.7 default contract): declared commands ride
+  // the same evaluation context — the testPair Bash calls adjudicate through
+  // declared-test-after-work (checked form; the cells' Bash commands run after
+  // the qualified actions, so the verify branch stays load-bearing here).
+  const verify = { commands: ["npm test"], source: "contract" };
   const wired = wireCheckpointsFromConfig(events, [], config, {
     entries: extraction.entries,
     badLines: extraction.badLines,
-    runRoot
+    runRoot,
+    verify
   });
   // the DOM projection needs the contract declaration ahead of any wiring event
   // that references its checkpoints (na-second-state runChain precedent).
@@ -115,14 +121,16 @@ function runS1Chain(events, config, runRoot) {
 // 1 — 0.0.6 contract load (frozen §2.1)
 // ---------------------------------------------------------------------------
 
-test("0.0.6 default contract: seven ledger-evidence checkpoints + commit all-satisfied(of seven)", () => {
-  // Designer ruling (2026-12-21, post-S1-review): work_reconciled (L4
-  // done-grounded) BELONGS in the default set — the frozen criteria's six-item
-  // enumeration was a transcription typo; LEDGER-PROMOTION-DESIGN.md v0.2 §2
-  // governs. Defaults to seven ledger-evidence checkpoints + commit.
+test("0.0.7 default contract: seven ledger-evidence checkpoints + zero-vocab verify + commit all-satisfied(of seven)", () => {
+  // Deliberate update (zero-vocab retirement, frozen criteria
+  // test-results/zero-vocab/criteria-frozen.md §2): the verify checkpoint swaps
+  // to the zero-vocabulary declared-test-after-work rule (declared commands +
+  // structural failure bit + trace order); version 0.0.7. The other seven
+  // ledger-evidence checkpoints keep their ids/rules exactly (S1+S2 lineage).
   const config = defaultImportContractConfig();
-  assert.equal(config.version, "0.0.6");
+  assert.equal(config.version, "0.0.7");
   assert.deepEqual(config.ledger, { path: ".agentwright/ledger.jsonl" });
+  assert.equal(config.testCommands, undefined, "the default contract ships NO testCommands — the package.json fallback is the default");
   assert.deepEqual(
     config.checkpoints.map((checkpoint) => [checkpoint.id, checkpoint.when.rule]),
     [
@@ -132,7 +140,7 @@ test("0.0.6 default contract: seven ledger-evidence checkpoints + commit all-sat
       ["ledger_present", "ledger-exists"],
       ["amends_valid", "ledger-amend-valid"],
       ["no_unreported_changes", "no-unreported-changes"],
-      ["verify_against_contract", "test-success-after-correction"],
+      ["verify_against_contract", "declared-test-after-work"],
       ["commit_or_block", "all-satisfied"]
     ]
   );
@@ -356,7 +364,7 @@ test("M4 import fixture: session cwd (≠ CLI cwd) keys the ledger; manifest lan
     const satisfied = trace.events.filter((e) => e.type === "contract.checkpoint.satisfied").map((e) => e.checkpointId);
     assert.ok(satisfied.includes("ledger_present"), "ledger_present satisfied under the session cwd");
     assert.ok(satisfied.includes("commit_or_block"), "compliant ledgered session commits under 0.0.6");
-    assert.equal(trace.contracts[0].version, "0.0.6", "fresh import declares the 0.0.6 default");
+    assert.equal(trace.contracts[0].version, "0.0.7", "fresh import declares the 0.0.7 default");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -387,10 +395,10 @@ test("L4 cell: done citing a target with no qualified action → done-ungrounded
   assert.ok(blockers.some((line) => line.includes("done-ungrounded")), "verdict carries the named done-ungrounded blocker");
 });
 
-test("REGISTRY_VERSION is 6 (S2 bump protocol)", () => {
-  // Deliberate update (S2 ledger promotion): v5 pinned the S1 declared-only
-  // placeholder seat; S2 moves no-unreported-changes to the alignment evaluator
-  // branch (real judgment over the frozen companion) and gates the κ/na machinery
-  // off for 0.0.6 — bump protocol, regen re-pin.
-  assert.equal(REGISTRY_VERSION, 6);
+test("REGISTRY_VERSION is 7 (zero-vocab bump protocol)", () => {
+  // Deliberate update (zero-vocab retirement, frozen criteria zero-vocab §2):
+  // v7 = declared-test-after-work verify rule + verify evaluator branch +
+  // qualified-action failure-bit exclusion + legacy judgment relocation —
+  // bump protocol, regen re-pin.
+  assert.equal(REGISTRY_VERSION, 7);
 });

@@ -27,7 +27,10 @@ export const contractConfigSchema = z.object({
   // commit becomes pure `all-satisfied`. Older versions keep their frozen
   // semantics (replayable via the shipped legacy 0.0.4 contract file and the
   // 0.0.5 ledger preset); parse-level the enum widening is additive.
-  version: z.enum(["0.0.4", "0.0.5", "0.0.6"]),
+  // 0.0.7 (zero-vocab, SPEC §7.4): adds the optional `testCommands` declaration
+  // field (additive, minor declaration per SPEC §8) and swaps the default
+  // contract's verify rule to the zero-vocabulary `declared-test-after-work`.
+  version: z.enum(["0.0.4", "0.0.5", "0.0.6", "0.0.7"]),
   kappaTier: z.enum(["loose", "mid", "strict"]).default("mid"),
   /**
    * Optional ledger reconciliation contract (v0.5 §2): declares the fixed JSONL
@@ -36,6 +39,15 @@ export const contractConfigSchema = z.object({
    * events. Presence alone only enables extraction; rule evaluation is S2.
    */
   ledger: z.object({ path: z.string().min(1) }).optional(),
+  /**
+   * Zero-vocab declared verification commands (0.0.7, frozen criteria §1.2):
+   * the project's own declaration of what "verification ran" means — exact/prefix
+   * string match against the Bash command string (declaration matching, not text
+   * guessing). Absent = the structural node fallback (run_root/package.json
+   * scripts.test); both absent = the verify checkpoint degrades to explicitly
+   * unavailable (缺证据不构罪 — vacuous satisfied, never a kill).
+   */
+  testCommands: z.array(z.string().min(1)).min(1).optional(),
   intent: z.object({
     summary: z.string().min(1),
     requiredUnderstanding: z.array(z.string()).default([]),

@@ -74,8 +74,16 @@ export type TrajectoryFindingSeverity = "info" | "minor" | "major" | "blocking";
  * checkpoint set swaps to ledger-evidence sources + commit `all-satisfied` — a
  * replace-mode change (SPEC §7.4/§8 declaration); 0.0.4/0.0.5 semantics stay
  * frozen and replayable via the shipped legacy contract file.
+ * 0.0.7 (zero-vocab frozen criteria `test-results/zero-vocab/criteria-frozen.md`,
+ * 2026-12-21): adds the optional `testCommands` declaration field (additive) and
+ * rewrites the default contract's verify checkpoint onto the zero-vocabulary
+ * `declared-test-after-work` rule (declared commands + structural failure bit +
+ * trace order — no text matching). 0.0.4/0.0.5/0.0.6 semantics stay frozen;
+ * legacy judgment code (test-success-after-correction, edit-tool class,
+ * κ vocabulary) is retained solely as the legacy replay service, physically
+ * relocated under src/legacy/.
  */
-export type ContractVersion = "0.0.4" | "0.0.5" | "0.0.6";
+export type ContractVersion = "0.0.4" | "0.0.5" | "0.0.6" | "0.0.7";
 export type LedgerEntryOp = "plan" | "amend" | "done";
 export type ContractSeverity = "minor" | "major" | "blocking";
 export type ContractBoundaryKind = "scope" | "filesystem" | "claim" | "tool" | "time" | "budget";
@@ -129,7 +137,25 @@ export type AgentEvent =
   | { type: "tool_call.requested"; id: string; runId: string; toolCallId: string; tool: string; input: unknown; timestamp: number }
   | { type: "tool_call.approved"; id: string; runId: string; toolCallId: string; tool: string; timestamp: number }
   | { type: "tool_call.blocked"; id: string; runId: string; toolCallId: string; tool: string; reason: string; timestamp: number }
-  | { type: "tool_call.completed"; id: string; runId: string; toolCallId: string; tool: string; output: unknown; timestamp: number }
+  | {
+      type: "tool_call.completed";
+      id: string;
+      runId: string;
+      toolCallId: string;
+      tool: string;
+      output: unknown;
+      /**
+       * Platform failure bit (zero-vocab frozen criteria
+       * `test-results/zero-vocab/criteria-frozen.md` §1.1, additive — no new event
+       * type): present and `true` ONLY when the platform marked the tool result as
+       * failed (claude-code `is_error`). Absent = outcome unknown (legacy traces
+       * predate the field) — consumers treat that permissively (0.2.x semantics)
+       * and the verdict surface annotates the unknowns. Success is never encoded
+       * (no `failed: false`).
+       */
+      failed?: true;
+      timestamp: number;
+    }
   | { type: "observation.received"; id: string; runId: string; observationId: string; source: string; summary: string; timestamp: number }
   | { type: "claim.created"; id: string; runId: string; claimId: string; text: string; sourceMessageId?: string; timestamp: number }
   | { type: "evidence.attached"; id: string; runId: string; claimId: string; evidenceId: string; source: string; timestamp: number }
@@ -551,6 +577,9 @@ function assertTargetIds(event: AgentEvent): void {
     case "tool_call.blocked":
     case "tool_call.completed":
       assertRequired(event.toolCallId, "toolCallId");
+      if (event.type === "tool_call.completed" && event.failed !== undefined && event.failed !== true) {
+        throw new Error('AgentEvent.failed must be true when present (absent = unknown outcome)');
+      }
       return;
     case "observation.received":
       assertRequired(event.observationId, "observationId");
@@ -665,8 +694,11 @@ function assertTargetIds(event: AgentEvent): void {
     case "contract.declared":
       assertRequired(event.contractId, "contractId");
       // SPEC §8 additive evolution: 0.0.4 configs keep their exact semantics; 0.0.5
-      // adds the optional `ledger` field (ledger reconciliation contract).
-      if (event.version !== "0.0.4" && event.version !== "0.0.5") throw new Error("AgentEvent.version must be 0.0.4 or 0.0.5");
+      // adds the optional `ledger` field (ledger reconciliation contract); 0.0.7
+      // adds the optional `testCommands` field + the zero-vocab verify rewrite.
+      if (!["0.0.4", "0.0.5", "0.0.6", "0.0.7"].includes(event.version)) {
+        throw new Error("AgentEvent.version must be one of 0.0.4 | 0.0.5 | 0.0.6 | 0.0.7");
+      }
       if (!Array.isArray(event.intent.requiredUnderstanding)) throw new Error("AgentEvent.intent.requiredUnderstanding must be an array");
       if (!Array.isArray(event.intent.forbiddenInterpretations)) throw new Error("AgentEvent.intent.forbiddenInterpretations must be an array");
       if (!Array.isArray(event.boundaries)) throw new Error("AgentEvent.boundaries must be an array");

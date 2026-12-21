@@ -109,11 +109,17 @@ const companion = (overrides = {}) => ({
 /** Production chain with the given alignment companion (undefined = no companion). */
 function runS2Chain(events, alignment, config = defaultImportContractConfig()) {
   const extraction = extractLedgerEntries(events, config.ledger.path, SESSION_ROOT);
+  // Zero-vocab verify context (0.0.7 default contract): the declared commands
+  // ride the same evaluation context — the cells' npm-test Bash calls adjudicate
+  // through declared-test-after-work (checked form, not the unavailable
+  // degradation, so the verify branch itself stays load-bearing here).
+  const verify = { commands: ["npm test"], source: "contract" };
   const wired = wireCheckpointsFromConfig(events, [], config, {
     entries: extraction.entries,
     badLines: extraction.badLines,
     runRoot: SESSION_ROOT,
-    alignment
+    alignment,
+    verify
   });
   const contractEvent = contractEventFromConfig(config, RUN, 0);
   const finalEvents = [contractEvent, runStart(), ...events, ...wired];
@@ -309,31 +315,39 @@ test("legacy contrast cell: 0.0.4 na semantics unchanged — annotations DO flip
   );
 });
 
-test("hard gate 3 cell: reflection word-root constants appear nowhere in the eval consumption face", async () => {
-  // Frozen §1.3: the new default contract's judgment path (eval consumption face)
-  // must carry zero κ vocabulary constants — κ word lists live only in the
-  // extractAnnotations audit pipeline (kappa.ts). The structural constants from
-  // the 0.0.4 era (key floor / tool class / failure / test patterns) stay allowed
-  // (verify rule, frozen legacy semantics).
+test("hard gate 4 cell: the eval consumption face is zero-vocabulary AND zero-regex", async () => {
+  // Frozen zero-vocab hard gate 4 (criteria-frozen.md §3.4, upgraded from the S2
+  // hard gate 3 word-root cell): the judgment path (eval consumption face, now
+  // including the verify branch) carries ZERO KAPPA_* references (the κ module
+  // lives only under src/legacy/) and ZERO regex literal judgments — every
+  // structural check reads fields/booleans/declarations/trace order/counts only.
+  // The regex assertions cover the literal forms the eval face used to carry
+  // (replace/test on regex literals); comments must not re-trigger them.
   const { readFileSync } = await import("node:fs");
   const { fileURLToPath } = await import("node:url");
   const evalDir = fileURLToPath(new URL("../src/eval/", import.meta.url));
-  const forbidden = [
-    "KAPPA_LOOSE_VOCAB",
-    "KAPPA_MID_CORRECTION_ROOTS",
-    "KAPPA_MID_PROBLEM_WORDS",
-    "KAPPA_MID_CAUSAL_WORDS",
-    "KAPPA_MID_FIX_WORDS"
+  const files = ["index.ts", "ledger-eval.ts", "alignment-eval.ts", "verify-eval.ts", "desugar.ts", "predicates.ts", "evaluator.ts"];
+  const forbiddenSubstrings = [
+    "KAPPA_",
+    ".test(",
+    ".exec(",
+    ".match(",
+    ".matchAll(",
+    "new RegExp",
+    "RegExp(",
+    "replace(/",
+    "replaceAll(/",
+    "split(/"
   ];
-  const files = ["index.ts", "ledger-eval.ts", "alignment-eval.ts", "desugar.ts", "predicates.ts", "evaluator.ts"];
   for (const file of files) {
     const source = readFileSync(`${evalDir}${file}`, "utf8");
-    for (const constant of forbidden) {
+    for (const needle of forbiddenSubstrings) {
       assert.ok(
-        !source.includes(constant),
-        `${file} must not reference the reflection word-root constant ${constant} (κ exit hard gate)`
+        !source.includes(needle),
+        `${file} must not contain "${needle}" — the eval face is zero-vocabulary AND zero-regex (hard gate 4)`
       );
     }
+    assert.ok(!/ = \//.test(source), `${file} must not assign a regex literal (hard gate 4)`);
   }
 });
 
@@ -453,6 +467,9 @@ test("import degradation cell: no companion → alignment-manifest row says unav
   }
 });
 
-test("REGISTRY_VERSION is 6 (S2 bump protocol)", () => {
-  assert.equal(REGISTRY_VERSION, 6);
+test("REGISTRY_VERSION is 7 (zero-vocab bump protocol)", () => {
+  // Deliberate update (zero-vocab retirement): v7 = declared-test-after-work
+  // verify rule + verify evaluator branch + qualified-action failure-bit
+  // exclusion + edit-tool/test-success judgments relocated to the legacy service.
+  assert.equal(REGISTRY_VERSION, 7);
 });

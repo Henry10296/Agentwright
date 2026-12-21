@@ -227,6 +227,14 @@ export function createClaudeCodeAdapter(): PlatformAdapter {
               const outputText = truncate(blockText(block.content) || "[non-text tool result]", ctx.maxContentChars);
               if (pending) {
                 ctx.stats.toolCallsCompleted += 1;
+                // S1 zero-vocab signal (frozen criteria test-results/zero-vocab/
+                // criteria-frozen.md §1.1): the platform's own structural failure
+                // bit — claude-code marks failed tool results with `is_error: true`.
+                // Boolean field read only; the result TEXT is never matched (zero-
+                // vocabulary binding). `failed: true` is written on failure only;
+                // absence = outcome unknown (legacy traces predate the field) and
+                // consumers treat that permissively (declared edge, SPEC §7.4).
+                const failed = block.is_error === true;
                 ctx.emit(
                   {
                     type: "tool_call.completed",
@@ -235,6 +243,7 @@ export function createClaudeCodeAdapter(): PlatformAdapter {
                     toolCallId,
                     tool: pending.tool,
                     output: outputText,
+                    ...(failed ? { failed: true as const } : {}),
                     timestamp: ts
                   },
                   { sourceUuid: rec.uuid ?? null, blockIndex }

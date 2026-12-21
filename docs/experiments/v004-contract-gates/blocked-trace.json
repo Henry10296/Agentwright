@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.0.4",
+  "schemaVersion": "0.0.6",
   "runId": "run_v004_contract_blocked",
   "agent": {
     "name": "agentwright-contract-demo-agent",
@@ -272,6 +272,8 @@
           ]
         }
       ],
+      "reflections": [],
+      "corrections": [],
       "obligations": [],
       "decisions": [
         {
@@ -423,6 +425,8 @@
       "createdAt": 3
     }
   ],
+  "reflections": [],
+  "corrections": [],
   "expectations": [],
   "actions": [],
   "result": {
