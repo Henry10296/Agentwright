@@ -1,9 +1,7 @@
 import { checkCommand } from "./check.js";
 import { checkCommitCommand } from "./check-commit.js";
-import { checkCorrectionCommand } from "./check-correction.js";
 import { checkEvidenceCommand } from "./check-evidence.js";
 import { checkIntentCommand } from "./check-intent.js";
-import { checkReflectionCommand } from "./check-reflection.js";
 import { checkTrajectoryCommand } from "./check-trajectory.js";
 import { hookCommand } from "./hook.js";
 import { importCommand } from "./import.js";
@@ -26,8 +24,6 @@ export const commandList: CliCommand[] = [
   importCommand,
   checkEvidenceCommand,
   checkTrajectoryCommand,
-  checkReflectionCommand,
-  checkCorrectionCommand,
   checkCommitCommand,
   hookCommand,
   traceCommand,

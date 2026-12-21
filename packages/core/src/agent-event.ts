@@ -68,20 +68,19 @@ export type TrajectoryFindingKind =
 export type TrajectoryFindingSeverity = "info" | "minor" | "major" | "blocking";
 /**
  * Contract config versions (SPEC §8 evolution channel). 0.0.5 adds the optional
- * `ledger` field (ledger reconciliation contract, additive — configs without it
- * keep exact 0.0.4 semantics; LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R m3]).
- * 0.0.6 (LEDGER-PROMOTION-DESIGN.md v0.2, S1): the default import contract's
- * checkpoint set swaps to ledger-evidence sources + commit `all-satisfied` — a
- * replace-mode change (SPEC §7.4/§8 declaration); 0.0.4/0.0.5 semantics stay
- * frozen and replayable via the shipped legacy contract file.
- * 0.0.7 (zero-vocab frozen criteria `test-results/zero-vocab/criteria-frozen.md`,
- * 2026-12-21): adds the optional `testCommands` declaration field (additive) and
- * rewrites the default contract's verify checkpoint onto the zero-vocabulary
- * `declared-test-after-work` rule (declared commands + structural failure bit +
- * trace order — no text matching). 0.0.4/0.0.5/0.0.6 semantics stay frozen;
- * legacy judgment code (test-success-after-correction, edit-tool class,
- * κ vocabulary) is retained solely as the legacy replay service, physically
- * relocated under src/legacy/.
+ * `ledger` field (ledger reconciliation contract, additive). 0.0.6
+ * (LEDGER-PROMOTION-DESIGN.md v0.2, S1): the default import contract's checkpoint
+ * set swaps to ledger-evidence sources + commit `all-satisfied` — a replace-mode
+ * change (SPEC §7.4/§8 declaration). 0.0.7 (zero-vocab frozen criteria
+ * `test-results/zero-vocab/criteria-frozen.md`, 2026-12-21): adds the optional
+ * `testCommands` declaration field (additive) and rewrites the default contract's
+ * verify checkpoint onto the zero-vocabulary `declared-test-after-work` rule.
+ * 0.4.0 (κ removal, SPEC §7.4/§8): the 0.0.4/0.0.5 contract SEMANTICS are retired
+ * — the legacy judgment code is deleted and the contract CONFIG loader no longer
+ * accepts those versions. This event-level union stays four-valued on purpose:
+ * stored traces carry contract.declared events with version 0.0.4/0.0.5, and
+ * trace read compatibility is preserved (old traces remain importable and their
+ * declared contract version keeps stamping judgedWith provenance).
  */
 export type ContractVersion = "0.0.4" | "0.0.5" | "0.0.6" | "0.0.7";
 export type LedgerEntryOp = "plan" | "amend" | "done";
@@ -693,9 +692,11 @@ function assertTargetIds(event: AgentEvent): void {
       return;
     case "contract.declared":
       assertRequired(event.contractId, "contractId");
-      // SPEC §8 additive evolution: 0.0.4 configs keep their exact semantics; 0.0.5
-      // adds the optional `ledger` field (ledger reconciliation contract); 0.0.7
-      // adds the optional `testCommands` field + the zero-vocab verify rewrite.
+      // SPEC §8: 0.0.5 adds the optional `ledger` field; 0.0.7 adds the optional
+      // `testCommands` field + the zero-vocab verify rewrite. 0.4.0 retires the
+      // 0.0.4/0.0.5 contract SEMANTICS (config loader rejects them) but this
+      // event-level validation keeps accepting all four versions — stored traces
+      // carry 0.0.4/0.0.5 declarations and must stay importable (read compat).
       if (!["0.0.4", "0.0.5", "0.0.6", "0.0.7"].includes(event.version)) {
         throw new Error("AgentEvent.version must be one of 0.0.4 | 0.0.5 | 0.0.6 | 0.0.7");
       }

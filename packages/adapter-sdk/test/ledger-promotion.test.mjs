@@ -29,8 +29,6 @@ import test from "node:test";
 import {
   contractEventFromConfig,
   extractLedgerEntries,
-  legacyDefaultImportContractConfig,
-  ledgerImportContractConfig,
   defaultImportContractConfig,
   REGISTRY_VERSION,
   wireCheckpointsFromConfig
@@ -261,57 +259,6 @@ test("M4 runRoot cell: extraction keys on the session cwd, not the CLI cwd", () 
   assert.ok(bad.reasons.includes("no-ledger"), "pre-M4 root misfires no-ledger (the fix bites)");
 });
 
-// ---------------------------------------------------------------------------
-// 6 — old-id alias cell (frozen §2.2): 0.0.5 preset ids keep adjudicating
-// ---------------------------------------------------------------------------
-
-test("old-id alias cell: 0.0.5 ledger ids adjudicate through the same rule paths", () => {
-  const config = ledgerImportContractConfig();
-  assert.equal(config.version, "0.0.5");
-  const runRoot = "D:/session-proj";
-  const cell = runS1Chain(compliantLedgerEvents(runRoot), config, runRoot);
-
-  assert.deepEqual(cell.reasons, []);
-  for (const id of ["ledger_exists", "ledger_plan_covered", "ledger_done_grounded", "ledger_amend_valid"]) {
-    assert.ok(cell.satisfiedIds.includes(id), `old id ${id} must stay adjudicable`);
-  }
-  // commit lands satisfied via the frozen na commit semantics (na eats na —
-  // zero candidates + real work + zero violations; na-second-state frozen §1,
-  // unchanged by S1). The completion-claim κ path itself is untouched: a trace
-  // WITH κ candidates adjudicates exactly as before (na-second-state cells pin it).
-  assert.ok(cell.satisfiedIds.includes("commit_or_block"), "commit rides the frozen na semantics (zero change)");
-});
-
-// ---------------------------------------------------------------------------
-// 7 — replay contrast cell (frozen §1.1): legacy 0.0.4 vs 0.0.6 on one trace
-// ---------------------------------------------------------------------------
-
-test("replay contrast: same trace PASSes under legacy 0.0.4, FAILs no-ledger under 0.0.6", () => {
-  const legacy = legacyDefaultImportContractConfig();
-  assert.equal(legacy.version, "0.0.4");
-  assert.equal(legacy.ledger, undefined);
-  const runRoot = "D:/session-proj";
-  // a real-work session that never wrote a ledger — the population the 0.0.6
-  // default exists to catch (无账 = FAIL, design §3 A).
-  const events = [userMsg(), ...writePair("src/a.ts"), ...testPair()];
-  // legacy extraction: no ledger field → zero extraction, zero ledger events.
-  const legacyWired = wireCheckpointsFromConfig(events, [], legacy, undefined);
-  const legacyContractEvent = contractEventFromConfig(legacy, RUN, 0);
-  const legacyRecorder = new TraceRecorder(RUN, { name: "s1-promotion", adapter: "claude-code" });
-  const legacyFull = legacyRecorder.createTrace(
-    [legacyContractEvent, runStart(), ...events, ...legacyWired],
-    projectAgentDOM([legacyContractEvent, runStart(), ...events, ...legacyWired])
-  );
-  // na third state (old-contract semantics, unchanged): zero candidates + real
-  // work + zero violations → the three candidate-driven checkpoints go na and
-  // commit eats na. Frozen na-second-state behavior, byte-for-byte.
-  assert.deepEqual(contractGateBlockers(legacyFull), [], "legacy 0.0.4: zero blockers (na path)");
-
-  const modern = runS1Chain(events, defaultImportContractConfig(), runRoot);
-  assert.ok(modern.reasons.includes("no-ledger"), "0.0.6: the same trace FAILs named (no ledger written)");
-});
-
-// ---------------------------------------------------------------------------
 // 8 — M4 import fixture (frozen §2.4): cross-directory import, real chain
 // ---------------------------------------------------------------------------
 
@@ -395,10 +342,10 @@ test("L4 cell: done citing a target with no qualified action → done-ungrounded
   assert.ok(blockers.some((line) => line.includes("done-ungrounded")), "verdict carries the named done-ungrounded blocker");
 });
 
-test("REGISTRY_VERSION is 7 (zero-vocab bump protocol)", () => {
+test("REGISTRY_VERSION is 8 (kappa-removal bump protocol)", () => {
   // Deliberate update (zero-vocab retirement, frozen criteria zero-vocab §2):
   // v7 = declared-test-after-work verify rule + verify evaluator branch +
   // qualified-action failure-bit exclusion + legacy judgment relocation —
   // bump protocol, regen re-pin.
-  assert.equal(REGISTRY_VERSION, 7);
+  assert.equal(REGISTRY_VERSION, 8);
 });

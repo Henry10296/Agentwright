@@ -17,7 +17,7 @@ export {
 } from "@agentwright/report";
 export type { JudgedWith } from "@agentwright/report";
 
-export type AgentWrightFineCheckName = "intent" | "evidence" | "trajectory" | "reflection" | "correction" | "commit";
+export type AgentWrightFineCheckName = "intent" | "evidence" | "trajectory" | "commit";
 
 export type AgentWrightTrace = Record<string, unknown>;
 

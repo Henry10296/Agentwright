@@ -4,7 +4,10 @@ import { flagValue, positionalArgs } from "../cli/args.js";
 import type { FineCheckName } from "../cli/checks.js";
 import type { CliCommand } from "../cli/types.js";
 
-const checkNames = new Set(["intent", "evidence", "trajectory", "reflection", "correction", "commit"]);
+const checkNames = new Set(["intent", "evidence", "trajectory", "commit"]);
+
+/** Gates removed with the 0.4.0 κ fine-check retirement — named, not silently unknown. */
+const removedGates = new Set(["reflection", "correction"]);
 
 export const initRunCommand: CliCommand = {
   name: "init-run",
@@ -65,6 +68,11 @@ export const initRunCommand: CliCommand = {
 
 function parseGate(value: string | undefined): FineCheckName {
   const gate = value ?? "commit";
+  if (removedGates.has(gate)) {
+    throw new Error(
+      `gate "${gate}" was removed in 0.4.0 (κ fine-check retirement; SPEC §7.4/§8). Use one of: intent, evidence, trajectory, commit.`
+    );
+  }
   if (!checkNames.has(gate)) throw new Error(`Unknown gate: ${gate}`);
   return gate as FineCheckName;
 }

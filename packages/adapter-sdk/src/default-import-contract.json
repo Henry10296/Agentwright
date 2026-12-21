@@ -1,7 +1,6 @@
 {
   "contractId": "contract.cc-import-default",
   "version": "0.0.7",
-  "kappaTier": "mid",
   "ledger": {
     "path": ".agentwright/ledger.jsonl"
   },

@@ -43,9 +43,11 @@ export function listCheckpointRules(): string[] {
 }
 
 /**
- * Evaluate the config's checkpoints against κ annotations + trace events and emit
- * started/satisfied events (config order). Returns [] when no contract config or
- * nothing is satisfiable. Pure — caller splices the result before run.finished.
+ * Evaluate the config's checkpoints against the trace events (plus any annotation
+ * events handed in through the data layer — none are PRODUCED anymore since the
+ * 0.4.0 κ removal) and emit started/satisfied events (config order). Returns []
+ * when no contract config or nothing is satisfiable. Pure — caller splices the
+ * result before run.finished.
  */
 export function wireCheckpointsFromConfig(
   events: AgentEvent[],
@@ -66,23 +68,6 @@ export function wireCheckpointsFromConfig(
 
   const wired: AgentEvent[] = [];
   for (const result of results) {
-    // na third state (frozen criteria na-second-state §1/§4): emit the na
-    // marker on the existing started event type (no new event type — the
-    // optional `status: "na"` field is additive, old consumers unaffected);
-    // no satisfied event is ever emitted for an na checkpoint.
-    if (result.na) {
-      wired.push({
-        type: "contract.checkpoint.started",
-        id: createEventId(),
-        runId: events[0]?.runId ?? "",
-        contractId: config.contractId,
-        checkpointId: result.checkpointId,
-        status: "na",
-        targetEventIds: [...result.na.targetEventIds],
-        timestamp: result.na.timestamp
-      });
-      continue;
-    }
     const entry = result.outcome.satisfied ? result.outcome.entry : null;
     if (!entry) continue;
     wired.push({

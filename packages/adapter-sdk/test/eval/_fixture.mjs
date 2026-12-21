@@ -91,11 +91,14 @@ export function makeCtx(events, { annotations = [], boundaries = [], satisfied =
   return { graph: buildTraceGraph(events, annotations), satisfied, boundaries };
 }
 
-/** Minimal valid contract config carrying just the checkpoints under test. */
+/** Minimal valid contract config carrying just the checkpoints under test.
+ * Version "0.0.6": a still-valid authoring version. The eval tests feed
+ * annotation events straight through the data layer (the kernel's annotations
+ * parameter) — no κ extraction exists anymore (0.4.0 κ removal), which is
+ * exactly the "stored traces keep reading their annotation events" face. */
 export const configFor = (checkpoints, boundaries = []) => ({
   contractId: "contract-eval-test",
-  version: "0.0.4",
-  kappaTier: "mid",
+  version: "0.0.6",
   intent: { summary: "eval kernel test contract", requiredUnderstanding: [], forbiddenInterpretations: [] },
   boundaries,
   checkpoints,

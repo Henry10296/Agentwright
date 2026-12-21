@@ -29,36 +29,6 @@ test("anchored-reflection expands to has-targets over the reserved anchor ident"
   assert.equal(ANCHOR_IDENT, "R");
 });
 
-test("correction-applied expands to the three default acceptance branches (P4: references-before lands)", () => {
-  const program = desugarRule({ rule: "correction-applied" });
-  assert.equal(program.entry, "first-hit");
-  const filter = list(ident("kind"), str("edit-tool"), str("validation"));
-  assert.deepEqual(
-    program.tree,
-    list(
-      ident("any"),
-      list(ident("references"), ident("R"), filter),
-      list(ident("after"), ident("R"), filter),
-      list(ident("references-before"), ident("R"), filter)
-    )
-  );
-});
-
-test("correction-applied honors custom actionKinds and the before flag expands to references-before (§8.1 shape A)", () => {
-  const program = desugarRule({
-    rule: "correction-applied",
-    args: { actionKinds: ["validation"], acceptActionBefore: true, acceptReferenceHit: false }
-  });
-  assert.deepEqual(
-    program.tree,
-    list(
-      ident("any"),
-      list(ident("after"), ident("R"), list(ident("kind"), str("validation"))),
-      list(ident("references-before"), ident("R"), list(ident("kind"), str("validation")))
-    )
-  );
-});
-
 test("tool-completed-after-reflection expands to the after-strict ∨ references-pair per-anchor tree (§5 row 4)", () => {
   const program = desugarRule({ rule: "tool-completed-after-reflection" });
   assert.equal(program.entry, "first-hit");
@@ -73,33 +43,6 @@ test("tool-completed-after-reflection expands to the after-strict ∨ references
   );
 });
 
-test("test-success-after-correction keeps the loop branches in the tree and moves the session-any branch to the fallback (§5 row 5)", () => {
-  const program = desugarRule({ rule: "test-success-after-correction" });
-  assert.equal(program.entry, "first-hit");
-  const test = list(ident("test-success"));
-  assert.deepEqual(
-    program.tree,
-    list(ident("any"), list(ident("references"), ident("R"), test), list(ident("after"), ident("R"), test))
-  );
-  // §3.3 session phase (B-collection): the session-any branch is NOT a third tree
-  // branch — it is the rule-declared fallback, evaluated once after the candidate
-  // loop missed every anchor (wire.ts:165-172 ordering).
-  assert.deepEqual(program.fallback, list(ident("session-any"), test));
-});
-
-test("test-success-after-correction with refs+after off and session on: session-any becomes the whole tree", () => {
-  const program = desugarRule({
-    rule: "test-success-after-correction",
-    args: { acceptReferenceHit: false, acceptActionAfter: false }
-  });
-  // Session-only flag combination: the anchor-independent tree satisfies on the
-  // first candidate (identical result for every anchor). The fallback builder is
-  // a pure function of the session flag (on → the session tree), so it mirrors
-  // the tree here — unreachable, because the loop never misses this tree.
-  assert.deepEqual(program.tree, list(ident("session-any"), list(ident("test-success"))));
-  assert.deepEqual(program.fallback, list(ident("session-any"), list(ident("test-success"))));
-});
-
 test("all-satisfied expands to satisfied refs with merge-anchors entry", () => {
   const program = desugarRule({ rule: "all-satisfied", args: { of: ["cp-1", "cp-2"] } });
   assert.equal(program.entry, "merge-anchors");
@@ -109,27 +52,16 @@ test("all-satisfied expands to satisfied refs with merge-anchors entry", () => {
   );
 });
 
-test("desugar is total on flags-only trees: disabling every branch throws loud", () => {
+test("retired κ-family rules are rejected loud by the registry (0.4.0 κ removal)", () => {
+  // Deliberate update (0.4.0 κ removal, SPEC §7.4/§8): correction-applied and
+  // test-success-after-correction carried the κ vocabulary/regex judgments
+  // (edit-tool tool-name pattern, test-success command/output patterns). With the
+  // legacy judgment service deleted they are retired from the registry — fail-loud
+  // at desugar, not a silently-degrading rule seat.
+  assert.throws(() => desugarRule({ rule: "correction-applied" }), /unknown checkpoint rule "correction-applied"/);
   assert.throws(
-    () =>
-      desugarRule({
-        rule: "correction-applied",
-        args: { acceptReferenceHit: false, acceptActionAfter: false, acceptActionBefore: false }
-      }),
-    /every acceptance flag is disabled/
-  );
-  // P4 default = true: the old two-flag off combination now keeps the
-  // references-before branch and must NOT throw
-  assert.doesNotThrow(() =>
-    desugarRule({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false } })
-  );
-  assert.throws(
-    () =>
-      desugarRule({
-        rule: "test-success-after-correction",
-        args: { acceptReferenceHit: false, acceptActionAfter: false, acceptSessionAnyTest: false }
-      }),
-    /every acceptance flag is disabled/
+    () => desugarRule({ rule: "test-success-after-correction" }),
+    /unknown checkpoint rule "test-success-after-correction"/
   );
 });
 
@@ -146,25 +78,21 @@ test("malformed args throw with the rule name in the message", () => {
   assert.throws(() => desugarRule({ rule: "message-sent", args: { min: "3" } }), /"message-sent".*args\.min/);
   assert.throws(() => desugarRule({ rule: "message-sent", args: { min: Number.NaN } }), /args\.min/);
   assert.throws(() => desugarRule({ rule: "message-sent", args: { role: "" } }), /args\.role/);
-  assert.throws(
-    () => desugarRule({ rule: "correction-applied", args: { actionKinds: [] } }),
-    /args\.actionKinds/
-  );
   assert.throws(() => desugarRule({ rule: "all-satisfied" }), /args\.of is required/);
   assert.throws(() => desugarRule({ rule: "all-satisfied", args: { of: [] } }), /args\.of/);
 });
 
-test("registry lists exactly the thirteen shipped rules, sorted", () => {
-  // Deliberate update (zero-vocab retirement, frozen criteria
-  // test-results/zero-vocab/criteria-frozen.md §2): "declared-test-after-work"
-  // joins as the verify evaluator branch (declared testCommands + structural
-  // failure bit + trace order) — thirteen rules total. The twelve previous rules
-  // keep their trees byte-for-byte (0.0.4/0.0.5/0.0.6 replay hard gate).
+test("registry lists exactly the eleven shipped rules, sorted", () => {
+  // Deliberate update (0.4.0 κ removal, SPEC §7.4/§8): correction-applied and
+  // test-success-after-correction (the κ vocabulary/regex judgment carriers) are
+  // retired from the registry — eleven rules total. The structural κ-candidate
+  // rules (anchored-reflection / tool-completed-after-reflection /
+  // commit-with-completion-claim) stay: zero vocabulary, zero regex, and the eval
+  // kernel remains an annotation-CONSUMING face for stored-trace data.
   assert.deepEqual(listDesugarRules(), [
     "all-satisfied",
     "anchored-reflection",
     "commit-with-completion-claim",
-    "correction-applied",
     "declared-test-after-work",
     "ledger-amend-valid",
     "ledger-done-grounded",
@@ -172,7 +100,6 @@ test("registry lists exactly the thirteen shipped rules, sorted", () => {
     "ledger-plan-covered",
     "message-sent",
     "no-unreported-changes",
-    "test-success-after-correction",
     "tool-completed-after-reflection"
   ]);
 });

@@ -19,19 +19,21 @@ export const checkpointRuleSchema = z.object({
 export const contractConfigSchema = z.object({
   contractId: z.string().min(1),
   // 0.0.5 (SPEC §8 additive): adds the optional `ledger` field below. Configs
-  // without it (including every shipped 0.0.4 contract) parse and behave exactly
-  // as before — default-contract behavior is unchanged (LEDGER-CONTRACT-DESIGN.md
-  // v0.5 §4 [R m3]).
+  // without it parse and behave exactly as before — default-contract behavior is
+  // unchanged (LEDGER-CONTRACT-DESIGN.md v0.5 §4 [R m3]).
   // 0.0.6 (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2 S1): replace-mode change —
   // the default contract's checkpoint set swaps to ledger-evidence sources and
-  // commit becomes pure `all-satisfied`. Older versions keep their frozen
-  // semantics (replayable via the shipped legacy 0.0.4 contract file and the
-  // 0.0.5 ledger preset); parse-level the enum widening is additive.
+  // commit becomes pure `all-satisfied`.
   // 0.0.7 (zero-vocab, SPEC §7.4): adds the optional `testCommands` declaration
   // field (additive, minor declaration per SPEC §8) and swaps the default
   // contract's verify rule to the zero-vocabulary `declared-test-after-work`.
-  version: z.enum(["0.0.4", "0.0.5", "0.0.6", "0.0.7"]),
-  kappaTier: z.enum(["loose", "mid", "strict"]).default("mid"),
+  // 0.4.0 (κ removal, SPEC §7.4/§8): the 0.0.4/0.0.5 contract versions are
+  // RETIRED from this authoring enum — their κ-evidence judgment code is deleted,
+  // so a config declaring those versions can no longer load. This is the config
+  // (authoring) face only: the contract.declared EVENT validation in
+  // @agentwright/core keeps accepting 0.0.4/0.0.5 so stored traces remain
+  // importable and renderable (trace read compatibility is unaffected).
+  version: z.enum(["0.0.6", "0.0.7"]),
   /**
    * Optional ledger reconciliation contract (v0.5 §2): declares the fixed JSONL
    * ledger path the agent writes in-session (default `.agentwright/ledger.jsonl`).

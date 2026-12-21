@@ -36,15 +36,15 @@ import { ANCHOR_IDENT, PREDICATES, type PredImpl } from "./predicates.js";
  * golden-master corpus.
  */
 
-/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20), v5 = S1 ledger-promotion: declared-only evaluator branch + no-unreported-changes placeholder rule (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2), v6 = S2 ledger promotion: alignment evaluator branch (no-unreported-changes real judgment over the frozen companion) + κ exit gating (na off for 0.0.6), v7 = zero-vocab retirement (frozen criteria test-results/zero-vocab/criteria-frozen.md, 2026-12-21): declared-test-after-work verify rule + verify evaluator branch + qualified-action failure-bit exclusion (isQualifiedActionEvent failedIdSet) + edit-tool/test-success judgments relocated to the legacy service. */
-export const REGISTRY_VERSION = 7;
+/** Monotonic version of the rule registry; v1 = P4 table, v2 = candidate D v2 completion-claim-consistent (2026-12-03; v1 tail-window shape was never committed), v3 = ledger contract rules + entry predicates (S2, LEDGER-CONTRACT-DESIGN.md v0.5), v4 = checkpoint na third state (kernel adjudication + commit all-satisfied eats na; frozen criteria na-second-state §1/§4, 2026-12-20), v5 = S1 ledger-promotion: declared-only evaluator branch + no-unreported-changes placeholder rule (SPEC §7.4, LEDGER-PROMOTION-DESIGN.md v0.2), v6 = S2 ledger promotion: alignment evaluator branch (no-unreported-changes real judgment over the frozen companion) + κ exit gating (na off for 0.0.6), v7 = zero-vocab retirement (frozen criteria test-results/zero-vocab/criteria-frozen.md, 2026-12-21): declared-test-after-work verify rule + verify evaluator branch + qualified-action failure-bit exclusion (isQualifiedActionEvent failedIdSet) + edit-tool/test-success judgments relocated to the legacy service, v8 = 0.4.0 κ removal (SPEC §7.4/§8): the legacy service is deleted — the "test-success" whitelist predicate and the "edit-tool" kind category are removed, the correction-applied and test-success-after-correction desugar rules are retired from the registry, and the na third-state machinery (legacy-contract behavior) is deleted from the kernel. */
+export const REGISTRY_VERSION = 8;
 
 /**
  * Expected {@link compilePredicateTableHash} for {@link REGISTRY_VERSION}. All-zero
  * placeholder until `scripts/research/regen-registry-hash.mjs` pins it (and the
  * only legitimate way to change it).
  */
-export const PINNED_HASH = "e9b508705645e123e8fcb1a5075b48b532110a783f4025b7bb84785b634b7003";
+export const PINNED_HASH = "e707828c77e16453df462d70ee3df186fd37072c7191f40145fc491c6d004f4f";
 
 /** The trace schema the judgment semantics (eval kernel + gate engine) are defined over. */
 export const TRACE_SCHEMA_VERSION = "0.0.7";

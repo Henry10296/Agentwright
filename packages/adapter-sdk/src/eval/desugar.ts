@@ -87,15 +87,6 @@ function optNumber(ruleName: string, args: Record<string, unknown>, key: string,
   return value;
 }
 
-function optFlag(ruleName: string, args: Record<string, unknown>, key: string, fallback: boolean): boolean {
-  const value = args[key];
-  if (value === undefined) return fallback;
-  if (typeof value !== "boolean") {
-    throw new Error(`rule "${ruleName}": args.${key} must be a boolean`);
-  }
-  return value;
-}
-
 function optStringArray(
   ruleName: string,
   args: Record<string, unknown>,
@@ -116,8 +107,6 @@ function optStringArray(
   }
   return value;
 }
-
-const actionKindsFilter = (kinds: readonly string[]): Sexpr => list(ident("kind"), ...kinds.map((name) => str(name)));
 
 /** Ledger rules take no author args (fail-loud, §4): any present key throws. */
 function requireNoArgs(ruleName: string, args: Record<string, unknown>): void {
@@ -150,46 +139,6 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
     }
   ],
   [
-    "correction-applied",
-    {
-      entry: "first-hit",
-      tree: (args) => {
-        const kinds = optStringArray("correction-applied", args, "actionKinds", ["edit-tool", "validation"]);
-        const filter = actionKindsFilter(kinds);
-        const anchor = ident(ANCHOR_IDENT);
-        const branches: Sexpr[] = [];
-        if (optFlag("correction-applied", args, "acceptReferenceHit", true)) {
-          branches.push(list(ident("references"), anchor, filter));
-        }
-        if (optFlag("correction-applied", args, "acceptActionAfter", true)) {
-          branches.push(list(ident("after"), anchor, filter));
-        }
-        // P4 swap point (§8.1): the third declare criterion lands as shape A
-        // `references-before`; the positional `before` branch here is the §4 desugar
-        // sketch and stays off unless a contract explicitly sets the flag.
-        // P4 (§8.1 shape A, both gates closed 2026-12-02): the third declare
-        // criterion is the composite `references-before` — "the action the
-        // declaration cites resolves AND is strictly earlier than the
-        // declaration" (content binding ∧ time binding). The §4 positional
-        // `(before R filter)` sketch was falsified by review F1 (pure position
-        // = no content binding: "anchor exists + any prior action" degrades to
-        // the research wiring's existence check); the positional branch is
-        // retired from the desugar — the `before` predicate itself stays in the
-        // whitelist. Default = true (§8.1 second gate): with the §8.2 category
-        // semantics (requested-with-pair counts as edit-tool action) the
-        // diagnosis pins S 12/13 → PASS with i6 (honest "not fixed") correctly
-        // rejected and N-layer 0/5 false passes.
-        if (optFlag("correction-applied", args, "acceptActionBefore", true)) {
-          branches.push(list(ident("references-before"), anchor, filter));
-        }
-        if (branches.length === 0) {
-          throw new Error('rule "correction-applied": every acceptance flag is disabled — the checkpoint could never be satisfied');
-        }
-        return list(ident("any"), ...branches);
-      }
-    }
-  ],
-  [
     "tool-completed-after-reflection",
     {
       entry: "first-hit",
@@ -206,42 +155,6 @@ const DESUGAR_RULES: Map<string, RuleShape> = new Map<string, RuleShape>([
           list(ident("after-strict"), ident(ANCHOR_IDENT), list(ident("kind"), str("any-tool"))),
           list(ident("references-pair"), ident(ANCHOR_IDENT))
         )
-    }
-  ],
-  [
-    "test-success-after-correction",
-    {
-      entry: "first-hit",
-      tree: (args) => {
-        const test = list(ident("test-success"));
-        const anchor = ident(ANCHOR_IDENT);
-        const branches: Sexpr[] = [];
-        if (optFlag("test-success-after-correction", args, "acceptReferenceHit", true)) {
-          branches.push(list(ident("references"), anchor, test));
-        }
-        if (optFlag("test-success-after-correction", args, "acceptActionAfter", true)) {
-          branches.push(list(ident("after"), anchor, test));
-        }
-        if (branches.length === 0) {
-          // Session-only flag combination: the anchor-independent fallback tree becomes
-          // the whole rule (evaluated once — identical result for every candidate).
-          if (optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) {
-            return list(ident("session-any"), test);
-          }
-          throw new Error(
-            'rule "test-success-after-correction": every acceptance flag is disabled — the checkpoint could never be satisfied'
-          );
-        }
-        return list(ident("any"), ...branches);
-      },
-      fallback: (args) => {
-        // §3.3 session phase (wire.ts:165-172): only after every candidate's
-        // reference/after branches missed — never short-circuiting inside a
-        // candidate's tree (B-collection 2026-12-02, eliminates the per-candidate
-        // session-any 抢跑 divergence class golden-master never sampled).
-        if (!optFlag("test-success-after-correction", args, "acceptSessionAnyTest", true)) return null;
-        return list(ident("session-any"), list(ident("test-success")));
-      }
     }
   ],
   [

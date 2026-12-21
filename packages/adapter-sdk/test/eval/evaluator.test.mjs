@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { MAX_TREE_DEPTH, evalTree, evaluateProgram } from "../../dist/eval/evaluator.js";
 import { desugarRule } from "../../dist/eval/desugar.js";
 import { buildTraceGraph, evaluateContractCheckpoints } from "../../dist/eval/index.js";
-import { wireCheckpointsFromConfig } from "../../dist/index.js";
+import { registerCheckpointRule, wireCheckpointsFromConfig } from "../../dist/index.js";
 import { ident, list, num, str } from "../../dist/eval/reader.js";
 import { completed, configFor, cp, makeCtx, msg, reflection, requested } from "./_fixture.mjs";
 
@@ -67,7 +67,7 @@ test("determinism: same graph + config evaluated twice gives identical verdicts"
   const snapshot = structuredClone({ events, annotations });
   const config = configFor([
     cp("cp-1", 1, { rule: "message-sent" }),
-    cp("cp-2", 2, { rule: "correction-applied" }),
+    cp("cp-2", 2, { rule: "anchored-reflection" }),
     cp("cp-3", 3, { rule: "all-satisfied", args: { of: ["cp-1"] } })
   ]);
   const first = evaluateContractCheckpoints(events, annotations, config);
@@ -82,7 +82,7 @@ test("checkpoint outcomes and §3.3 entries are exact for the happy session", ()
   const { events, annotations } = session();
   const config = configFor([
     cp("cp-1", 1, { rule: "message-sent" }),
-    cp("cp-2", 2, { rule: "correction-applied" }),
+    cp("cp-2", 2, { rule: "anchored-reflection" }),
     cp("cp-3", 3, { rule: "all-satisfied", args: { of: ["cp-1"] } })
   ]);
   const results = evaluateContractCheckpoints(events, annotations, config);
@@ -90,14 +90,14 @@ test("checkpoint outcomes and §3.3 entries are exact for the happy session", ()
     results.map((result) => [result.checkpointId, result.rule, result.outcome.satisfied]),
     [
       ["cp-1", "message-sent", true],
-      ["cp-2", "correction-applied", true],
+      ["cp-2", "anchored-reflection", true],
       ["cp-3", "all-satisfied", true]
     ]
   );
   // message-sent entry = matches[0] (§3.3)
   assert.deepEqual(results[0].outcome.entry, { evidenceIds: ["m1"], targetEventIds: ["m1"], timestamp: 10 });
-  // correction-applied entry = first hit of the winning candidate (references branch)
-  assert.deepEqual(results[1].outcome.entry, { evidenceIds: ["c1"], targetEventIds: ["c1"], timestamp: 30 });
+  // anchored-reflection entry = the anchor's own targets (§3.3 anchor-targets)
+  assert.deepEqual(results[1].outcome.entry, { evidenceIds: ["c1"], targetEventIds: ["c1"], timestamp: 35 });
   // all-satisfied entry = merged anchors of cp-1, timestamp = max
   assert.deepEqual(results[2].outcome.entry, { evidenceIds: ["m1"], targetEventIds: ["m1"], timestamp: 10 });
 });
@@ -106,7 +106,7 @@ test("checkpoints evaluate in config order regardless of array order (all-satisf
   const { events, annotations } = session();
   const config = configFor([
     cp("cp-3", 3, { rule: "all-satisfied", args: { of: ["cp-1"] } }),
-    cp("cp-2", 2, { rule: "correction-applied" }),
+    cp("cp-2", 2, { rule: "anchored-reflection" }),
     cp("cp-1", 1, { rule: "message-sent" })
   ]);
   const results = evaluateContractCheckpoints(events, annotations, config);
@@ -135,12 +135,13 @@ test("candidate iteration is first-hit-wins in κ trace order", () => {
     requested("r1", "tc-1", "write-file", { file: "src/a.ts" }, 20),
     completed("c1", "tc-1", "write-file", "ok", 30)
   ];
-  const program = desugarRule({ rule: "correction-applied" });
+  // anchored-reflection (structural κ-candidate rule, data-layer annotations):
   // R1 has no targets and cannot satisfy; R2 does — first-hit-wins lands on R2.
+  const program = desugarRule({ rule: "anchored-reflection" });
   const annotations = [reflection("R1", [], 33), reflection("R2", ["c1"], 36)];
   const outcome = evaluateProgram(program, makeCtx(events, { annotations }));
   assert.equal(outcome.satisfied, true);
-  assert.deepEqual(outcome.entry, { evidenceIds: ["c1"], targetEventIds: ["c1"], timestamp: 30 });
+  assert.deepEqual(outcome.entry, { evidenceIds: ["c1"], targetEventIds: ["c1"], timestamp: 36 });
 });
 
 test("anchored-reflection entry carries the anchor's own targetEventIds and timestamp (§3.3)", () => {
@@ -167,8 +168,11 @@ test("zero candidates: anchor-independent rules still evaluate, anchor rules sta
   assert.deepEqual(anchored, { satisfied: false, entry: null });
 });
 
-// --- §3.3 session phase (B-collection): rule 5's session-any branch runs once,
-// --- after the candidate loop missed every anchor (production-path pinning).
+// --- §3.3 session phase (B-collection): a rule's declared fallback runs once,
+// --- after the candidate loop missed every anchor. The retired rule 5
+// --- (test-success-after-correction) was the only shipped fallback carrier —
+// --- deleted with the 0.4.0 κ removal — so the fallback MACHINERY is pinned here
+// --- through the extension slot instead of through the retired rule's seat.
 
 const satOf = (wired, checkpointId) => {
   const event = wired
@@ -180,70 +184,24 @@ const satOf = (wired, checkpointId) => {
     : undefined;
 };
 
-const testPair = (ids, requestedTs, completedTs) => [
-  requested(`tq-${ids}`, `tc-${ids}`, "Bash", "npm test", requestedTs),
-  completed(`t-${ids}`, `tc-${ids}`, "Bash", "3 passed", completedTs)
-];
-
-test("rule 5 session phase: anchor r2's reference branch beats anchor r1's session branch (抢跑 discriminator)", () => {
-  // Old per-candidate tree let anchor r1's session-any (t-0@150) outrun anchor
-  // r2's reference branch (t-1@160); the fallback ordering pins t-1@160.
-  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150), ...testPair("1", 155, 160)];
-  const annotations = [reflection("r1", ["m1"], 300), reflection("r2", ["t-1"], 600)];
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
-  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.deepEqual(satOf(wired, "cp_ver"), {
-    checkpointId: "cp_ver",
-    evidenceIds: ["t-1"],
-    targetEventIds: ["t-1"],
-    timestamp: 160
+test("§3.3 session phase machinery: a custom rule's fallback runs once after the loop misses everywhere", () => {
+  registerCheckpointRule("eval-fallback-probe", {
+    tree: () => list(ident("exists"), list(ident("kind"), str("nonexistent.type"))), // loop always misses
+    entry: "first-hit",
+    fallback: () => list(ident("session-any"), list(ident("kind"), str("message.sent")))
   });
-});
-
-test("rule 5 session phase: only after the loop misses everywhere (pre-reflection test satisfies via fallback)", () => {
-  // Loop cell: r1's reference (m1) and after branches both miss; the single test
-  // sits before r1 — the fallback picks it. Same shape as wire-kernel-parity's
-  // "session-any branch counts a test anywhere" cell, pinned here on the rule face.
-  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
+  const events = [msg("m1", "user", "fix it", 100), msg("m2", "user", "again", 200)];
   const annotations = [reflection("r1", ["m1"], 300)];
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
+  const cfg = configFor([cp("cp_fb", 1, { rule: "eval-fallback-probe" })]);
   const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.deepEqual(satOf(wired, "cp_ver").evidenceIds, ["t-0"]);
-  assert.equal(satOf(wired, "cp_ver").timestamp, 150);
-});
-
-test("acceptSessionAnyTest:false keeps rule 5 pending when the loop misses (no session fallback)", () => {
-  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
-  const annotations = [reflection("r1", ["m1"], 300)];
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptSessionAnyTest: false } })]);
-  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.equal(wired.filter((event) => event.checkpointId === "cp_ver").length, 0);
-});
-
-test("rule 5 refs+after off with session on: evidence is the trace-first test, anchor-independent", () => {
-  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150)];
-  const annotations = [reflection("r1", ["m1"], 300)];
-  const cfg = configFor([
-    cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptReferenceHit: false, acceptActionAfter: false } })
-  ]);
-  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.deepEqual(satOf(wired, "cp_ver"), {
-    checkpointId: "cp_ver",
-    evidenceIds: ["t-0"],
-    targetEventIds: ["t-0"],
-    timestamp: 150
+  // The loop branch misses every candidate (r1 + the null-anchor attempt); the
+  // fallback satisfies from the trace-first match (session-any, m1@100).
+  assert.deepEqual(satOf(wired, "cp_fb"), {
+    checkpointId: "cp_fb",
+    evidenceIds: ["m1"],
+    targetEventIds: ["m1"],
+    timestamp: 100
   });
-});
-
-test("rule 5 loop branch wins before the session fallback runs (fallback is not short-circuited)", () => {
-  // r1's after branch hits the post-reflection test t-1@320; a session-wide scan
-  // would prefer the earlier t-0@150 — evidence must come from the loop branch.
-  const events = [msg("m1", "user", "fix it", 100), ...testPair("0", 110, 150), ...testPair("1", 280, 320)];
-  const annotations = [reflection("r1", ["m1"], 300)];
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
-  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.deepEqual(satOf(wired, "cp_ver").evidenceIds, ["t-1"]);
-  assert.equal(satOf(wired, "cp_ver").timestamp, 320);
 });
 
 // --- commit-with-completion-claim (candidate D v2, criteria-frozen §1): entry

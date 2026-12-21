@@ -11,7 +11,7 @@
 //   4. phantom (R3 style): done target missing at Stop → `phantom-file:<target>`
 //      blocking (frozen §3.5); compliant + empty phantom = zero kills.
 //   5. κ exit: 0.0.6 verdicts are annotation-invariant (na machinery gated off);
-//      legacy 0.0.4 keeps na (annotations DO flip it); the word-root grep
+//      legacy contracts retired in 0.4.0 (kappa removal); the word-root grep
 //      assertion (frozen hard gate 3) pinned as a CI cell.
 //   6. import chain: companion discovered at the session path, copied beside the
 //      trace, alignment-manifest row lands; violations flow through aw import.
@@ -28,7 +28,6 @@ import {
   deriveSessionChanges,
   doneCoverageKeys,
   extractLedgerEntries,
-  legacyDefaultImportContractConfig,
   parseAlignmentCompanion,
   REGISTRY_VERSION,
   wireCheckpointsFromConfig
@@ -286,35 +285,6 @@ test("κ exit cell: 0.0.6 verdicts are annotation-invariant (na machinery gated 
   assert.deepEqual(dirtyWith.reasons, dirtyWithout.reasons);
   assert.ok(dirtyWith.reasons.includes("unreported-change:src/secret.ts"));
 });
-
-test("legacy contrast cell: 0.0.4 na semantics unchanged — annotations DO flip legacy verdicts (hard gate 1)", () => {
-  // A real-work trace with NO tests (verify pending). Legacy 0.0.4: zero
-  // candidates → na eats the pending checkpoints → commit lands (frozen na
-  // behavior, byte-identical); with a candidate present → na off → commit
-  // blocked. The κ annotation pipeline is alive and load-bearing on the legacy
-  // path — only the 0.0.6 path exited.
-  const legacy = legacyDefaultImportContractConfig();
-  // With the test pair (verify satisfies — the na commit semantics only eat na,
-  // never real pending), this is the S1 replay-contrast cell's exact shape.
-  const events = [userMsg(), ...writePair("src/a.ts"), ...testPair()];
-
-  const wired = wireCheckpointsFromConfig(events, [], legacy, undefined);
-  const contractEvent = contractEventFromConfig(legacy, RUN, 0);
-  const recorder = new TraceRecorder(RUN, { name: "s2-legacy", adapter: "claude-code" });
-  const clean = recorder.createTrace([contractEvent, runStart(), ...events, ...wired], projectAgentDOM([contractEvent, runStart(), ...events, ...wired]));
-  assert.deepEqual(contractGateBlockers(clean), [], "legacy zero-candidate: na path intact");
-
-  const wiredCandidate = wireCheckpointsFromConfig(events, [reflection()], legacy, undefined);
-  const contractEvent2 = contractEventFromConfig(legacy, RUN, 0);
-  const recorder2 = new TraceRecorder(RUN, { name: "s2-legacy-2", adapter: "claude-code" });
-  const candidateEvents = [contractEvent2, runStart(), ...events, reflection(), ...wiredCandidate];
-  const withCandidate = recorder2.createTrace(candidateEvents, projectAgentDOM(candidateEvents));
-  assert.ok(
-    contractGateBlockers(withCandidate).length > 0,
-    "legacy with-candidate: na is OFF (κ candidates are load-bearing on the legacy path — zero change)"
-  );
-});
-
 test("hard gate 4 cell: the eval consumption face is zero-vocabulary AND zero-regex", async () => {
   // Frozen zero-vocab hard gate 4 (criteria-frozen.md §3.4, upgraded from the S2
   // hard gate 3 word-root cell): the judgment path (eval consumption face, now
@@ -467,9 +437,9 @@ test("import degradation cell: no companion → alignment-manifest row says unav
   }
 });
 
-test("REGISTRY_VERSION is 7 (zero-vocab bump protocol)", () => {
+test("REGISTRY_VERSION is 8 (kappa-removal bump protocol)", () => {
   // Deliberate update (zero-vocab retirement): v7 = declared-test-after-work
   // verify rule + verify evaluator branch + qualified-action failure-bit
   // exclusion + edit-tool/test-success judgments relocated to the legacy service.
-  assert.equal(REGISTRY_VERSION, 7);
+  assert.equal(REGISTRY_VERSION, 8);
 });

@@ -92,6 +92,15 @@ export const runCommand: CliCommand = {
     if (spec.readme) await writeFile(join(outDir, "README.md"), ensureTrailingNewline(spec.readme), "utf8");
 
     for (const check of spec.checks ?? []) {
+      // Runtime string check on purpose: run.json is user JSON, so a stale spec
+      // can still name a retired gate even though the type no longer allows it.
+      const declaredGate = check.gate as string;
+      if (declaredGate === "reflection" || declaredGate === "correction") {
+        throw new Error(
+          `run.json gate "${check.gate}" was removed in 0.4.0 (κ fine-check retirement; SPEC §7.4/§8). ` +
+            `Use one of: intent, evidence, trajectory, commit.`
+        );
+      }
       const trace = resolveCheckTrace(traces, check);
       const result = runFineCheck(trace, check.gate);
       const actualExit = result.status === "passed" ? 0 : 2;

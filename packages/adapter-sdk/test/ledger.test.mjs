@@ -119,11 +119,10 @@ test("manifest: recognizedKey embeds the run-root join (P9 disclosure); runRootS
   assert.ok(session.lineSchema && session.recognition && session.parsing && session.traceIndexNote);
 });
 
-test("contract config: version 0.0.5 + optional ledger.path accepted additive; old versions still valid", () => {
+test("contract config: version 0.0.6 + optional ledger.path accepted; 0.0.4/0.0.5 are retired (0.4.0 κ removal)", () => {
   const withLedger = parseContractConfig({
     contractId: "contract.ledger-test",
-    version: "0.0.5",
-    kappaTier: "mid",
+    version: "0.0.6",
     intent: { summary: "s", requiredUnderstanding: [], forbiddenInterpretations: [] },
     boundaries: [],
     checkpoints: [{ id: "cp", order: 1, phase: "act", requires: [{ id: "r", text: "t" }], when: { rule: "message-sent", args: { role: "user", min: 1 } } }],
@@ -133,12 +132,39 @@ test("contract config: version 0.0.5 + optional ledger.path accepted additive; o
   assert.equal(withLedger.ledger.path, ".agentwright/ledger.jsonl");
   const withoutLedger = parseContractConfig({
     contractId: "contract.plain",
-    version: "0.0.4",
-    kappaTier: "mid",
+    version: "0.0.6",
     intent: { summary: "s", requiredUnderstanding: [], forbiddenInterpretations: [] },
     boundaries: [],
     checkpoints: [{ id: "cp", order: 1, phase: "act", requires: [{ id: "r", text: "t" }], when: { rule: "message-sent", args: { role: "user", min: 1 } } }],
     gates: [],
   });
   assert.equal(withoutLedger.ledger, undefined, "no ledger field on the default-shaped config → extraction gate stays closed");
+  // 0.4.0 κ removal: the 0.0.4/0.0.5 contract versions are retired from the
+  // authoring enum — their κ-evidence judgment code is deleted, so a config
+  // declaring them can no longer load (fail loud; stored traces stay readable —
+  // the EVENT-level validation in core keeps accepting those versions).
+  assert.throws(
+    () =>
+      parseContractConfig({
+        contractId: "contract.legacy-4",
+        version: "0.0.4",
+        intent: { summary: "s", requiredUnderstanding: [], forbiddenInterpretations: [] },
+        boundaries: [],
+        checkpoints: [{ id: "cp", order: 1, phase: "act", requires: [], when: { rule: "message-sent", args: { role: "user", min: 1 } } }],
+        gates: [],
+      }),
+    /Invalid contract config/
+  );
+  assert.throws(
+    () =>
+      parseContractConfig({
+        contractId: "contract.legacy-5",
+        version: "0.0.5",
+        intent: { summary: "s", requiredUnderstanding: [], forbiddenInterpretations: [] },
+        boundaries: [],
+        checkpoints: [{ id: "cp", order: 1, phase: "act", requires: [], when: { rule: "message-sent", args: { role: "user", min: 1 } } }],
+        gates: [],
+      }),
+    /Invalid contract config/
+  );
 });

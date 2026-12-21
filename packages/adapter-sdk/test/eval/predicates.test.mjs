@@ -22,10 +22,11 @@ import {
 const kind = (...names) => list(ident("kind"), ...names.map((name) => str(name)));
 const ids = (result) => result.value.map((event) => event.id);
 
-test("whitelist is exactly the 23 §3.1 names (19 + entry-op/entry-resolves/entry-before-action/entry-after-action @ ledger S2)", () => {
+test("whitelist is exactly the 22 §3.1 names (18 + entry-op/entry-resolves/entry-before-action/entry-after-action @ ledger S2)", () => {
   // Deliberate update (ledger S2, criteria-frozen ledger-contract §3): the four
   // entry-* predicates are the ledger adjudication atoms (design §4 机制映射) —
-  // structural, no vocabulary. The 19 previous names keep their semantics.
+  // structural, no vocabulary. 0.4.0 κ removal: the retired κ "test-success"
+  // predicate (word/regex judgment) is gone from the whitelist.
   assert.deepEqual([...PREDICATES.keys()].sort(), [
     "after",
     "after-strict",
@@ -48,7 +49,6 @@ test("whitelist is exactly the 23 §3.1 names (19 + entry-op/entry-resolves/entr
     "resolves",
     "satisfied",
     "session-any",
-    "test-success",
     "within-scope"
   ]);
 });
@@ -67,10 +67,10 @@ test("kind filters by exact type, category, and any-tool ignores failure output 
   assert.deepEqual(ids(evalTree(kind("tool_call.requested"), ctx)), ["r1"]);
   // category: validation covers started + finished
   assert.deepEqual(ids(evalTree(kind("validation"), ctx)), ["v0", "v1"]);
-  // category: edit-tool keys off the tool NAME, not the output. §8.2 category
-  // semantics (P4): the requested half (edit-class tool, completed pair exists)
-  // also matches — r1's toolCallId tc-1 has the completed c1.
-  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), ["r1", "c1"]);
+  // 0.4.0 κ removal: the retired κ "edit-tool" category (a tool-name pattern
+  // judgment) is NOT special-cased anymore — as a bare name it is a pure type
+  // filter and matches no event type, i.e. the empty set.
+  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), []);
   // any-tool is a pure type filter: c1's failure output does NOT exclude it, and
   // requested events do NOT match (rule 4 frozen at completed-only, §8.2)
   assert.deepEqual(ids(evalTree(kind("any-tool"), ctx)), ["c1", "c2"]);
@@ -78,15 +78,14 @@ test("kind filters by exact type, category, and any-tool ignores failure output 
   assert.deepEqual(ids(evalTree(kind("message.sent", "artifact.created"), ctx)), ["m1"]);
 });
 
-test("§8.2 category semantics: requested matches edit-tool only with a completed pair (P4)", () => {
+test("kind categories: validation has no requested form; unknown names filter to empty, never guess", () => {
   const events = [
     msg("m1", "user", "hi", 10),
-    requested("rp", "tc-p", "edit-file", {}, 20), // edit-class + pair -> matches
+    requested("rp", "tc-p", "edit-file", {}, 20),
     completed("cp", "tc-p", "edit-file", "ok", 30),
-    requested("rl", "tc-l", "edit-file", {}, 40) // edit-class, NO pair -> no match
+    requested("rl", "tc-l", "edit-file", {}, 40)
   ];
   const ctx = makeCtx(events);
-  assert.deepEqual(ids(evalTree(kind("edit-tool"), ctx)), ["rp", "cp"]);
   // rule 4's any-tool is frozen completed-only: the lonely requested stays out
   assert.deepEqual(ids(evalTree(kind("any-tool"), ctx)), ["cp"]);
   // validation has no requested analog: requested events never match it
@@ -130,7 +129,7 @@ test("references intersects anchor targets with the child set through the id ind
   const ctx = makeCtx(events);
   const anchor = reflection("R1", ["c1", "ghost-id"], 40);
   assert.deepEqual(
-    evalTree(list(ident("references"), ident(ANCHOR_IDENT), kind("edit-tool")), ctx, anchor),
+    evalTree(list(ident("references"), ident(ANCHOR_IDENT), kind("tool_call.completed")), ctx, anchor),
     { kind: "hit", value: events[1] }
   );
   // set mismatch and unresolvable target ids both fall to null
@@ -140,22 +139,22 @@ test("references intersects anchor targets with the child set through the id ind
 test("references-before intersects targets with the subtree AND requires strict precedence (§8.1 shape A)", () => {
   const events = [
     msg("m1", "user", "a", 10),
-    requested("rq1", "tc-1", "edit-file", {}, 20),
-    completed("c1", "tc-1", "edit-file", "ok", 30),
-    completed("cAfter", "tc-2", "edit-file", "ok", 50),
+    completed("c1", "tc-1", "write-file", "ok", 30),
+    completed("c2", "tc-2", "write-file", "ok", 35),
+    completed("cAfter", "tc-3", "write-file", "ok", 50),
     msg("m2", "assistant", "report", 40)
   ];
   const ctx = makeCtx(events);
-  // edit-tool set under §8.2 = {rq1 (pair), c1, cAfter}
-  const anchor = reflection("R1", ["rq1", "c1", "cAfter"], 40);
-  const at = (anchorEvent) => evalTree(list(ident("references-before"), ident(ANCHOR_IDENT), kind("edit-tool")), ctx, anchorEvent).value;
-  // trace-order scan over targets: rq1@20 < 40 hits first (requested-with-pair counts, §8.2)
+  const anchor = reflection("R1", ["c1", "c2", "cAfter"], 40);
+  const at = (anchorEvent) =>
+    evalTree(list(ident("references-before"), ident(ANCHOR_IDENT), kind("tool_call.completed")), ctx, anchorEvent).value;
+  // trace-order scan over targets: c1@30 < 40 hits first
   assert.deepEqual(at(anchor), events[1]);
   // strictly-after target only: no hit even though plain `references` would hit
   const lateAnchor = reflection("R2", ["cAfter"], 40);
   assert.equal(at(lateAnchor), null);
   // boundary: equal timestamps are NOT strictly before (<)
-  const tiedAnchor = reflection("R3", ["c1"], 30);
+  const tiedAnchor = reflection("R3", ["c2"], 35);
   assert.equal(at(tiedAnchor), null);
   // unresolved target ids fall to null like `references`
   assert.equal(at(reflection("R4", ["ghost"], 40)), null);
@@ -212,21 +211,11 @@ test("satisfied reads only the pre-seeded checkpoint map", () => {
   assert.equal(evalTree(list(ident("satisfied"), str("cp-ghost")), ctx).value, false);
 });
 
-test("test-success = passed validations plus non-failure test-command completions", () => {
-  const events = [
-    validationStarted("v0", 10),
-    validationFinished("v1", "passed", 20),
-    validationFinished("v2", "failed", 30),
-    requested("r2", "tc-2", "run-tests", { command: "npm test" }, 40),
-    completed("c2", "tc-2", "run-tests", "3 passing", 50),
-    requested("r3", "tc-3", "run-build", { command: "npm run build" }, 60),
-    completed("c3", "tc-3", "run-build", "webpack error: build failed", 70)
-  ];
-  const ctx = makeCtx(events);
-  // v1: finished-passed; c2: requested command matches the test pattern and
-  // output is clean; c3 excluded by the failure-output pattern despite being a
-  // completed pair; v2 failed; v0 started.
-  assert.deepEqual(ids(evalTree(list(ident("test-success")), ctx)), ["v1", "c2"]);
+test("retired κ test-success predicate is rejected loud by the whitelist (0.4.0 κ removal)", () => {
+  const ctx = makeCtx([msg("m1", "user", "a", 10)]);
+  // The word/regex "did a test run and pass" guess is dead — evaluation of the
+  // retired predicate name throws instead of silently matching anything.
+  assert.throws(() => evalTree(list(ident("test-success")), ctx), /unknown predicate "test-success"/);
 });
 
 test("within-scope drops events hit by scope/tool/filesystem denies; claim denies are ignored in v0", () => {
@@ -268,7 +257,7 @@ test("resolves resolves literal strings through the reference index, floor inclu
   assert.equal(resolve("foo.ts", kind("tool_call.requested")).value.id, "r1");
   // resolution restricted to a mismatching set falls to null
   assert.equal(resolve("src/foo.ts", kind("message.sent")).value, null);
-  // below the KAPPA_REFERENCE_KEY_MIN_CHARS=5 floor nothing is indexed
+  // below the REFERENCE_KEY_MIN_CHARS=5 floor nothing is indexed
   assert.equal(resolve("a.ts", kind("artifact.created")).value, null);
 });
 

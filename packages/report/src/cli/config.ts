@@ -28,7 +28,10 @@ export async function loadContractConfig(path: string): Promise<ContractConfig> 
   try {
     parsed = JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    throw new Error(`Cannot read contract config ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `Cannot read contract config ${path}: ${error instanceof Error ? error.message : String(error)}. ` +
+        `0.0.4/0.0.5 contracts removed in 0.4.0; use the 0.0.7 default.`
+    );
   }
   return parseContractConfig(parsed);
 }

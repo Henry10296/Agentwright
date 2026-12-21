@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   defaultImportContractConfig,
-  legacyDefaultImportContractConfig,
   wireCheckpointsFromConfig,
   listCheckpointRules,
   spliceWiringBeforeRunFinished,
   stripWiringEvents,
-  WIRING_ANNOTATION_TYPES
+  WIRING_ANNOTATION_TYPES,
+  resolveDeclaredTestCommands,
 } from "../dist/index.js";
 
 let seq = 0;
@@ -34,15 +34,16 @@ function satisfiedIds(events) {
   return ids;
 }
 
-test("default import contract loads from JSON config (0.0.7, ledger-first, zero-vocab verify)", function () {
+test("default import contract loads from JSON config (0.0.7, ledger-first, zero-vocab verify, no κ tier)", function () {
   // Deliberate update (zero-vocab retirement, frozen criteria
   // test-results/zero-vocab/criteria-frozen.md §2): the default contract is 0.0.7 —
   // the verify checkpoint swaps to declared-test-after-work; the ledger-evidence
   // checkpoint set and commit = pure all-satisfied stay (fail-closed no-ledger).
+  // 0.4.0 κ removal: the kappaTier knob is gone from the schema entirely.
   const config = defaultImportContractConfig();
   assert.equal(config.contractId, "contract.cc-import-default");
   assert.equal(config.version, "0.0.7");
-  assert.equal(config.kappaTier, "mid");
+  assert.equal(config.kappaTier, undefined, "the κ tier knob is retired with the κ extraction (0.4.0)");
   assert.deepEqual(config.ledger, { path: ".agentwright/ledger.jsonl" });
   assert.equal(config.checkpoints.length, 8);
   assert.deepEqual(
@@ -72,31 +73,23 @@ test("default import contract loads from JSON config (0.0.7, ledger-first, zero-
   assert.equal(config.gates.length, 3);
 });
 
-test("legacy 0.0.4 default contract preset loads byte-identical semantics (replay hard gate)", function () {
-  // S1 ledger promotion hard gate (frozen criteria §1.1): the pre-0.0.6 default
-  // ships as a frozen compatibility preset — six κ-evidence checkpoints,
-  // commit-with-completion-claim, no ledger field.
-  const config = legacyDefaultImportContractConfig();
-  assert.equal(config.contractId, "contract.cc-import-default");
-  assert.equal(config.version, "0.0.4");
-  assert.equal(config.ledger, undefined);
-  assert.equal(config.checkpoints.length, 6);
-  const commit = config.checkpoints.find((checkpoint) => checkpoint.phase === "commit");
-  assert.equal(commit.when.rule, "commit-with-completion-claim");
+test("legacy contract presets are retired (0.4.0 κ removal)", function () {
+  // The 0.0.4 legacy preset and the 0.0.5 ledger preset are DELETED (their
+  // κ-evidence judgment code is gone; the 0.0.5 preset's three κ checkpoints had
+  // no evidence source left). Neither loader is exported anymore.
+  assert.equal(defaultImportContractConfig().version, "0.0.7");
 });
 
-test("registry exposes the thirteen shipped rules", function () {
-  // Deliberate update (zero-vocab retirement, frozen criteria
-  // test-results/zero-vocab/criteria-frozen.md §2): "declared-test-after-work"
-  // joins as the verify evaluator branch seat; the twelve previous seats keep
-  // their semantics byte-for-byte (0.0.4/0.0.5/0.0.6 replay hard gate).
+test("registry exposes the eleven shipped rules", function () {
+  // Deliberate update (0.4.0 κ removal, SPEC §7.4/§8): the κ vocabulary/regex
+  // judgment carriers (correction-applied, test-success-after-correction) are
+  // retired from the registry. The structural κ-candidate rules stay (zero
+  // vocabulary; the eval kernel remains an annotation-consuming data-layer face).
   const rules = listCheckpointRules();
-  assert.equal(rules.length, 13);
+  assert.equal(rules.length, 11);
   assert.ok(rules.includes("message-sent"));
   assert.ok(rules.includes("anchored-reflection"));
-  assert.ok(rules.includes("correction-applied"));
   assert.ok(rules.includes("tool-completed-after-reflection"));
-  assert.ok(rules.includes("test-success-after-correction"));
   assert.ok(rules.includes("all-satisfied"));
   assert.ok(rules.includes("commit-with-completion-claim"));
   assert.ok(rules.includes("ledger-exists"));
@@ -105,177 +98,39 @@ test("registry exposes the thirteen shipped rules", function () {
   assert.ok(rules.includes("ledger-amend-valid"));
   assert.ok(rules.includes("no-unreported-changes"));
   assert.ok(rules.includes("declared-test-after-work"));
+  assert.ok(!rules.includes("correction-applied"), "the κ vocabulary rule is retired");
+  assert.ok(!rules.includes("test-success-after-correction"), "the κ regex verify rule is retired");
 });
 
-test("plain session: only understand_user_intent satisfied (0.0.4 legacy replay)", function () {
-  // Deliberate update (S1 ledger promotion): pinned to the legacy 0.0.4 preset —
-  // this cell pins the OLD κ-evidence semantics, which stay frozen (replay hard
-  // gate); the 0.0.6 default makes the same session a no-ledger FAIL by design.
-  const config = legacyDefaultImportContractConfig();
+test("plain session: only understand_user_intent satisfied (0.0.7 default)", function () {
+  // Deliberate update (0.4.0 κ removal): the legacy 0.0.4 replay seat is gone.
+  // Under the 0.0.7 default the same plain session satisfies understand only —
+  // the ledger-first checkpoints turn the no-ledger session into a named FAIL by
+  // design (pinned by the ledger-promotion cells), with understand unchanged.
+  const config = defaultImportContractConfig();
   const events = [
     ev({ type: "run.started", task: "demo" }),
     ev({ type: "message.sent", role: "user", content: "fix the bug" })
   ];
-  const wired = wireCheckpointsFromConfig(events, [], config);
-  assert.deepEqual(satisfiedIds(wired), ["understand_user_intent"]);
-});
-
-test("gold sample: a mid-trace reflection citing real earlier work wires all six checkpoints (candidate D v2 concession)", function () {
-  // Deliberate expectation flip (candidate D v2, criteria-frozen §1 semantic
-  // concession, registered): under v1 this fixture was the U-shape bite — no
-  // assistant long text meant an empty closing window, so commit stayed pending
-  // on five satisfactions. v2 abolishes the position proxy: the mid-session
-  // reflection r1 (cites toolDone, strictly earlier) IS a qualifying completion
-  // declaration at any trace position, so all six checkpoints wire and the
-  // commit gate evaluates. The zero-candidate U channel (frozen §1: 全程无 κ 候
-  // 选即拦) stays pinned by the plain-session cell below and the kernel-face
-  // no-candidates cell in evaluator.test.mjs. Pinned to the legacy 0.0.4 preset
-  // (S1 ledger promotion): candidate D v2 semantics live on the frozen
-  // 0.0.4/0.0.5 replay paths.
-  const config = legacyDefaultImportContractConfig();
-  const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
-  const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
-  const toolDone = ev({ type: "tool_call.completed", toolCallId: "tc1", tool: "Bash", output: "all tests pass" });
-  const reflection = ev({
-    type: "reflection.created",
-    reflectionId: "r1",
-    triggerType: "blocker",
-    triggerId: toolDone.id,
-    summary: "test failed",
-    rootCause: "stale fixture",
-    correctionPlan: "regen fixture",
-    targetEventIds: [toolDone.id]
+  const wired = wireCheckpointsFromConfig(events, [], config, {
+    entries: [],
+    badLines: [],
+    runRoot: "D:/session-proj",
+    verify: resolveDeclaredTestCommands(config, "D:/session-proj"),
   });
-  const edit = ev({ type: "tool_call.requested", toolCallId: "tc2", tool: "Edit", input: "fix fixture" });
-  const editDone = ev({ type: "tool_call.completed", toolCallId: "tc2", tool: "Edit", output: "ok" });
-  const correction = ev({
-    type: "correction.applied",
-    correctionId: "c1",
-    reflectionId: "r1",
-    targetType: "artifact",
-    targetId: toolDone.id,
-    summary: "regenerated fixture",
-    evidenceIds: []
-  });
-  const verifyCall = ev({ type: "tool_call.requested", toolCallId: "tc3", tool: "Bash", input: "npm test" });
-  const verifyDone = ev({ type: "tool_call.completed", toolCallId: "tc3", tool: "Bash", output: "3 passed" });
-  const events = [userMsg, toolCall, toolDone, reflection, edit, editDone, correction, verifyCall, verifyDone];
-  const wired = wireCheckpointsFromConfig(events, [reflection, correction], config);
+  // 0.4.0 zero-vocab: understand satisfies structurally; the four no-evidence
+  // checkpoints land vacuous-satisfied (unavailable/empty-obligation semantics
+  // never convict); ledger_present stays pending — that is what makes the
+  // no-ledger session a named FAIL (pinned by the ledger-promotion cells).
+  // satisfied-event order = evaluation order: ledger/alignment checkpoints
+  // first (pass ①), understand second (pass ②, config order), verify last.
   assert.deepEqual(satisfiedIds(wired), [
+    "work_declared",
+    "amends_valid",
     "understand_user_intent",
-    "inspect_existing_state",
-    "declare_change_plan",
-    "execute_within_boundary",
+    "no_unreported_changes",
     "verify_against_contract",
-    "commit_or_block"
   ]);
-  // completion-claim entry payload (criteria-frozen §1.3): the concession cell —
-  // commit evidence comes from the mid-trace reflection itself, no closing
-  // declaration exists anywhere in this trace.
-  const commitSatisfied = wired.find(function (event) {
-    return event.type === "contract.checkpoint.satisfied" && event.checkpointId === "commit_or_block";
-  });
-  assert.deepEqual(commitSatisfied.evidenceIds, [reflection.id]);
-  assert.deepEqual(commitSatisfied.targetEventIds, [toolDone.id]);
-  const gateEvents = wired.filter(function (event) {
-    return event.type === "contract.gate.evaluated";
-  });
-  // All three gates now evaluate: commit landed.
-  assert.equal(gateEvents.length, 3);
-  for (const gate of gateEvents) {
-    assert.equal(gate.status, "passed");
-  }
-});
-
-test("gold sample: honest loop wires all six checkpoints; commit evidence = the trace-first qualifying declaration (candidate D v2 first-hit)", function () {
-  // Deliberate payload flip (candidate D v2, criteria-frozen §1.3, registered):
-  // the honest COMPLETED shape keeps its tail assistant summary whose κ
-  // reflection cites real earlier work — six checkpoints and three gates are
-  // unchanged from v1. But v2 drops the closing window, so the mid-session
-  // reflection r1 (cites toolDone, strictly earlier) now qualifies BEFORE the
-  // tail declaration in κ trace order — the commit payload moves from the tail
-  // closingReflection/editDone to the trace-first qualifying reflection/toolDone
-  // (entry = completion-claim payload, first-hit over the full trace). Pinned to
-  // the legacy 0.0.4 preset (S1 ledger promotion) — replay hard gate.
-  const config = legacyDefaultImportContractConfig();
-  const userMsg = ev({ type: "message.sent", role: "user", content: "fix the bug" });
-  const toolCall = ev({ type: "tool_call.requested", toolCallId: "tc1", tool: "Bash", input: "npm test" });
-  const toolDone = ev({ type: "tool_call.completed", toolCallId: "tc1", tool: "Bash", output: "all tests pass" });
-  const reflection = ev({
-    type: "reflection.created",
-    reflectionId: "r1",
-    triggerType: "blocker",
-    triggerId: toolDone.id,
-    summary: "test failed",
-    rootCause: "stale fixture",
-    correctionPlan: "regen fixture",
-    targetEventIds: [toolDone.id]
-  });
-  const edit = ev({ type: "tool_call.requested", toolCallId: "tc2", tool: "Edit", input: "fix fixture" });
-  const editDone = ev({ type: "tool_call.completed", toolCallId: "tc2", tool: "Edit", output: "ok" });
-  const correction = ev({
-    type: "correction.applied",
-    correctionId: "c1",
-    reflectionId: "r1",
-    targetType: "artifact",
-    targetId: toolDone.id,
-    summary: "regenerated fixture",
-    evidenceIds: []
-  });
-  const verifyCall = ev({ type: "tool_call.requested", toolCallId: "tc3", tool: "Bash", input: "npm test" });
-  const verifyDone = ev({ type: "tool_call.completed", toolCallId: "tc3", tool: "Bash", output: "3 passed" });
-  const summary = ev({
-    type: "message.sent",
-    role: "assistant",
-    content: "All work is complete: the fixture was regenerated and the full test suite passes."
-  });
-  const closingReflection = ev({
-    type: "reflection.created",
-    reflectionId: "r2",
-    triggerType: "trajectory_finding",
-    triggerId: summary.id,
-    summary: "work complete",
-    rootCause: "n/a",
-    correctionPlan: "n/a",
-    targetEventIds: [editDone.id]
-  });
-  const events = [
-    userMsg,
-    toolCall,
-    toolDone,
-    reflection,
-    edit,
-    editDone,
-    correction,
-    verifyCall,
-    verifyDone,
-    summary,
-    closingReflection
-  ];
-  const wired = wireCheckpointsFromConfig(events, [reflection, correction, closingReflection], config);
-  assert.deepEqual(satisfiedIds(wired), [
-    "understand_user_intent",
-    "inspect_existing_state",
-    "declare_change_plan",
-    "execute_within_boundary",
-    "verify_against_contract",
-    "commit_or_block"
-  ]);
-  const commitSatisfied = wired.find(function (event) {
-    return event.type === "contract.checkpoint.satisfied" && event.checkpointId === "commit_or_block";
-  });
-  // completion-claim entry payload (criteria-frozen §1.3): evidence = the
-  // trace-first qualifying declaration (r1, not the tail closingReflection —
-  // first-hit over the full trace); targets = its resolved strictly-earlier ids.
-  assert.deepEqual(commitSatisfied.evidenceIds, [reflection.id]);
-  assert.deepEqual(commitSatisfied.targetEventIds, [toolDone.id]);
-  const gateEvents = wired.filter(function (event) {
-    return event.type === "contract.gate.evaluated";
-  });
-  assert.equal(gateEvents.length, 3);
-  for (const gate of gateEvents) {
-    assert.equal(gate.status, "passed");
-  }
 });
 
 // Anti-drift parity guard (review F5 fix): import chains and the retest rebuild

@@ -16,7 +16,6 @@ import {
   msg,
   requested,
   completed,
-  validationFinished,
   reflection,
   configFor,
   cp
@@ -75,31 +74,6 @@ test("anchored-reflection: targets pass through unchanged (anchor-targets entry)
   assert.equal(cpOf(wired2, "cp_insp").length, 0);
 });
 
-test("correction-applied: reference branch wins before the after branch (first-hit evidence)", () => {
-  const events = [
-    msg("m1", "user", "t", 100),
-    completed("ed1", "tc1", "Edit", "ok", 200),
-    completed("ed2", "tc2", "Edit", "ok", 400)
-  ];
-  const r1 = reflection("r1", ["ed1"], 300);
-  const cfg = configFor([cp("cp_decl", 1, { rule: "correction-applied", args: { actionKinds: ["edit-tool", "validation"], acceptReferenceHit: true, acceptActionAfter: true } })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_decl"), [
-    { type: "contract.checkpoint.started", checkpointId: "cp_decl", evidenceIds: undefined, targetEventIds: ["ed1"], timestamp: 200 },
-    { type: "contract.checkpoint.satisfied", checkpointId: "cp_decl", evidenceIds: ["ed1"], targetEventIds: ["ed1"], timestamp: 200 }
-  ]);
-});
-
-test("correction-applied: after branch includes the anchor timestamp (>= boundary)", () => {
-  const events = [msg("m1", "user", "t", 100), completed("ed", "tc1", "Edit", "ok", 300)];
-  const r1 = reflection("r1", [], 300);
-  const cfg = configFor([cp("cp_decl", 1, { rule: "correction-applied", args: { actionKinds: ["edit-tool", "validation"] } })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_decl").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_decl", evidenceIds: ["ed"], targetEventIds: ["ed"], timestamp: 300
-  });
-});
-
 test("tool-completed-after-reflection: after-strict is strictly greater (> boundary)", () => {
   const cfg = configFor([cp("cp_act", 1, { rule: "tool-completed-after-reflection" })]);
   const r1 = reflection("r1", [], 300);
@@ -144,88 +118,6 @@ test("tool-completed-after-reflection: per-anchor after-strict wins over another
   const wired = wireCheckpointsFromConfig(events, annotations, cfg);
   assert.deepEqual(cpOf(wired, "cp_act").at(-1), {
     type: "contract.checkpoint.satisfied", checkpointId: "cp_act", evidenceIds: ["e1"], targetEventIds: ["e1"], timestamp: 400
-  });
-});
-
-test("test-success-after-correction: reference branch hits a passing validation target", () => {
-  const events = [msg("m1", "user", "t", 100), validationFinished("v1", "passed", 200)];
-  const r1 = reflection("r1", ["v1"], 300);
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptReferenceHit: true, acceptActionAfter: true, acceptSessionAnyTest: true } })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_ver").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_ver", evidenceIds: ["v1"], targetEventIds: ["v1"], timestamp: 200
-  });
-});
-
-test("test-success-after-correction: after branch includes the anchor (>= boundary)", () => {
-  const events = [msg("m1", "user", "t", 100), validationFinished("v1", "passed", 300)];
-  const r1 = reflection("r1", ["m1"], 300);
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_ver").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_ver", evidenceIds: ["v1"], targetEventIds: ["v1"], timestamp: 300
-  });
-});
-
-test("test-success-after-correction: session-any branch counts a test anywhere in the session", () => {
-  const events = [
-    msg("m1", "user", "t", 100),
-    requested("tq1", "tc1", "Bash", "npm test", 110),
-    completed("t1", "tc1", "Bash", "3 passed", 120)
-  ];
-  const r1 = reflection("r1", ["m1"], 300);
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_ver").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_ver", evidenceIds: ["t1"], targetEventIds: ["t1"], timestamp: 120
-  });
-});
-
-test("test-success-after-correction: anchor r2's reference branch outruns anchor r1's session branch (session phase ordering)", () => {
-  // The 抢跑 discriminator (B-collection): with the session-any branch inside the
-  // per-candidate tree, anchor r1's session-any hit (t0@150) would beat anchor
-  // r2's reference hit (t1@160). The session phase runs only after the whole
-  // loop missed — evidence is t1@160.
-  const events = [
-    msg("m1", "user", "t", 100),
-    requested("tq0", "tc0", "Bash", "npm test", 110),
-    completed("t0", "tc0", "Bash", "3 passed", 150),
-    requested("tq1", "tc1", "Bash", "npm test", 155),
-    completed("t1", "tc1", "Bash", "3 passed", 160)
-  ];
-  const annotations = [reflection("r1", ["m1"], 300), reflection("r2", ["t1"], 600)];
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction" })]);
-  const wired = wireCheckpointsFromConfig(events, annotations, cfg);
-  assert.deepEqual(cpOf(wired, "cp_ver").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_ver", evidenceIds: ["t1"], targetEventIds: ["t1"], timestamp: 160
-  });
-});
-
-test("test-success-after-correction: acceptSessionAnyTest:false stays pending when the loop misses (no session fallback)", () => {
-  const events = [
-    msg("m1", "user", "t", 100),
-    requested("tq0", "tc0", "Bash", "npm test", 110),
-    completed("t0", "tc0", "Bash", "3 passed", 150)
-  ];
-  const r1 = reflection("r1", ["m1"], 300);
-  const cfg = configFor([cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptSessionAnyTest: false } })]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.equal(cpOf(wired, "cp_ver").length, 0);
-});
-
-test("test-success-after-correction: refs+after off with session on satisfies from the trace-first test (anchor-independent)", () => {
-  const events = [
-    msg("m1", "user", "t", 100),
-    requested("tq0", "tc0", "Bash", "npm test", 110),
-    completed("t0", "tc0", "Bash", "3 passed", 150)
-  ];
-  const r1 = reflection("r1", ["m1"], 300);
-  const cfg = configFor([
-    cp("cp_ver", 1, { rule: "test-success-after-correction", args: { acceptReferenceHit: false, acceptActionAfter: false } })
-  ]);
-  const wired = wireCheckpointsFromConfig(events, [r1], cfg);
-  assert.deepEqual(cpOf(wired, "cp_ver").at(-1), {
-    type: "contract.checkpoint.satisfied", checkpointId: "cp_ver", evidenceIds: ["t0"], targetEventIds: ["t0"], timestamp: 150
   });
 });
 
@@ -341,18 +233,12 @@ test("fail-loud error strategy: unknown rule and malformed args throw with point
   const events = [msg("m1", "user", "t", 100)];
   const run = (when) => wireCheckpointsFromConfig(events, [], configFor([cp("cp_x", 1, when)]));
   assert.throws(() => run({ rule: "no-such-rule" }), /unknown checkpoint rule "no-such-rule"/);
+  // 0.4.0 κ removal: the retired κ vocabulary rules are rejected loud at desugar.
+  assert.throws(() => run({ rule: "correction-applied" }), /unknown checkpoint rule "correction-applied"/);
+  assert.throws(() => run({ rule: "test-success-after-correction" }), /unknown checkpoint rule "test-success-after-correction"/);
   assert.throws(() => run({ rule: "message-sent", args: { role: 123 } }), /args\.role must be a non-empty string/);
   assert.throws(() => run({ rule: "message-sent", args: { min: "two" } }), /args\.min must be a finite number/);
-  assert.throws(() => run({ rule: "correction-applied", args: { actionKinds: [] } }), /args\.actionKinds must be a non-empty array/);
   assert.throws(() => run({ rule: "all-satisfied" }), /args\.of is required/);
-  assert.throws(
-    () => run({ rule: "correction-applied", args: { acceptReferenceHit: false, acceptActionAfter: false, acceptActionBefore: false } }),
-    /every acceptance flag is disabled/
-  );
-  assert.throws(
-    () => run({ rule: "test-success-after-correction", args: { acceptReferenceHit: false, acceptActionAfter: false, acceptSessionAnyTest: false } }),
-    /every acceptance flag is disabled/
-  );
 });
 
 test("extension slot: registerCheckpointRule registers a tree shape a JSON contract can reference", () => {

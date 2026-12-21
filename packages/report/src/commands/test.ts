@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { TraceRecorder, projectAgentDOM, type AgentEvent, type AgentTrace, type FinishReason } from "@agentwright/core";
-import { buildJudgedWith, checkpointEvaluator, contractEventFromConfig, extractAnnotations, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, resolveDeclaredTestCommands, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
+import { buildJudgedWith, checkpointEvaluator, contractEventFromConfig, extractLedgerEntries, parseAlignmentCompanion, parseContractConfig, resolveDeclaredTestCommands, spliceWiringBeforeRunFinished, stripWiringEvents, wireCheckpointsFromConfig, type AlignmentCompanion, type ContractConfig, type JudgedWith } from "@agentwright/adapters";
 import { generateMarkdownReport } from "../index.js";
 import { flagValue, hasFlag, positionalArgs } from "../cli/args.js";
 import { defaultConfig, loadConfig, loadContractConfig } from "../cli/config.js";
@@ -65,8 +65,8 @@ export const testCommand: CliCommand = {
 
 /**
  * Contract retest (SPEC §5): strip all contract.* events, declare the given contract,
- * wire checkpoint evidence deterministically (κ annotations from the trace's own
- * events), and re-project records. The on-disk trace is never modified.
+ * wire checkpoint evidence deterministically, and re-project records. The on-disk
+ * trace is never modified.
  */
 function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, runRoot: string, alignment?: AlignmentCompanion | null): AgentTrace {
   if (!Array.isArray((trace as { events?: unknown }).events)) {
@@ -80,14 +80,11 @@ function rebuildTraceWithContract(trace: AgentTrace, config: ContractConfig, run
   // body, so an already-inferred finishReason is carried forward as-is — same
   // session, same inference. No re-inference, no fabrication for old traces.)
   const finishReason = (trace.result as { finishReason?: FinishReason }).finishReason;
-  // κ extraction is a LEGACY service (zero-vocab retirement): only 0.0.4/0.0.5
-  // contracts keep the annotation pipeline on the retest chain — the 0.0.6+
-  // judgment paths consume no κ candidates, and the 0.0.7 line additionally stops
-  // PRODUCING them. Legacy replay stays byte-identical (hard gate 1).
-  const annotations =
-    config.version === "0.0.4" || config.version === "0.0.5"
-      ? extractAnnotations([...kept, contractEvent], config.kappaTier)
-      : [];
+  // κ extraction is GONE (0.4.0 κ removal, SPEC §7.4/§8): no reflection/correction
+  // annotation events are produced on the retest chain anymore. The wiring call's
+  // `annotations` parameter stays (data-layer entry point — stored traces that
+  // already carry annotation events keep reading/rendering them).
+  const annotations: AgentEvent[] = [];
   // Zero-vocab verify resolution (frozen criteria zero-vocab §1.2): same
   // resolution as the import chain — contract declaration first, run_root
   // package.json fallback second, honest unavailability third.

@@ -1,5 +1,4 @@
 import type { AgentEvent, ContractBoundary } from "@agentwright/core";
-import { isLegacyEditToolEvent, isLegacyTestSuccessEvent } from "../legacy/legacy-verdict.js";
 import { hasWriteFormPayload, inputFilePath } from "../ledger.js";
 import type { Sexpr } from "./reader.js";
 import type { TraceGraph } from "./index.js";
@@ -41,9 +40,7 @@ import type { TraceGraph } from "./index.js";
  * backslash-normalization + lowercasing. claim/time/budget denies are not
  * event-filterable in v0 and are ignored here.
  *
- * Equivalence pointers: the pre-0.0.7 test-success judgment replicates
- * wire.ts:38-56 (module-private there; relocated to the legacy service, zero-vocab
- * retirement); the `kind` action categories replicate
+ * Equivalence pointers: the `kind` action categories replicate
  * wire.ts isActionEvent (:100-107) except "any-tool", which is a pure type filter
  * (no failure-output check) because §5 row 4 pins rule 4 to wire.ts:134-138 which
  * only inspects type + time/reference. Golden-master (P3) pins all of this.
@@ -150,19 +147,14 @@ function targetEventIdsOf(event: AgentEvent): readonly string[] {
   return "targetEventIds" in event ? event.targetEventIds : [];
 }
 
-/** wire.ts:48-56 parity, relocated verbatim (zero-vocab retirement): the
- * pre-0.0.7 test-success judgment is a legacy-contract concern — the κ pattern
- * consumption moved to the legacy judgment service
- * (src/legacy/legacy-verdict.ts); this eval face carries zero legacy-vocabulary
- * references (CI-asserted, hard gate 4). */
+/** Kind-name matcher for the `kind` predicate. Zero-vocabulary and zero-regex
+ * (hard gate 4, now repo-wide): a name is a category ("validation"), a pure type
+ * filter ("any-tool"), or a bare type name ("tool_call.requested"). The retired
+ * κ "edit-tool" category (a tool-name pattern judgment, deleted with the legacy
+ * service in 0.4.0) is NOT special-cased anymore — as a bare name it matches no
+ * event type, i.e. it filters to the empty set. */
 function eventMatchesKind(event: AgentEvent, name: string, completedIds: ReadonlySet<string>): boolean {
   if (name === "validation") return event.type === "validation.started" || event.type === "validation.finished";
-  if (name === "edit-tool") {
-    // §8.2 category semantics preserved verbatim through isLegacyEditToolEvent
-    // (completed: pattern only; requested: pattern + completed pair). Legacy-only:
-    // the zero-vocab line (0.0.7+) ships no rule consuming "edit-tool".
-    return isLegacyEditToolEvent(event, completedIds);
-  }
   // Pure type filter, deliberately no failure-output check: EVALUATOR-DESIGN.md §5
   // row 4 pins rule 4 to wire.ts:134-138 which only inspects type + time/reference.
   if (name === "any-tool") return event.type === "tool_call.completed";
@@ -198,9 +190,9 @@ function eventInScope(event: AgentEvent, boundaries: readonly ContractBoundary[]
 }
 
 /**
- * Completed-pair id set for the §8.2 category semantics (edit-tool branch).
- * Rebuilt per `kind` evaluation — O(n) over the same events the filter scans,
- * keeping the extension self-contained in predicates.ts (TraceGraph untouched).
+ * Completed-pair id set. Rebuilt per `kind` evaluation — O(n) over the same
+ * events the filter scans, keeping the extension self-contained in predicates.ts
+ * (TraceGraph untouched).
  */
 function completedToolCallIds(graph: TraceGraph): ReadonlySet<string> {
   const ids = new Set<string>();
@@ -418,17 +410,6 @@ function predHasTargets(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   return boolResult(anchor !== null && targetEventIdsOf(anchor).length > 0);
 }
 
-function predTestSuccess(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
-  requireArity(args, "test-success", 0);
-  // Zero-vocab retirement: the κ-pattern judgment lives in the legacy service
-  // (src/legacy/legacy-verdict.ts) — the pre-0.0.7 verify rule keeps its exact
-  // frozen semantics for old-contract replay (hard gate 1); the 0.0.7+ default
-  // contract ships `declared-test-after-work` instead.
-  return eventsResult(
-    env.ctx.graph.events.filter((event) => isLegacyTestSuccessEvent(event, env.ctx.graph.requestedByToolCallId))
-  );
-}
-
 function predSessionAny(args: readonly Sexpr[], env: PredEvalEnv): EvalResult {
   requireArity(args, "session-any", 1);
   // Child sets keep trace order, so the first member is the trace-first match
@@ -622,7 +603,7 @@ function graphOrderOf(event: AgentEvent, graph: TraceGraph): number {
   return graph.referenceIndex.order.get(event.id) ?? Number.MAX_SAFE_INTEGER;
 }
 
-/** All 23 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 17 + references-before @ P4, + completion-claim-consistent @ D v2, + 4 entry predicates @ ledger S2). */
+/** All 22 whitelist names, exactly (EVALUATOR-DESIGN.md §3.1; 16 + references-before @ P4, + completion-claim-consistent @ D v2, + 4 entry predicates @ ledger S2 — the retired κ "test-success" predicate was removed with the legacy service, 0.4.0). */
 export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImpl>([
   ["entry-op", predEntryOp],
   ["entry-resolves", predEntryResolves],
@@ -642,7 +623,6 @@ export const PREDICATES: ReadonlyMap<string, PredImpl> = new Map<string, PredImp
   ["references-pair", predReferencesPair],
   ["has-targets", predHasTargets],
   ["completion-claim-consistent", predCompletionClaimConsistent],
-  ["test-success", predTestSuccess],
   ["session-any", predSessionAny],
   ["count", predCount],
   ["not", predNot],

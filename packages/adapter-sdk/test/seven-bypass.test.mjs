@@ -352,6 +352,6 @@ test("unavailable degradation: no commands → verify vacuous satisfied, complia
   assert.deepEqual(cell.reasons, []);
 });
 
-test("REGISTRY_VERSION is 7 (zero-vocab bump protocol)", () => {
-  assert.equal(REGISTRY_VERSION, 7);
+test("REGISTRY_VERSION is 8 (zero-vocab bump protocol)", () => {
+  assert.equal(REGISTRY_VERSION, 8);
 });

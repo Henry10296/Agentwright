@@ -2,7 +2,6 @@ import { createEventId, TraceRecorder, projectAgentDOM, type AgentEvent, type Fi
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { contractEventFromConfig, defaultImportContractConfig, defaultImportContractEvent } from "./import-contract.js";
-import { extractAnnotations } from "./legacy/kappa.js";
 import { alignmentCompanionPath, readAlignmentCompanion } from "./alignment.js";
 import { buildLedgerManifest, extractLedgerEntries } from "./ledger.js";
 import { checkpointEvaluator } from "./eval/desugar.js";
@@ -10,11 +9,6 @@ import { resolveDeclaredTestCommands } from "./verify-source.js";
 import { spliceWiringBeforeRunFinished, wireCheckpointsFromConfig } from "./wire.js";
 import type { AdapterImportOptions, AdapterImportStats, MapRecordContext, MappingProvenance, PlatformAdapter } from "./types.js";
 import { sha256File, defaultSessionSlug } from "./utils.js";
-
-/** Legacy contract versions that keep the κ extraction service alive (hard gate 1). */
-function isLegacyContractVersion(version: "0.0.4" | "0.0.5" | "0.0.6" | "0.0.7"): boolean {
-  return version === "0.0.4" || version === "0.0.5";
-}
 
 export async function runAdapterImport(adapter: PlatformAdapter, options: AdapterImportOptions): Promise<AdapterImportStats> {
   const rawPath = options.rawPath;
@@ -169,14 +163,12 @@ export async function runAdapterImport(adapter: PlatformAdapter, options: Adapte
   const ledgerManifest = contractConfig.ledger
     ? buildLedgerManifest(contractConfig.ledger.path, runRoot, sessionCwd ? "session-cwd" : "import-cwd")
     : undefined;
-  // κ extraction is a LEGACY service (zero-vocab retirement, frozen criteria
-  // zero-vocab §2): only 0.0.4/0.0.5 contracts keep the annotation pipeline —
-  // the 0.0.6+ judgment paths consume no κ candidates (S2 exit) and the 0.0.7
-  // line additionally stops PRODUCING them (the zero-vocab judgment needs none).
-  // Legacy replay stays byte-identical (hard gate 1).
-  const annotations = isLegacyContractVersion(contractConfig.version)
-    ? extractAnnotations(events, contractConfig.kappaTier)
-    : [];
+  // κ extraction is GONE (0.4.0 κ removal, SPEC §7.4/§8): no reflection/correction
+  // annotation events are produced on any import path anymore. The `annotations`
+  // parameter of the wiring call stays (data-layer entry point — stored traces
+  // that already carry annotation events keep rendering/reading them), and the
+  // eval kernel can still consume annotation events handed to it directly.
+  const annotations: AgentEvent[] = [];
   // Zero-vocab verify resolution (frozen criteria zero-vocab §1.2): the declared
   // testCommands for contracts declaring the verify rule — contract declaration
   // first, run_root package.json fallback second, honest unavailability third.

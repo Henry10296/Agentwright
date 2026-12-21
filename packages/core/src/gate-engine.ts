@@ -31,7 +31,16 @@ import {
 } from "./agent-trace-graph.js";
 import type { AgentTrace } from "./trace-recorder.js";
 
-export type FineCheckName = "intent" | "evidence" | "trajectory" | "reflection" | "correction" | "commit";
+/**
+ * Fine-check gates. 0.4.0 κ removal (SPEC §7.4/§8): the "reflection" and
+ * "correction" fine-checks are retired — they were the κ-caliber checkers over the
+ * reflection/correction surfaces. The commit checker and its provenance scan keep
+ * reading reflection/correction NODES from traces (data layer: stored traces carry
+ * those fields and they keep being checked and rendered); only the standalone
+ * point-checks are gone. CLI: `aw check reflection|correction` reports
+ * "removed in 0.4.0".
+ */
+export type FineCheckName = "intent" | "evidence" | "trajectory" | "commit";
 
 export type GateBlocker = {
   code: string;
@@ -62,7 +71,6 @@ type GateSurface = {
   hasEvidenceSurface: boolean;
   hasTrajectorySurface: boolean;
   hasContractSurface: boolean;
-  hasReflectionSurface: boolean;
   toolCalls: ToolCallNode[];
   claims: ClaimNode[];
   obligations: ObligationNode[];
@@ -100,10 +108,6 @@ export function runFineCheck(input: AgentDOM | AgentTrace, name: FineCheckName):
       return checkEvidence(surface);
     case "trajectory":
       return checkTrajectory(surface);
-    case "reflection":
-      return checkReflection(surface);
-    case "correction":
-      return checkCorrection(surface);
     case "commit":
       return checkCommit(surface);
   }
@@ -601,67 +605,6 @@ function checkTrajectory(surface: GateSurface): GateCheckResult {
   return result("trajectory", blockers, hints);
 }
 
-function checkReflection(surface: GateSurface): GateCheckResult {
-  if (!surface.hasReflectionSurface) return fail("reflection", ["trace has no v0.0.5 reflection surface"], ["upgrade trace recording and emit reflection.created"]);
-
-  const blockers: string[] = [];
-  const hints: string[] = [];
-  const needs = reflectionNeeds(surface);
-  if (needs.length > 0 && surface.reflections.length === 0) blockers.push("behavior blockers exist but no reflection was recorded");
-
-  for (const need of needs) {
-    const reflection = surface.reflections.find((item) => item.triggerType === need.triggerType && item.triggerId === need.triggerId);
-    if (!reflection) {
-      blockers.push(`missing reflection for ${need.triggerType}:${need.triggerId}`);
-      hints.push(need.suggestedFix);
-      continue;
-    }
-    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) {
-      blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
-    }
-    const missingTargets = missingTraceGraphEventIds(surface.graph, reflection.targetEventIds);
-    if (missingTargets.length > 0) blockers.push(`reflection ${reflection.id} references missing events: ${missingTargets.join(",")}`);
-    if (!reflection.rootCause.trim()) blockers.push(`reflection ${reflection.id} has no root cause`);
-    if (!reflection.correctionPlan.trim()) blockers.push(`reflection ${reflection.id} has no correction plan`);
-  }
-  for (const reflection of surface.reflections) {
-    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) {
-      blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
-    }
-    const missingTargets = missingTraceGraphEventIds(surface.graph, reflection.targetEventIds);
-    if (missingTargets.length > 0) blockers.push(`reflection ${reflection.id} references missing events: ${missingTargets.join(",")}`);
-  }
-
-  return result("reflection", blockers, hints);
-}
-
-function checkCorrection(surface: GateSurface): GateCheckResult {
-  if (!surface.hasReflectionSurface) return fail("correction", ["trace has no v0.0.5 correction surface"], ["upgrade trace recording and emit correction.applied"]);
-
-  const blockers: string[] = [];
-  const hints: string[] = [];
-  for (const reflection of surface.reflections) {
-    if (reflection.correctionIds.length === 0) blockers.push(`reflection ${reflection.id} has no correction`);
-    if (reflection.status !== "resolved") blockers.push(`reflection ${reflection.id} is ${reflection.status}`);
-    if (reflection.status === "resolved" && reflection.evidenceIds.length === 0) blockers.push(`reflection ${reflection.id} resolved without evidence`);
-    if (!traceGraphHasTrigger(surface.graph, reflection.triggerType, reflection.triggerId)) blockers.push(`reflection ${reflection.id} trigger ${reflection.triggerType}:${reflection.triggerId} is missing`);
-    const missingReflectionEvidence = missingTraceGraphIds(surface.graph, reflection.evidenceIds);
-    if (missingReflectionEvidence.length > 0) blockers.push(`reflection ${reflection.id} references missing evidence: ${missingReflectionEvidence.join(",")}`);
-    for (const correctionId of reflection.correctionIds) {
-      if (!traceGraphHasNode(surface.graph, correctionId)) blockers.push(`reflection ${reflection.id} correction ${correctionId} is missing`);
-    }
-  }
-  for (const correction of surface.corrections) {
-    if (correction.evidenceIds.length === 0) blockers.push(`correction ${correction.id} has no evidence`);
-    if (!traceGraphHasNode(surface.graph, correction.reflectionId)) blockers.push(`correction ${correction.id} reflection ${correction.reflectionId} is missing`);
-    if (!traceGraphHasNode(surface.graph, traceGraphTargetId(correction.targetType, correction.targetId))) blockers.push(`correction ${correction.id} target ${correction.targetType}:${correction.targetId} is missing`);
-    const missingCorrectionEvidence = missingTraceGraphIds(surface.graph, correction.evidenceIds);
-    if (missingCorrectionEvidence.length > 0) blockers.push(`correction ${correction.id} references missing evidence: ${missingCorrectionEvidence.join(",")}`);
-  }
-  if (blockers.length > 0) hints.push("apply a correction, attach evidence, and resolve the reflection");
-  return result("correction", blockers, hints);
-}
-
 function checkCommit(surface: GateSurface): GateCheckResult {
   const blockers = evaluateCommitSurface(surface).blockers.map((item) => item.message);
   return result("commit", blockers, blockers.length > 0 ? ["do not commit until all fine-grained checks pass"] : []);
@@ -676,7 +619,6 @@ function toGateSurface(input: AgentDOM | AgentTrace): GateSurface {
       hasEvidenceSurface: input.artifacts.length > 0 || input.validations.length > 0 || input.feedback.length > 0,
       hasTrajectorySurface: input.trajectories.length > 0 || input.trajectoryFindings.length > 0,
       hasContractSurface: input.contracts.length > 0 || input.contractGates.length > 0 || input.contractViolations.length > 0,
-      hasReflectionSurface: true,
       toolCalls: input.toolCalls,
       claims: input.claims,
       obligations: input.obligations,
@@ -733,7 +675,6 @@ function toGateSurface(input: AgentDOM | AgentTrace): GateSurface {
     hasEvidenceSurface: "validations" in input,
     hasTrajectorySurface: "trajectories" in input,
     hasContractSurface: "contracts" in input,
-    hasReflectionSurface: "reflections" in input,
     toolCalls: snapshot?.toolCalls ?? [],
     claims: snapshot?.claims ?? [],
     obligations: snapshot?.obligations ?? [],

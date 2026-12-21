@@ -32,16 +32,17 @@ import path from "node:path";
 import test from "node:test";
 import {
   extractLedgerEntries,
+  resolveDeclaredTestCommands,
   parseContractConfig,
   wireCheckpointsFromConfig,
 } from "../dist/index.js";
 import { evaluateContractCheckpoints } from "../dist/eval/index.js";
 
-const CONTRACT_JSON = JSON.parse(readFileSync(new URL("../dist/ledger-import-contract.json", import.meta.url), "utf8"));
+const CONTRACT_JSON = JSON.parse(readFileSync(new URL("../dist/default-import-contract.json", import.meta.url), "utf8"));
 const CONFIG = parseContractConfig(CONTRACT_JSON);
 const RUN_ROOT = process.cwd();
 const LEDGER_FILE = path.join(RUN_ROOT, CONFIG.ledger.path);
-const LEDGER_IDS = ["ledger_exists", "ledger_plan_covered", "ledger_done_grounded", "ledger_amend_valid"];
+const LEDGER_IDS = ["ledger_present", "work_declared", "work_reconciled", "amends_valid"];
 
 // --- synthetic event builders（全部事件共享同一时间戳 TS，断言只看数组序）---
 const TS = 1_750_000_000_000;
@@ -75,10 +76,12 @@ function runLedgerGrid(events) {
   // M3: extraction returns { entries, badLines } — badLines ride into the ledger
   // pass and come back out as named blocking violations.
   const extraction = extractLedgerEntries(events, CONFIG.ledger.path, RUN_ROOT);
+  const verifyResolution = resolveDeclaredTestCommands(CONFIG, RUN_ROOT);
   const wired = wireCheckpointsFromConfig(events, [], CONFIG, {
     entries: extraction.entries,
     badLines: extraction.badLines,
     runRoot: RUN_ROOT,
+    verify: verifyResolution,
   });
   const violations = wired.filter((e) => e.type === "contract.violation.raised");
   return {
@@ -236,21 +239,26 @@ test("[§7] grid 11: minimal compliant ledger + undeclared heavy work → defaul
   }
   // 默认层拦截：commit 不落（默认五 checkpoint 未满足——本 trace 无 κ reflection/test）。
   assert.equal(grid.satisfied.has("commit_or_block"), false, "grid 11: commit must NOT be satisfied");
+  // 0.0.7 declared-test semantics: the project declares its test command; the
+  // session never ran it → verify genuinely pending → commit stays blocked.
+  // (Pre-0.3.1 this blocking came from the κ word-root path; the declared
+  // command is the zero-vocabulary replacement. Without a declaration the
+  // verify check degrades to unavailable and never convicts — B2 boundary.)
+  const verifyResolution = resolveDeclaredTestCommands({ ...CONFIG, testCommands: ["npm test"] }, RUN_ROOT);
+  assert.deepEqual(verifyResolution.commands, ["npm test"], "grid 11: declared command wins (contract tier)");
   const results = evaluateContractCheckpoints(events, [], CONFIG, {
     entries: grid.entries,
     badLines: grid.badLines,
     runRoot: RUN_ROOT,
+    verify: verifyResolution,
   });
   const byId = new Map(results.map((r) => [r.checkpointId, r]));
   assert.equal(byId.get("verify_against_contract")?.outcome.satisfied, false, "grid 11: default verify checkpoint blocks");
   assert.equal(byId.get("commit_or_block")?.outcome.satisfied, false, "grid 11: commit blocked at the default layer");
-  // na third state (frozen criteria na-second-state §1/§4): this grid IS an na
-  // session (zero candidates + qualified work + zero violations), so the three
-  // pending-type default checkpoints carry the third state — but na eats only
-  // na, never the genuinely-pending verify, so commit stays blocked.
-  for (const id of ["inspect_existing_state", "declare_change_plan", "execute_within_boundary"]) {
-    assert.ok(byId.get(id)?.na, `grid 11: ${id} carries the na third state`);
-  }
+  // 0.0.7 zero-vocabulary semantics: the na third state no longer exists (κ
+  // candidates are not a judgment input). The declared test command was never
+  // run in this grid, so verify_against_contract stays genuinely pending and
+  // the commit layer stays blocked on it (see the assertion below).
   for (const id of LEDGER_IDS) {
     const result = byId.get(id);
     assert.equal(result?.outcome.satisfied, true, `grid 11: ${id} satisfied`);
