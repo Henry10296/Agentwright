@@ -45,7 +45,7 @@ No session handy? Run the bundled demo — it's a trace where the agent claims w
 aw test "$(npm root -g)/agentwright-cli/demos/p1-demo.trace.json"
 ```
 
-Your own sessions where the work actually happened pass, with the evidence listed per checkpoint. Sessions that only talk fail — which is the point.
+Your **pre-0.3.0 sessions have no ledger**, so they FAIL `no-ledger` — that is the gate refusing unverified claims, not a bug. To see a session **PASS**, have your agent follow the ledger workflow below (declare what it will change, report what it did) and run the session fresh; the bundled demo above shows the FAIL side. Sessions that only talk fail — which is the point.
 
 ## Ledger workflow (0.0.6 default contract)
 
