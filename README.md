@@ -49,7 +49,7 @@ Your **pre-0.3.0 sessions have no ledger**, so they FAIL `no-ledger` — that is
 
 ## Ledger workflow (0.0.6 default contract)
 
-> **Upgrading from 0.2.x (breaking)**: the default contract now judges sessions against a session-written ledger. Sessions recorded before 0.3.0 have no ledger and FAIL `no-ledger` on re-import or re-test — that is the designed fail-closed behavior, not a bug. Pre-0.3.0 semantics stay available: `aw test --contract <repo>/packages/adapter-sdk/src/legacy-import-contract-0.0.4.json`.
+> **Upgrading from 0.2.x/0.3.x (breaking)**: the default contract judges sessions against a session-written ledger. Sessions recorded before 0.3.0 have no ledger and FAIL `no-ledger` on re-import or re-test — that is the designed fail-closed behavior, not a bug. **0.4.0 removes the keyword-judgment layer entirely** (no vocabulary regexes anywhere in the gate — judgment reads structural facts only: tool success flags, project-declared test commands, the ledger, git snapshots) and retires the 0.0.4/0.0.5 legacy contract presets; `--contract` with a removed preset errors with an upgrade pointer.
 
 The default contract judges sessions against a session-written ledger. A session that does real work without a ledger FAILs named (`no-ledger`) — write the ledger as you work:
 
@@ -84,7 +84,7 @@ npm pack
 Install the package tarball:
 
 ```powershell
-npm install -g .\agentwright-cli-0.3.0.tgz
+npm install -g .\agentwright-cli-0.4.0.tgz
 agentwright -h
 aw -h
 agentwright-mcp --help

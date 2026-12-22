@@ -130,7 +130,7 @@ aw report docs/experiments/v005-self-reflection/self-correcting.trace.json --out
 ## Install And Development
 
 ```powershell
-npm install -g .\agentwright-cli-0.3.0.tgz
+npm install -g .\agentwright-cli-0.4.0.tgz
 aw -h
 ```
 
