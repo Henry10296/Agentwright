@@ -20,6 +20,8 @@ export type TraceInspection = {
   contracts: Array<{ id: string; status: string }>;
   gates: Array<{ id: string; before: string; status: string; violations: string[] }>;
   reflections: Array<{ id: string; severity: string; reason: string; suggestedFix: string; targetEventIds: string[] }>;
+  /** Pass-shaped UNVERIFIED verify checkpoints (0.4.1): never a blocker, never silent — the marker text must render. */
+  unverified: Array<{ checkpointId: string; note: string }>;
   blockers: string[];
 };
 

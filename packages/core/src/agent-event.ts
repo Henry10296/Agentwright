@@ -94,7 +94,7 @@ export type ContractCheckpointPhase = "understand" | "inspect" | "plan" | "act" 
  * zero contract violations. na is NOT satisfied (no evidence landed) and NOT pending
  * (the commit aggregation consumes it as a pass).
  */
-export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated" | "na";
+export type ContractCheckpointStatus = "pending" | "started" | "satisfied" | "violated" | "na" | "unverified";
 export type ContractGateBefore = "action" | "tool_approval" | "final_answer" | "commit";
 export type ContractGateStatus = "pending" | "passed" | "failed" | "blocked";
 export type ContractIntent = {
@@ -384,12 +384,18 @@ export type AgentEvent =
       contractId: string;
       checkpointId: string;
       /**
-       * na marker (frozen criteria na-second-state §1/§4): present and "na" only on
-       * the wire's not-applicable emission — no satisfied event is emitted for an na
-       * checkpoint (na ≠ satisfied, na ≠ pending). Absent = the historical started
-       * event; old consumers treat the field exactly as before.
+       * Pass-shaped marker statuses on the wire's non-satisfied emissions (absent =
+       * the historical started event; old consumers treat the field exactly as
+       * before):
+       * - "na" (frozen criteria na-second-state §1/§4): the checkpoint does not
+       *   apply (legacy-contract shape; retired with 0.4.0 — no producer remains).
+       * - "unverified" (0.4.1 review round 2 suggestion 3): the zero-vocab verify
+       *   checkpoint resolved NO declared test command (缺证据不构罪) — nothing was
+       *   verified; no satisfied event is emitted for this checkpoint (unverified ≠
+       *   satisfied, unverified ≠ pending) and every verdict surface must render the
+       *   UNVERIFIED marker text (gate-blockers.ts / report / inspection).
        */
-      status?: "na";
+      status?: "na" | "unverified";
       targetEventIds: string[];
       timestamp: number;
     }
@@ -710,7 +716,9 @@ function assertTargetIds(event: AgentEvent): void {
       assertRequired(event.contractId, "contractId");
       assertRequired(event.checkpointId, "checkpointId");
       if (!Array.isArray(event.targetEventIds)) throw new Error("AgentEvent.targetEventIds must be an array");
-      if (event.status !== undefined && event.status !== "na") throw new Error('AgentEvent.status must be "na" when present');
+      if (event.status !== undefined && event.status !== "na" && event.status !== "unverified") {
+        throw new Error('AgentEvent.status must be "na" or "unverified" when present');
+      }
       return;
     case "contract.checkpoint.satisfied":
       assertRequired(event.contractId, "contractId");

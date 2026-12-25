@@ -437,9 +437,9 @@ test("import degradation cell: no companion → alignment-manifest row says unav
   }
 });
 
-test("REGISTRY_VERSION is 8 (kappa-removal bump protocol)", () => {
+test("REGISTRY_VERSION is 9 (kappa-removal bump protocol)", () => {
   // Deliberate update (zero-vocab retirement): v7 = declared-test-after-work
   // verify rule + verify evaluator branch + qualified-action failure-bit
   // exclusion + edit-tool/test-success judgments relocated to the legacy service.
-  assert.equal(REGISTRY_VERSION, 8);
+  assert.equal(REGISTRY_VERSION, 9);
 });

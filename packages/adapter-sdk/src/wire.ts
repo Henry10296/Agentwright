@@ -6,6 +6,7 @@ import { checkpointEvaluator, registerDesugarRule, listDesugarRules, type Desuga
 // the evaluator-branch router to detect verify-rule contracts.
 export { checkpointEvaluator } from "./eval/desugar.js";
 import type { LedgerCheckpointResult, LedgerViolationDetail } from "./eval/ledger-eval.js";
+import type { VerifyCheckpointResult } from "./eval/verify-eval.js";
 
 /**
  * Wire engine (SPEC §7.1): contract config -> checkpoint satisfaction events.
@@ -68,6 +69,26 @@ export function wireCheckpointsFromConfig(
 
   const wired: AgentEvent[] = [];
   for (const result of results) {
+    // Zero-vocab verify UNVERIFIED emission (0.4.1 review round 2 suggestion 3):
+    // the verify branch resolved NO declared test command (verifyStatus
+    // "unavailable") — the checkpoint feeds the commit aggregation as vacuous
+    // (缺证据不构罪) but is NOT emitted as a silent satisfied. Instead the wire
+    // emits the explicit marker status so every projection/verdict surface
+    // renders UNVERIFIED (gate-blockers pass-shaped; report + inspection carry
+    // the marker text). unverified ≠ satisfied ≠ pending.
+    if ("verifyStatus" in result && (result as VerifyCheckpointResult).verifyStatus === "unavailable") {
+      wired.push({
+        type: "contract.checkpoint.started",
+        id: createEventId(),
+        runId: events[0]?.runId ?? "",
+        contractId: config.contractId,
+        checkpointId: result.checkpointId,
+        status: "unverified",
+        targetEventIds: [],
+        timestamp: Date.now()
+      });
+      continue;
+    }
     const entry = result.outcome.satisfied ? result.outcome.entry : null;
     if (!entry) continue;
     wired.push({

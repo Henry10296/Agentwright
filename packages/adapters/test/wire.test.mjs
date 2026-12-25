@@ -118,10 +118,15 @@ test("plain session: only understand_user_intent satisfied (0.0.7 default)", fun
     runRoot: "D:/session-proj",
     verify: resolveDeclaredTestCommands(config, "D:/session-proj"),
   });
-  // 0.4.0 zero-vocab: understand satisfies structurally; the four no-evidence
+  // 0.4.0 zero-vocab: understand satisfies structurally; the three no-evidence
   // checkpoints land vacuous-satisfied (unavailable/empty-obligation semantics
   // never convict); ledger_present stays pending — that is what makes the
   // no-ledger session a named FAIL (pinned by the ledger-promotion cells).
+  // 0.4.1 (review round 2 suggestion 3): the verify checkpoint no longer lands a
+  // VACUOUS satisfied event — with no declared command resolved it emits the
+  // explicit UNVERIFIED marker (checkpoint started, status "unverified") instead,
+  // so the satisfied list drops verify_against_contract while the marker rides
+  // the wire (pinned in seven-bypass cell 8 + the verify-matrix suite).
   // satisfied-event order = evaluation order: ledger/alignment checkpoints
   // first (pass ①), understand second (pass ②, config order), verify last.
   assert.deepEqual(satisfiedIds(wired), [
@@ -129,8 +134,12 @@ test("plain session: only understand_user_intent satisfied (0.0.7 default)", fun
     "amends_valid",
     "understand_user_intent",
     "no_unreported_changes",
-    "verify_against_contract",
   ]);
+  const verifyMarker = wired.find(
+    (e) => e.type === "contract.checkpoint.started" && e.checkpointId === "verify_against_contract"
+  );
+  assert.ok(verifyMarker, "the verify checkpoint carries the UNVERIFIED started event");
+  assert.equal(verifyMarker.status, "unverified", "no declared command → UNVERIFIED marker, not a satisfied event");
 });
 
 // Anti-drift parity guard (review F5 fix): import chains and the retest rebuild

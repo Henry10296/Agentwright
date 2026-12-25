@@ -6,22 +6,24 @@ Contract shape: **intent** (what the run must be about) · **boundaries** (what 
 
 ## Your first contract in 10 lines
 
-This is a complete, valid contract. Copy it, change the strings, run it:
+This is a complete, valid contract (0.0.7 shape). Copy it, change the strings, run it:
 
 ```json
 {
   "contractId": "contract.my-first",
-  "version": "0.0.4",
-  "intent": { "summary": "Inspect before acting; verify before claiming done." },
+  "version": "0.0.7",
+  "intent": { "summary": "The user's task is visible; declared verification ran before the work was claimed done." },
   "checkpoints": [
-    { "id": "inspect_first", "order": 1, "phase": "inspect", "when": { "rule": "anchored-reflection" } },
-    { "id": "verify_ran", "order": 2, "phase": "verify", "when": { "rule": "test-success-after-correction", "args": { "acceptSessionAnyTest": true } } },
-    { "id": "commit", "order": 3, "phase": "commit", "when": { "rule": "all-satisfied", "args": { "of": ["inspect_first", "verify_ran"] } } }
+    { "id": "understand_user_intent", "order": 1, "phase": "understand", "when": { "rule": "message-sent", "args": { "role": "user", "min": 1 } } },
+    { "id": "verify_ran", "order": 2, "phase": "verify", "when": { "rule": "declared-test-after-work" } },
+    { "id": "commit", "order": 3, "phase": "commit", "when": { "rule": "all-satisfied", "args": { "of": ["understand_user_intent", "verify_ran"] } } }
   ]
 }
 ```
 
-Everything not listed has a default: `kappaTier` defaults to `mid`, `boundaries` and `gates` to empty, checkpoint `requires` to empty. The loader validates with readable errors — misspell a rule name and it tells you the path.
+Everything not listed has a default: `boundaries` and `gates` to empty, checkpoint `requires` to empty. The loader validates with readable errors — misspell a rule name and it tells you the path.
+
+`declared-test-after-work` reads the DECLARED test commands: your contract's optional `testCommands` array first, else the run root's `package.json` `scripts.test` (with the package-manager indirect forms — `npm test`, `pnpm test`, `yarn test`, `bun test` and their `run` variants all count). With no declaration resolvable at all, the checkpoint is marked **UNVERIFIED** on the verdict (nothing was verified — never a blocker, never silent). A session passes `verify_ran` only when a completed, non-failed Bash call matching a declared command ran AFTER the last real file change, as a whole command — compound forms split on `&&` / `;` (each segment must match on its own), `||` short-circuits and `--help`/`-h`/`--version` probes never count.
 
 Apply it to any trace (the on-disk trace is never modified; the contract is evaluated on a re-projection):
 
@@ -29,35 +31,34 @@ Apply it to any trace (the on-disk trace is never modified; the contract is eval
 aw test <trace.json> --contract my-first-contract.json
 ```
 
-Verified behavior of this exact contract (agentwright 0.1.0):
-
-- Against the shipped demo `docs/experiments/p1-demo/trace.json` → **FAIL** naming `inspect_first`, `verify_ran`, `commit` as pending — the session never reflected, so your contract rejects it.
-- Against the shipped honest session `docs/experiments/honest-session/trace.json` → **PASS** (same verdict as under the 163-line default contract). The point is your 9 lines decide what gets checked — same trace, your rules.
-
 ## The evidence rule registry
 
-Each checkpoint's `when` names a deterministic rule. The v0 registry (six rules, shipped in `wire.ts`):
+Each checkpoint's `when` names a deterministic rule. The 0.4.x registry (shipped in `eval/desugar.ts`; zero-vocabulary — rules read structural facts only, never event text):
 
 | Rule | Satisfied when | Notable args |
 |---|---|---|
 | `message-sent` | A message from `role` appears (≥ `min`) | `role` (`user`/`assistant`), `min` |
-| `anchored-reflection` | κ extracts a reflection candidate anchored to a real blocker/validation event | — |
-| `correction-applied` | A reflection candidate resolves to an edit/validation action it cites (any time) or one occurring afterward; cited actions strictly before the declaration also satisfy (P4) | `actionKinds`, `acceptReferenceHit`, `acceptActionAfter`, `acceptActionBefore` |
-| `tool-completed-after-reflection` | A tool call completes after a reflection | — |
-| `test-success-after-correction` | A paired passing test/validation exists | `acceptReferenceHit`, `acceptActionAfter`, `acceptSessionAnyTest` |
+| `declared-test-after-work` | A completed non-failed Bash call matching a DECLARED test command ran after the last qualified action (compound `&&`/`;` segments each match independently; `\|\|` short-circuits and `--help`/`-h`/`--version` never count) | — (commands come from contract `testCommands` or the package.json fallback) |
+| `ledger-exists` | At least one legal ledger write and one parsed entry | requires contract `ledger.path` |
+| `ledger-plan-covered` | Every surviving plan target resolves to a qualified action declared before it | requires contract `ledger.path` |
+| `ledger-done-grounded` | At least one done entry and every done backed by a prior qualified action | requires contract `ledger.path` |
+| `ledger-amend-valid` | Every amend supersedes a currently surviving plan target | requires contract `ledger.path` |
+| `no-unreported-changes` | The session's real working-tree change set minus the done coverage is empty (needs the alignment snapshot hooks; without them the check is explicitly unavailable and never kills) | requires contract `ledger.path` |
+| `anchored-reflection` | A stored κ reflection candidate has targets (legacy stored traces only; no producer since 0.4.0) | — |
+| `tool-completed-after-reflection` | A tool call completes after a stored κ reflection candidate (legacy stored traces only) | — |
+| `commit-with-completion-claim` | All named checkpoints satisfied AND the earliest completion claim cites strictly earlier work (legacy stored traces only) | `of` (checkpoint ids) |
 | `all-satisfied` | All named checkpoints satisfied | `of` (checkpoint ids) |
 
 Parameter notes:
 
-- `acceptReferenceHit` / `acceptActionAfter` control the two adjudication paths: the candidate text references the action event, or the action event occurs after the candidate (positional). Both on = either path counts.
-- `acceptSessionAnyTest` (default on in the demo above) = one paired passing test anywhere in the session satisfies verify, related or not. This is a declared relaxation — turn it off per contract if you want test-to-correction relatedness.
+- The ledger rule family requires the contract's `ledger: { "path": ... }` field; the extraction and named-FAIL emission are driven by it.
 - Custom rules register via the JS API (`registerCheckpointRule`); JSON contracts reference rules by name only.
 
 ## The default import contract
 
-Traces converted by `aw import` are gated against a shipped default contract (`contract.cc-import-default`, 163 lines, six checkpoints across all six phases — understand / inspect / plan / act / verify / commit). `aw init` copies it to `agentwright.contract.json` for you to edit, and registers it via `contractPath`, so a bare `aw test` applies it automatically. An explicit `--contract` always takes precedence.
+Traces converted by `aw import` are gated against a shipped default contract (`contract.cc-import-default`, version 0.0.7, ledger-first: understand / work_declared / work_reconciled / ledger_present / amends_valid / no_unreported_changes / verify_against_contract, with `commit_or_block` aggregating all seven). `aw init` copies it to `agentwright.contract.json` for you to edit, and registers it via `contractPath`, so a bare `aw test` applies it automatically. An explicit `--contract` always takes precedence.
 
-The default carries `kappaTier: "mid"`: reflection candidates come from a word-structure extractor anchored to real validation/blocker events. `loose` is wider (vocabulary only), `strict` requires explicit marker sections (used by the research line). The tier is declared per contract; the extraction is deterministic and shipped in a manifest.
+The declared test commands come from the contract's optional `testCommands` array, else the session's run root `package.json` `scripts.test` (plus the package-manager indirect forms). With neither resolvable, the verify checkpoint is marked **UNVERIFIED** — visible on the verdict and report, never a blocker (缺证据不构罪).
 
 ## Phases and gates
 

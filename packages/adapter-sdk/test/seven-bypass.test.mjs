@@ -151,12 +151,25 @@ test("resolveDeclaredTestCommands: contract declaration wins; package.json fallb
     assert.deepEqual(declaredResolution.commands, ["cargo test"]);
     assert.equal(declaredResolution.source, "contract");
 
-    // 2 — node fallback: run_root/package.json scripts.test, read as a STRUCTURE.
+    // 2 — node fallback: run_root/package.json scripts.test, read as a STRUCTURE,
+    // plus the package-manager indirect call forms (0.4.1 review suggestion 1):
+    // `npm test` / `pnpm test` / `yarn test` / `bun test` and the `run` variants
+    // all execute scripts.test, so each counts as the declared command.
     const withPkg = path.join(tmp, "with-pkg");
     mkdirSync(withPkg, { recursive: true });
     writeFileSync(path.join(withPkg, "package.json"), JSON.stringify({ scripts: { test: "vitest run" } }), "utf8");
     const fallback = resolveDeclaredTestCommands(config, withPkg);
-    assert.deepEqual(fallback.commands, ["vitest run"]);
+    assert.deepEqual(fallback.commands, [
+      "vitest run",
+      "npm test",
+      "npm run test",
+      "pnpm test",
+      "pnpm run test",
+      "yarn test",
+      "yarn run test",
+      "bun test",
+      "bun run test"
+    ]);
     assert.equal(fallback.source, "package-json");
 
     // 3 — neither resolvable → commands null + honest reason (缺证据不构罪).
@@ -330,11 +343,12 @@ test("cell 7: declared test ran BEFORE the last qualified action → verify unme
 });
 
 // ---------------------------------------------------------------------------
-// 8 — unavailable degradation: no declaration + no package.json → vacuous
-// satisfied, never a kill (frozen §1.2 缺证据不构罪)
+// 8 — unavailable degradation: no declaration + no package.json → the explicit
+// UNVERIFIED marker (0.4.1 review suggestion 3), never a kill, never a silent
+// satisfied (frozen §1.2 缺证据不构罪)
 // ---------------------------------------------------------------------------
 
-test("unavailable degradation: no commands → verify vacuous satisfied, compliant session still commits", () => {
+test("unavailable degradation: no commands → verify UNVERIFIED marker, commit still passes, nothing silent", () => {
   const config = defaultImportContractConfig(); // ships NO testCommands; runRoot has no package.json
   const events = [
     userMsg(),
@@ -343,15 +357,24 @@ test("unavailable degradation: no commands → verify vacuous satisfied, complia
     ...ledgerEditAppendAt(L({ op: "done", target: "src/a.ts" }))
   ];
   const cell = runSevenChain(events, config);
-  assert.ok(cell.satisfiedIds.includes("verify_against_contract"), "缺证据不构罪: unavailable verify degrades to vacuous satisfied");
-  const verifyEntry = cell.wired.find(
-    (e) => e.type === "contract.checkpoint.satisfied" && e.checkpointId === "verify_against_contract"
+  // The verify checkpoint is NOT emitted as a (vacuous) satisfied anymore — the
+  // marker replaces the silent vacuous pass of pre-0.4.1.
+  assert.ok(
+    !cell.satisfiedIds.includes("verify_against_contract"),
+    "unavailable verify must NOT be a satisfied event anymore (UNVERIFIED marker instead)"
   );
-  assert.deepEqual(verifyEntry.evidenceIds, [], "vacuous satisfied carries EMPTY evidence (never a pretended check)");
+  const verifyMarker = cell.wired.find(
+    (e) => e.type === "contract.checkpoint.started" && e.checkpointId === "verify_against_contract"
+  );
+  assert.ok(verifyMarker, "the verify checkpoint carries an explicit started event");
+  assert.equal(verifyMarker.status, "unverified", "the marker status is UNVERIFIED");
+  // 缺证据不构罪: the commit aggregation still consumes the vacuous checkpoint —
+  // a compliant session commits, no blocking violation is ever raised.
   assert.ok(cell.satisfiedIds.includes("commit_or_block"), "compliant session commits (never a false kill)");
   assert.deepEqual(cell.reasons, []);
+  assert.deepEqual(contractGateBlockers(cell.full), [], "UNVERIFIED is pass-shaped: zero verdict blockers");
 });
 
-test("REGISTRY_VERSION is 8 (zero-vocab bump protocol)", () => {
-  assert.equal(REGISTRY_VERSION, 8);
+test("REGISTRY_VERSION is 9 (zero-vocab bump protocol)", () => {
+  assert.equal(REGISTRY_VERSION, 9);
 });

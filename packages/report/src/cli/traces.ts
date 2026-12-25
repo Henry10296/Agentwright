@@ -4,7 +4,7 @@ import type { AgentTrace } from "@agentwright/core";
 import type { JudgedWith } from "@agentwright/adapters";
 import type { AgentWrightConfig, TestCaseResult, TestRunResult, TraceInspection } from "./types.js";
 import { defaultConfig } from "./config.js";
-import { contractGateBlockers } from "../gate-blockers.js";
+import { contractGateBlockers, UNVERIFIED_MARKER } from "../gate-blockers.js";
 
 export async function discoverTraceFiles(inputs: string[], config: AgentWrightConfig): Promise<string[]> {
   const matches = config.testMatch ?? defaultConfig.testMatch;
@@ -77,6 +77,7 @@ export function inspectTrace(trace: AgentTrace): TraceInspection {
     contracts: [],
     gates: [],
     reflections: [],
+    unverified: [],
     blockers: []
   };
 
@@ -96,6 +97,12 @@ export function inspectTrace(trace: AgentTrace): TraceInspection {
     suggestedFix: violation.suggestedFix,
     targetEventIds: [...violation.targetEventIds]
   }));
+  // 0.4.1 UNVERIFIED surface (review round 2 suggestion 3): pass-shaped, never a
+  // blocker — but NEVER silent either. The marker text must reach results.json /
+  // `aw test --json` exactly as it renders in the markdown report.
+  inspection.unverified = trace.contractCheckpoints
+    .filter((checkpoint) => checkpoint.status === "unverified")
+    .map((checkpoint) => ({ checkpointId: checkpoint.checkpointId, note: UNVERIFIED_MARKER }));
 
   // Contract slice only — same shared function the report's Gate Verdict uses,
   // so the exit code and the human-facing report can never disagree.

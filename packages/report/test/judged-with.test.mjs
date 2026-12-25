@@ -57,10 +57,10 @@ test("judgedWith stamps aw test --json, results.json, and the markdown Gate Verd
     assert.match(
       markdown,
       // Deliberate updates: contract 0.0.4 is what this STORED trace declares
-      // (import-time projection, unchanged by S1); registry v8 is the zero-vocab
+      // (import-time projection, unchanged by S1); registry v9 is the zero-vocab
       // bump (declared-test-after-work verify rule + legacy judgment relocation,
       // test-results/zero-vocab/criteria-frozen.md).
-      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v8; predicates sha256:[0-9a-f]{64}/,
+      /- Judged with: schema 0\.0\.7; contract 0\.0\.4; registry v9; predicates sha256:[0-9a-f]{64}/,
       "Gate Verdict section must open with the judgedWith provenance line"
     );
     assert.ok(markdown.indexOf("## Gate Verdict") < markdown.indexOf("- Judged with:"), "stamp sits at the head of the section");
@@ -138,9 +138,9 @@ test("--contract retest stamps the re-declared contract version computed fresh f
     assert.equal(run.judgedWith.predicateTableHash, compilePredicateTableHash());
 
     const markdown = readFileSync(join(out, "report.md"), "utf8");
-    // Deliberate updates: contract 0.0.7 (zero-vocab default) + registry v8 (declared-
+    // Deliberate updates: contract 0.0.7 (zero-vocab default) + registry v9 (declared-
     // test-after-work + legacy judgment relocation) + trace schema 0.0.7 (unchanged).
-    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.7; registry v8; predicates sha256:/);
+    assert.match(markdown, /- Judged with: schema 0\.0\.7; contract 0\.0\.7; registry v9; predicates sha256:/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import type { AgentTrace, FinishReason } from "@agentwright/core";
 import type { JudgedWith } from "@agentwright/adapters";
-import { contractGateBlockers, graphAdvisoryBlockers, type EvidenceTrace } from "./gate-blockers.js";
+import { contractGateBlockers, graphAdvisoryBlockers, UNVERIFIED_MARKER, type EvidenceTrace } from "./gate-blockers.js";
 
 // P5 provenance re-exports: the judgedWith stamp is produced at judgment time and
 // rendered here, so SDK consumers reach the registry metadata through this package.
@@ -147,6 +147,12 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith
   const verdict = count === 0
     ? ("contracts" in trace ? "PASS" : "PASS (vacuous — no contract declared, nothing was checked)")
     : "FAIL";
+  // 0.4.1 UNVERIFIED prominence (review round 2 suggestion 3): a verify
+  // checkpoint that resolved no declared test command must surface at the TOP of
+  // the verdict — never a silent pass-through.
+  const unverified = "contracts" in trace
+    ? trace.contractCheckpoints.filter((checkpoint) => checkpoint.status === "unverified")
+    : [];
   const lines = [
     "## Gate Verdict",
     "",
@@ -155,6 +161,9 @@ function gateVerdictSection(trace: EvidenceTrace, blockers: string[], judgedWith
     `- Run status: ${trace.result.status}${trace.result.status === "cancelled" ? " (how the session ended — not the gate verdict)" : ""}`,
     ...finishReasonLines(trace)
   ];
+  for (const item of unverified) {
+    lines.push(`- ${UNVERIFIED_MARKER} (checkpoint ${item.checkpointId})`);
+  }
   if (count === 0) {
     lines.push("- Blockers: 0 — all gates passed");
   } else {
@@ -254,7 +263,10 @@ function contractSection(trace: EvidenceTrace): string[] {
         // na visible note (frozen criteria na-second-state §1): one plain-language
         // line so the report states why a checkpoint is na instead of a bare token.
         const naNote = checkpoint.status === "na" ? "; note=not applicable (no reflection candidates; real work present)" : "";
-        return `- ${checkpoint.checkpointId} [${checkpoint.phase}] -> ${checkpoint.status}; evidence=${evidence}${targets}${naNote}; requires=${requires}`;
+        // unverified visible note (0.4.1 review round 2 suggestion 3): the marker
+        // text must render in the checkpoint row itself, not only in the verdict.
+        const unverifiedNote = checkpoint.status === "unverified" ? `; note=${UNVERIFIED_MARKER}` : "";
+        return `- ${checkpoint.checkpointId} [${checkpoint.phase}] -> ${checkpoint.status}; evidence=${evidence}${targets}${naNote}${unverifiedNote}; requires=${requires}`;
       })
     ),
     "",

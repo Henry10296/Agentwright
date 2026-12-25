@@ -6,25 +6,36 @@ import type { SatisfiedEntry } from "./predicates.js";
 
 /**
  * Zero-vocab verify evaluation branch (frozen criteria
- * `test-results/zero-vocab/criteria-frozen.md` §2 verify 行, 2026-12-21): the
- * evaluator of the `declared-test-after-work` rule — the rewritten
- * verify_against_contract judgment for contract 0.0.7. The judgment reads ONLY
- * structural facts: declared test commands (contract declaration or the node
- * package.json fallback), the platform failure bit (`failed: true` on
- * tool_call.completed — S1 adapter signal), and trace order. Command TEXT is
- * matched by exact/prefix string equality against the DECLARATION — the frozen
- * "禁止猜文字" binding: no regex, no vocabulary, no content guessing.
+ * `test-results/zero-vocab/criteria-frozen.md` §2 verify 行, 2026-12-21;
+ * compound-command hardening 0.4.1, review round 2 suggestion 2): the evaluator
+ * of the `declared-test-after-work` rule — the rewritten verify_against_contract
+ * judgment for contract 0.0.7. The judgment reads ONLY structural facts:
+ * declared test commands (contract declaration or the node package.json
+ * fallback), the platform failure bit (`failed: true` on tool_call.completed —
+ * S1 adapter signal), and trace order. Command TEXT is matched by exact/prefix
+ * string equality against the DECLARATION — the frozen "禁止猜文字" binding: no
+ * regex, no vocabulary, no content guessing.
  *
- * Judgment (frozen §2 verify row, restricted transcription):
- *   exists a completed Bash call whose command string equals a declared
- *   testCommand (or starts with it) AND failed !== true AND whose trace index is
- *   AFTER the last qualified action.
+ * Judgment (frozen §2 verify row + 0.4.1 compound rules):
+ *   exists a completed Bash call whose command, split into top-level shell
+ *   segments (`&&`, `||`, `;`), has a segment equal to a declared testCommand
+ *   (or extending it with an argument — `declared + " "` prefix), where the
+ *   whole command carries NO `||` operator (short-circuit success is
+ *   unattributable from the single transcript result) and the matched segment
+ *   carries no informational flag (`--help` / `-h` / `--version`), AND
+ *   failed !== true AND whose trace index is AFTER the last qualified action.
  *
  * Degradation (frozen §1.2): commands = null (no contract declaration and the
- * run_root package.json fallback unavailable) → empty-evidence vacuous satisfied
- * + verifyStatus "unavailable" — 缺证据不构罪, never a kill, and the verdict
- * surface carries the honest unavailability marker (import stats + verify-manifest
- * row, runner side).
+ * run_root package.json fallback unavailable) → the aggregation still consumes
+ * the checkpoint (缺证据不构罪, never a kill) but the WIRE emits the explicit
+ * UNVERIFIED marker (checkpoint status "unverified") instead of a silent
+ * vacuous satisfied — nothing was verified, and every verdict surface says so.
+ *
+ * Known segmentation boundaries (registered, deliberate): quoted operators
+ * (`echo "a && b"`) stay ONE segment — quote-aware splitting — so a declared
+ * call hidden inside quotes simply never matches; `VAR=x node --test`
+ * env-prefix forms do not match the bare declaration. Both fail toward
+ * no-match (fail-safe), never toward a false verification.
  *
  * Trace order anchor: the COMPLETED event's index is compared (the moment the
  * verification actually finished), not the requested index. The last qualified
@@ -49,7 +60,7 @@ export type VerifyCheckpointRef = { readonly id: string; readonly order: number;
 
 /** EvaluatedCheckpoint plus the verify availability marker. */
 export type VerifyCheckpointResult = EvaluatedCheckpoint & {
-  /** "unavailable" = no declared commands resolved → vacuous satisfied (缺证据不构罪). */
+  /** "unavailable" = no declared commands resolved → UNVERIFIED marker on the wire (0.4.1). */
   readonly verifyStatus: "checked" | "unavailable";
 };
 
@@ -70,9 +81,97 @@ function extractCommandString(input: unknown): string | null {
   return null;
 }
 
-/** Declaration matching (frozen §2): exact string equality OR plain prefix. Zero regex. */
+/** Top-level shell segmentation of a command string (0.4.1 review suggestion 2). */
+export type ShellSegments = {
+  /** The `&&` / `||` / `;`-separated segments, in order, untrimmed. */
+  readonly segments: readonly string[];
+  /** True when a top-level `||` operator splits the command (short-circuit shape). */
+  readonly hasShortCircuitOr: boolean;
+};
+
+/**
+ * Quote-aware split on the top-level `&&` / `||` / `;` operators. Quoted text
+ * never splits (a quoted `&&` stays segment content — registered boundary);
+ * each `||` marks the command short-circuit-shaped AND contributes a split like
+ * the other operators.
+ */
+export function splitShellSegments(command: string): ShellSegments {
+  const segments: string[] = [];
+  const current: string[] = [];
+  let quote: string | null = null;
+  let hasShortCircuitOr = false;
+  const flush = (): void => {
+    segments.push(current.join(""));
+    current.length = 0;
+  };
+  for (let index = 0; index < command.length; index += 1) {
+    const ch = command[index]!;
+    if (quote !== null) {
+      if (ch === quote) quote = null;
+      current.push(ch);
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current.push(ch);
+      continue;
+    }
+    if (ch === ";") {
+      flush();
+      continue;
+    }
+    if (ch === "&" && command[index + 1] === "&") {
+      flush();
+      index += 1;
+      continue;
+    }
+    if (ch === "|" && command[index + 1] === "|") {
+      flush();
+      hasShortCircuitOr = true;
+      index += 1;
+      continue;
+    }
+    current.push(ch);
+  }
+  flush();
+  return { segments, hasShortCircuitOr };
+}
+
+/** Informational flags: a segment invoking them is a help/version probe, not a test run. */
+const INFO_FLAGS: ReadonlySet<string> = new Set(["--help", "-h", "--version"]);
+
+/** Token-level flag probe (exact token equality — `test/-h.ts` is not `-h`). Plain
+ * space-splitting (hard gate 4: zero regex on the eval face); empty tokens from
+ * collapsed whitespace are harmless — they never equal a flag. */
+function segmentHasInfoFlag(segment: string): boolean {
+  return segment.trim().split(" ").some((token) => INFO_FLAGS.has(token));
+}
+
+/**
+ * One segment against one declaration (0.4.1 word-boundary rule): exact string
+ * equality, or the declaration followed by an argument separator. The bare
+ * `startsWith` of 0.4.0 (no boundary) is retired — `node --testxyz` no longer
+ * matches `node --test`.
+ */
+export function segmentMatchesDeclared(segment: string, declared: string): boolean {
+  const trimmed = segment.trim();
+  return trimmed === declared || trimmed.startsWith(`${declared} `);
+}
+
+/**
+ * Declaration matching (frozen §2 + 0.4.1 compound rules): a command counts as
+ * a declared-test execution when
+ *   - the command carries NO top-level `||` (short-circuit success is
+ *     unattributable from the single transcript result — never counts), and
+ *   - at least one top-level segment equals a declared command (or extends it
+ *     with an argument) without carrying an informational flag.
+ */
 export function matchesDeclaredCommand(command: string, commands: readonly string[]): boolean {
-  return commands.some((declared) => command === declared || command.startsWith(declared));
+  const { segments, hasShortCircuitOr } = splitShellSegments(command);
+  if (hasShortCircuitOr) return false;
+  return segments.some(
+    (segment) => commands.some((declared) => segmentMatchesDeclared(segment, declared)) && !segmentHasInfoFlag(segment)
+  );
 }
 
 /** The pass-② verify evaluator (kernel entry, called from eval/index.ts). */

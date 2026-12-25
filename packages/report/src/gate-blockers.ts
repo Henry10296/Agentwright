@@ -3,6 +3,14 @@ import type { AgentTraceV002, AgentTraceV003, AgentTraceV004, AgentTraceV005, Ag
 export type EvidenceTrace = AgentTraceV002 | AgentTraceV003 | AgentTraceV004 | AgentTraceV005 | AgentTraceV006;
 
 /**
+ * The 0.4.1 UNVERIFIED marker text (review round 2 suggestion 3): rendered
+ * wherever a verify checkpoint landed "unverified" (no declared test command
+ * resolved — nothing was verified; 缺证据不构罪, never a blocker, never silent).
+ * Single source of truth — the report and the inspection surface both use it.
+ */
+export const UNVERIFIED_MARKER = "UNVERIFIED: no test command declared (nothing was verified)";
+
+/**
  * Single source of truth for what the deterministic gate judges: the declared
  * contract slice only. `aw test`'s exit code (via inspectTrace) and the report's
  * Gate Verdict both derive from this function, so the machine verdict and the
@@ -20,7 +28,12 @@ export function contractGateBlockers(trace: EvidenceTrace): string[] {
     // na (frozen criteria na-second-state §1) is a pass-shaped third state: the
     // commit aggregation consumed it, so it must not block the gate verdict.
     // na ≠ pending — the whole point of the frozen batch.
-    if (checkpoint.status !== "satisfied" && checkpoint.status !== "na") {
+    // "unverified" (0.4.1 review round 2 suggestion 3) is the second pass-shaped
+    // third state: the verify checkpoint resolved no declared test command
+    // (缺证据不构罪 — never a kill), so it must not block the commit either —
+    // but it is NEVER a silent satisfied: the inspection/report surfaces render
+    // the UNVERIFIED marker text for it.
+    if (checkpoint.status !== "satisfied" && checkpoint.status !== "na" && checkpoint.status !== "unverified") {
       blockers.push(`checkpoint ${checkpoint.checkpointId} is ${checkpoint.status}`);
     }
   }

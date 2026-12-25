@@ -233,7 +233,7 @@ export type ContractCheckpointRecord = {
   order: number;
   phase: ContractCheckpoint["phase"];
   requires: ContractCheckpoint["requires"];
-  status: "pending" | "started" | "satisfied" | "violated" | "na";
+  status: "pending" | "started" | "satisfied" | "violated" | "na" | "unverified";
   evidenceIds: string[];
   targetEventIds: string[];
   createdAt: number;

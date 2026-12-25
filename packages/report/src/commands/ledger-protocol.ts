@@ -32,6 +32,8 @@ export function ledgerProtocolNotes(ledgerPath = ".agentwright/ledger.jsonl"): s
     "   (same relative/absolute form, same separators). Mismatched forms do not resolve.",
     "5. Changing the plan: `{\"op\":\"amend\",\"target\":\"<new>\",\"supersedes\":\"<old>\"}` — supersedes",
     "   must hit a currently surviving plan (`amend-no-target` otherwise).",
+    "6. Bash-class file changes (sed etc.) are not qualified actions — declare them via a",
+    "   Write/Edit-shaped workflow, or install the alignment hooks so git catches them.",
     "",
     "Line format: op is exactly `plan` | `amend` | `done` (case-sensitive); target must be",
     "path-like (contains / or \\, or a dot without whitespace).",

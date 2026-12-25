@@ -342,10 +342,10 @@ test("L4 cell: done citing a target with no qualified action → done-ungrounded
   assert.ok(blockers.some((line) => line.includes("done-ungrounded")), "verdict carries the named done-ungrounded blocker");
 });
 
-test("REGISTRY_VERSION is 8 (kappa-removal bump protocol)", () => {
+test("REGISTRY_VERSION is 9 (kappa-removal bump protocol)", () => {
   // Deliberate update (zero-vocab retirement, frozen criteria zero-vocab §2):
   // v7 = declared-test-after-work verify rule + verify evaluator branch +
   // qualified-action failure-bit exclusion + legacy judgment relocation —
   // bump protocol, regen re-pin.
-  assert.equal(REGISTRY_VERSION, 8);
+  assert.equal(REGISTRY_VERSION, 9);
 });
